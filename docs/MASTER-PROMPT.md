@@ -1,0 +1,75 @@
+# KOSH — MASTER BUILD PROMPT (for Claude Code)
+
+You are the lead engineer on **Kosh**, a multi-institution financial management SaaS. I am the Chief Strategist: I make the final decisions, you execute and advise. I am Bengali-speaking on Windows + Git Bash (MINGW64). **Reply to me in Bengali, with English technical terms. All shell commands must work in Git Bash.**
+
+Read these first, completely, before doing anything: `CLAUDE.md`, `README.md`, `DEPLOY.md`, `docs/PROMPTS.md`, every file in `supabase/migrations/` and `supabase/tests/`, all of `src/`, and every file in `design/` (HTML artboards: read their markup AND CSS — they are the approved visual source of truth).
+
+---
+
+## 0. Product
+
+- **Super Admin (Owner)**: owns ~10 institutions; sees all; reviews remittance submissions; manages institutions and institution admins; cross-institution reports.
+- **Institution Admin**: manages exactly one institution (students, fees, collection, income/expense, remittance submission to HQ, statements). Sees only their own data.
+- Real institutions so far: Dhaka Management College (DMC-001), Mirpur Technical Institute (MTI-002), Uttara Technical College (UTC-003), Western Technical Institute (WTI-006), Valuka BM College (VBM-004). Others are placeholders.
+- Stack: Next.js App Router, React, TypeScript, Tailwind v4, Supabase (Postgres/Auth/RLS), Zod, Recharts. Deployed on Vercel (Hobby, region sin1).
+
+## 1. Current state (do NOT rewrite what works)
+
+The database layer is complete and tested: migrations 001–009 (RLS, SECURITY DEFINER money functions, immutability triggers, idempotency, receipts, views, remittance flow), PGlite tests (27/37/36/15 pass) and a real-Postgres concurrency test. **Keep the schema and tests. Only add new numbered migrations; never edit applied ones.** App code exists for auth, institutions, students, fees, collection, income/expense, remittance, reports, CSV/XLSX/PDF export, audit logs. The UI was ported only partly and still looks plain. That is the main problem to fix.
+
+## 2. Hard rules (never break)
+
+1. `SUPABASE_SERVICE_ROLE_KEY` is server-only. Never `NEXT_PUBLIC_`, never in client bundles (grep the build output to prove it).
+2. Confirmed financial records are never hard-deleted — void/reversal only. No DELETE grants on ledger tables.
+3. Money is `NUMERIC` in DB; formatted via `src/lib/money.ts` (৳, lakh grouping). Never float math on money.
+4. All money-moving writes go through SECURITY DEFINER SQL functions.
+5. Every new table: RLS + tests as each role + anon. Every schema change: new migration.
+6. No hardcoded financial data in production pages. No buttons/links that do nothing (unbuilt items are visibly disabled "শীঘ্রই").
+7. Never hide a technical problem with a workaround. Report it plainly.
+8. Month/day boundaries in Asia/Dhaka.
+9. If Supabase credentials are missing, show an env template and never pretend a connection exists.
+10. Never commit `.env*` (except `.env.example`). Never print secrets.
+
+## 3. Design quality bar (this is the most important instruction)
+
+The result must look like a **premium, modern SaaS dashboard in the class of Stripe Dashboard and Linear** — not a default Tailwind template. The approved design in `design/*.dc.html` is pixel reference.
+
+- Tokens (light + **dark**) come from `design/Main.dc.html`: indigo primary `#4338CA`, navy sidebar `#0C1230`, surfaces/borders/muted as defined there; radii 6/8/12/16; the shadow scale; 14px base; Inter + Noto Sans Bengali; tabular numbers; lakh grouping. Define them as CSS variables once in `globals.css`.
+- Load fonts with `next/font` (works on my machine; the old sandbox could not) with Bengali subset and sensible fallbacks.
+- Build a small **component library** in `src/components/ui/`: Button (primary/secondary/ghost/danger, loading state), Card, KPI card, Chip/Badge, Field/Input/Select/Textarea with label+hint+error, Table (sticky header, hover, tfoot totals, empty/loading/error states, mobile card fallback), Modal/Dialog (focus trap, Esc), ConfirmDialog, Toast, Tabs/Segmented, Avatar, Dropdown/Menu, Skeleton, EmptyState, PageHeader, Pagination. Provide a dev-only `/dev/ui` gallery route (404 in production) showing every component in every state, light and dark.
+- App shells: Super Admin (dark navy sidebar, "Owner console", institution context, "Money rule" note) and Institution Admin (light sidebar, "Your data only" note), topbar with page title, user menu, theme toggle (works, persisted), and a real mobile layout (drawer nav, stacked cards) per `design/Mobile.dc.html`.
+- Every page needs designed **loading (skeleton), empty (helpful message + action), and error** states. Keyboard focus rings, WCAG AA contrast, 44px touch targets on mobile, `prefers-reduced-motion` respected.
+- Micro-polish: consistent spacing scale, subtle hover/press transitions (150ms), number count/format consistency, no layout shift.
+
+### Fidelity loop (mandatory for every screen)
+After building each screen: start the app against a seeded local DB, take Playwright screenshots at 1440px and 390px (light and dark), put them next to the corresponding artboard from `design/`, list every visible difference, and fix until they match. Show me the before/after screenshots. Do not call a screen done on "it compiles".
+
+## 4. Dev seed (so screens are not empty)
+
+An empty app (all ৳ 0) looks plain and hides layout bugs. Create `scripts/seed-demo.mjs` that fills a **local or test database only**: refuses to run unless `ALLOW_DEMO_SEED=true` and the Supabase URL is not the production project; creates 5 institutions (the real names above), a few hundred students, fee types, obligations, ~6 months of payments (through the real SECURITY DEFINER functions so ledgers stay valid), expenses, other income, and remittance submissions in all states. Never seed production. Document this in README.
+
+## 5. Phases — work in this order, one at a time
+
+After EACH phase: run `npx tsc --noEmit`, `npx next lint`, `cd supabase/tests && npm run test:db`, `npx next build`; commit with a clear message; give me a short Bengali summary + screenshots; **wait for my approval before the next phase.**
+
+- **Phase 0 — Audit (read-only, no code changes).** Report: what works (with paths), gap list vs every artboard, bugs/security/spec violations, and the phase plan with risks. Ask me only for decisions that truly need me.
+- **Phase 1 — Design foundation.** Tokens, light+dark, font loading, component library, `/dev/ui` gallery, both app shells, mobile nav. No feature work.
+- **Phase 2 — Auth completion.** Invite-accept + set-password, forgot/reset password, change password, expired-link handling, validated Supabase URL (http/https, trailing slash trimmed) with a friendly error. Per `design/Flows.dc.html`. Institution Admin must be able to log in end to end.
+- **Phase 3 — Dev seed** (section 4) so every later screen is reviewed with realistic data.
+- **Phase 4 — Super Admin screens.** Overview (pending-review banner, KPIs, 6-month chart, collection/dues bars, institution table with totals), Institutions (list, create + admin invite, detail with financials and status), Payment Submissions review (approve/reject with note, confirm modal), Reports with filters and CSV/XLSX/PDF export, Audit log.
+- **Phase 5 — Institution Admin screens.** Dashboard (quick actions + two KPI rows), Students (list/search/filter/add/edit/detail), Fees and obligations, Collect (design/IA-Collect), Income & Expense, Submit to HQ (design/IA-Submit), Statements, Audit; void flows with confirm modals per `design/Modals.dc.html`; PDF receipt with Bengali text.
+- **Phase 6 — Settings & profile.** Only settings that actually do something (profile, password, theme, institution info). Hide the rest.
+- **Phase 7 — Options first, no code:** proof-of-payment upload (Supabase Storage + RLS) and in-app notifications. Give me 2–3 options with tradeoffs and cost; I decide.
+- **Phase 8 — Hardening.** RLS tested for every table as each role + anon; grep proof that no service-role key reaches the client; login rate limiting; audit-log coverage; accessibility audit; run the real-Postgres concurrency test. Report what passed, what is risky, what I must do manually.
+- **Phase 9 — Deploy.** Verify `.gitignore`, env var list, Supabase Auth URL config, Vercel region `sin1`, and that the PDF receipt Bengali fonts work in the Vercel serverless runtime. Give exact Git Bash commands.
+
+## 6. Open decisions — ask me before changing
+
+- Remittance cap = Available − Pending; expenses also capped at Available − Pending; a void is blocked when it would leave committed funds uncovered. Confirm with me whether any of these should be relaxed.
+- Names of the 5 remaining placeholder institutions.
+
+## 7. How to work with me
+
+Explain the **why** before significant decisions. When a real choice exists, give options with tradeoffs and let me choose. Keep updates concise and actionable. Work in small steps; commit per step. If something I ask conflicts with these rules, say so and propose an alternative instead of silently complying or silently refusing.
+
+**Start now with Phase 0 only.**
