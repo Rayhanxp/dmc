@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kosh Design System</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+Bengali:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0}
+a{color:inherit;text-decoration:none}
+.app{--bg:#F5F6FA;--sf:#FFFFFF;--sf2:#F3F4F9;--bd:#E4E7EF;--tx:#0F172A;--mu:#566078;--pr:#4338CA;--prt:#FFFFFF;--prs:#ECEEFF;--ok:#15803D;--oks:#E6F5EB;--wn:#B45309;--wns:#FEF1D6;--er:#B42318;--ers:#FDE8E6;--sh:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);font:14px/1.45 Inter,'Noto Sans Bengali',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--tx);background:var(--bg)}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cd{background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh)}
+.bt{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font:500 13px Inter,'Noto Sans Bengali',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap}
+.bt.p{background:var(--pr);border-color:var(--pr);color:var(--prt)}
+.bt.g{background:transparent;border-color:transparent;color:var(--mu)}
+.bt.d{color:var(--er)}
+.bt.dp{background:var(--er);border-color:var(--er);color:var(--prt)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.chip:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.ok{background:var(--oks);color:var(--ok)}.chip.wn{background:var(--wns);color:var(--wn)}.chip.er{background:var(--ers);color:var(--er)}.chip.nt{background:var(--sf2);color:var(--mu)}.chip.pr{background:var(--prs);color:var(--pr)}
+.fl{display:flex;flex-direction:column;gap:6px}
+.fl label{font-size:12.5px;font-weight:500}
+.in{height:38px;width:100%;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);padding:0 12px;font:13.5px Inter,'Noto Sans Bengali',sans-serif}
+.in.bad{border-color:var(--er)}
+.hint{font-size:12px;color:var(--mu)}.hint.bad{color:var(--er)}
+.sw{display:flex;flex-direction:column;gap:6px;width:128px}
+.sw i{display:block;height:64px;border-radius:10px;border:1px solid rgba(100,110,140,.25)}
+.sw b{font-size:12.5px;font-weight:600}.sw span{font-size:12px;color:var(--mu)}
+.lb{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mu);font-weight:600}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13.5px}
+.t th{padding:9px 14px;font-size:12px;font-weight:500;color:var(--mu);text-align:left;background:var(--sf2);border-bottom:1px solid var(--bd)}
+.t td{padding:11px 14px;border-bottom:1px solid var(--bd)}
+.t tbody tr:last-child td{border-bottom:0}
+.t .r{text-align:right}
+.sk{background:linear-gradient(90deg,var(--sf2),var(--bd),var(--sf2));border-radius:6px}
+</style>
+</helmet>
+
+<div class="app" style="width:1440px;padding:56px 64px 64px;display:flex;flex-direction:column;gap:44px">
+
+  <!-- Title band -->
+  <div style="display:flex;gap:48px;align-items:flex-end;justify-content:space-between">
+    <div style="display:flex;flex-direction:column;gap:10px;max-width:640px">
+      <div class="lb">Kosh · Multi-institution finance</div>
+      <h1 style="margin:0;font-size:44px;line-height:1.08;font-weight:600;letter-spacing:-.03em">Design system</h1>
+      <p style="margin:0;font-size:16px;color:var(--mu)">One calm visual language, two different working modes. The Super Admin gets a dense, cross-institution command center. The Institution Admin gets a fast, task-first workspace.</p>
+    </div>
+    <div style="display:flex;gap:16px">
+      <div class="cd" style="width:280px;padding:16px 18px;display:flex;flex-direction:column;gap:6px">
+        <div style="font-weight:600">Numbers first</div>
+        <div class="hint">Tabular figures, ৳ prefix, lakh grouping (12,45,000). Every amount lines up in tables.</div>
+      </div>
+      <div class="cd" style="width:280px;padding:16px 18px;display:flex;flex-direction:column;gap:6px">
+        <div style="font-weight:600">Status is never color alone</div>
+        <div class="hint">Every state carries a dot and a word: Pending, Approved, Rejected.</div>
+      </div>
+      <div class="cd" style="width:280px;padding:16px 18px;display:flex;flex-direction:column;gap:6px">
+        <div style="font-weight:600">Money moves are guarded</div>
+        <div class="hint">Confirm dialogs for approve, reject and void. Nothing confirmed is ever hard-deleted.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Colors -->
+  <div style="display:flex;gap:24px">
+    <div class="cd" style="flex:1;padding:24px;display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:16px;font-weight:600">Color · Light</div><div class="hint">Deep navy sidebar, indigo action, neutral canvas</div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:16px 14px">
+        <div class="sw"><i style="background:#F5F6FA"></i><b>Canvas</b><span>#F5F6FA</span></div>
+        <div class="sw"><i style="background:#FFFFFF"></i><b>Surface</b><span>#FFFFFF</span></div>
+        <div class="sw"><i style="background:#E4E7EF"></i><b>Border</b><span>#E4E7EF</span></div>
+        <div class="sw"><i style="background:#0F172A"></i><b>Text</b><span>#0F172A</span></div>
+        <div class="sw"><i style="background:#566078"></i><b>Muted</b><span>#566078</span></div>
+        <div class="sw"><i style="background:#0C1230"></i><b>Navy</b><span>#0C1230</span></div>
+        <div class="sw"><i style="background:#4338CA"></i><b>Primary</b><span>#4338CA</span></div>
+        <div class="sw"><i style="background:#15803D"></i><b>Success</b><span>#15803D</span></div>
+        <div class="sw"><i style="background:#B45309"></i><b>Warning</b><span>#B45309</span></div>
+        <div class="sw"><i style="background:#B42318"></i><b>Danger</b><span>#B42318</span></div>
+      </div>
+    </div>
+    <div class="cd" style="flex:1;padding:24px;display:flex;flex-direction:column;gap:18px;background:#0A0F1F;border-color:#232D50;color:#E8EBF7">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:16px;font-weight:600">Color · Dark</div><div style="font-size:12px;color:#9AA6C8">Same roles, lifted for contrast</div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:16px 14px">
+        <div class="sw"><i style="background:#0A0F1F"></i><b>Canvas</b><span style="color:#9AA6C8">#0A0F1F</span></div>
+        <div class="sw"><i style="background:#111833"></i><b>Surface</b><span style="color:#9AA6C8">#111833</span></div>
+        <div class="sw"><i style="background:#232D50"></i><b>Border</b><span style="color:#9AA6C8">#232D50</span></div>
+        <div class="sw"><i style="background:#E8EBF7"></i><b>Text</b><span style="color:#9AA6C8">#E8EBF7</span></div>
+        <div class="sw"><i style="background:#9AA6C8"></i><b>Muted</b><span style="color:#9AA6C8">#9AA6C8</span></div>
+        <div class="sw"><i style="background:#080C1E"></i><b>Navy</b><span style="color:#9AA6C8">#080C1E</span></div>
+        <div class="sw"><i style="background:#8B93FF"></i><b>Primary</b><span style="color:#9AA6C8">#8B93FF</span></div>
+        <div class="sw"><i style="background:#4ADE80"></i><b>Success</b><span style="color:#9AA6C8">#4ADE80</span></div>
+        <div class="sw"><i style="background:#FBBF24"></i><b>Warning</b><span style="color:#9AA6C8">#FBBF24</span></div>
+        <div class="sw"><i style="background:#FF8A80"></i><b>Danger</b><span style="color:#9AA6C8">#FF8A80</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Type, shape -->
+  <div style="display:flex;gap:24px">
+    <div class="cd" style="flex:1.4;padding:24px;display:flex;flex-direction:column;gap:16px">
+      <div style="font-size:16px;font-weight:600">Typography · Inter + Noto Sans Bengali</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:baseline;gap:20px"><span class="hint" style="width:120px">Display 32/600</span><span style="font-size:32px;font-weight:600;letter-spacing:-.025em">৳ 88,77,500</span></div>
+        <div style="display:flex;align-items:baseline;gap:20px"><span class="hint" style="width:120px">Page title 22/600</span><span style="font-size:22px;font-weight:600;letter-spacing:-.02em">Payment submissions</span></div>
+        <div style="display:flex;align-items:baseline;gap:20px"><span class="hint" style="width:120px">Card title 14/600</span><span style="font-size:14px;font-weight:600">Monthly collection vs expense</span></div>
+        <div style="display:flex;align-items:baseline;gap:20px"><span class="hint" style="width:120px">Body 14/400</span><span>Fees collected from students are recorded as income once.</span></div>
+        <div style="display:flex;align-items:baseline;gap:20px"><span class="hint" style="width:120px">Caption 12/500</span><span style="font-size:12px;font-weight:500;color:var(--mu)">Updated 2 minutes ago</span></div>
+        <div style="display:flex;align-items:baseline;gap:20px"><span class="hint" style="width:120px">বাংলা 14/500</span><span style="font-weight:500">আল-নূর একাডেমি · রসিদ নং DMC-2026-001284</span></div>
+      </div>
+    </div>
+    <div class="cd" style="flex:1;padding:24px;display:flex;flex-direction:column;gap:18px">
+      <div style="font-size:16px;font-weight:600">Shape, space, depth</div>
+      <div style="display:flex;gap:14px;align-items:flex-end">
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:center"><div style="width:56px;height:56px;border:1.5px solid var(--pr);border-radius:6px"></div><span class="hint">6 · chip</span></div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:center"><div style="width:56px;height:56px;border:1.5px solid var(--pr);border-radius:8px"></div><span class="hint">8 · input</span></div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:center"><div style="width:56px;height:56px;border:1.5px solid var(--pr);border-radius:12px"></div><span class="hint">12 · card</span></div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:center"><div style="width:56px;height:56px;border:1.5px solid var(--pr);border-radius:16px"></div><span class="hint">16 · modal</span></div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:flex-end">
+        <div style="width:4px;height:4px;background:var(--pr)"></div><div style="width:8px;height:8px;background:var(--pr)"></div><div style="width:12px;height:12px;background:var(--pr)"></div><div style="width:16px;height:16px;background:var(--pr)"></div><div style="width:24px;height:24px;background:var(--pr)"></div><div style="width:32px;height:32px;background:var(--pr)"></div>
+        <span class="hint" style="margin-left:8px">4 · 8 · 12 · 16 · 24 · 32</span>
+      </div>
+      <div style="display:flex;gap:16px">
+        <div style="flex:1;height:64px;border-radius:12px;background:var(--sf);box-shadow:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center" class="hint">Card</div>
+        <div style="flex:1;height:64px;border-radius:12px;background:var(--sf);box-shadow:0 12px 32px rgba(15,23,42,.14);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center" class="hint">Modal</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Components -->
+  <div style="display:flex;gap:24px;align-items:flex-start">
+    <div style="flex:1;display:flex;flex-direction:column;gap:24px">
+      <div class="cd" style="padding:24px;display:flex;flex-direction:column;gap:16px">
+        <div style="font-size:16px;font-weight:600">Buttons</div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <button class="bt p"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Collect fee</button>
+          <button class="bt">Secondary</button>
+          <button class="bt g">Ghost</button>
+          <button class="bt d">Reject</button>
+          <button class="bt dp">Void payment</button>
+        </div>
+        <div class="lb">Status</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <span class="chip wn">Pending</span><span class="chip ok">Approved</span><span class="chip er">Rejected</span><span class="chip ok">Paid</span><span class="chip wn">Partial</span><span class="chip er">Overdue</span><span class="chip nt">Inactive</span><span class="chip pr">Active</span>
+        </div>
+      </div>
+      <div class="cd" style="padding:24px;display:flex;flex-direction:column;gap:14px">
+        <div style="font-size:16px;font-weight:600">Pagination and search</div>
+        <div style="display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--mu)"><svg class="ic" viewBox="0 0 24 24"><path d="m21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16"/></svg><span>Search students, receipts…</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between"><span class="hint">Showing 1–10 of 412</span><div style="display:flex;gap:6px"><button class="bt">Previous</button><button class="bt p" style="width:36px;padding:0">1</button><button class="bt" style="width:36px;padding:0">2</button><button class="bt">Next</button></div></div>
+      </div>
+    </div>
+
+    <div class="cd" style="flex:1;padding:24px;display:flex;flex-direction:column;gap:16px">
+      <div style="font-size:16px;font-weight:600">Form fields</div>
+      <div class="fl"><label for="a1">Student</label><input id="a1" class="in" value="Nusrat Jahan · DMC-0142"></div>
+      <div class="fl"><label for="a2">Amount</label><div style="position:relative"><span style="position:absolute;left:12px;top:9px;color:var(--mu)">৳</span><input id="a2" class="in" style="padding-left:28px;text-align:right" value="1,000"></div><span class="hint">Outstanding for Dec 2026: ৳ 1,000</span></div>
+      <div class="fl"><label for="a3">Amount (error)</label><div style="position:relative"><span style="position:absolute;left:12px;top:9px;color:var(--mu)">৳</span><input id="a3" class="in bad" style="padding-left:28px;text-align:right" value="2,500"></div><span class="hint bad">Exceeds the outstanding balance by ৳ 1,500.</span></div>
+      <div class="fl"><label for="a4">Supporting document</label><div style="border:1.5px dashed var(--bd);border-radius:10px;padding:16px;display:flex;align-items:center;gap:10px;color:var(--mu);background:var(--sf2)"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg><span id="a4">Drop a file or browse · PDF, JPG up to 5 MB</span></div></div>
+    </div>
+
+    <div style="flex:1;display:flex;flex-direction:column;gap:24px">
+      <div class="cd" style="padding:18px;display:flex;flex-direction:column;gap:6px">
+        <div style="font-size:12.5px;color:var(--mu)">Student outstanding dues</div>
+        <div style="font-size:26px;font-weight:600;letter-spacing:-.02em">৳ 15,95,500</div>
+        <div style="font-size:12px;color:var(--mu)">Across 612 unpaid monthly fees</div>
+      </div>
+      <div class="cd" style="padding:16px 18px;display:flex;gap:12px;align-items:flex-start;border-color:var(--ok)">
+        <svg class="ic" viewBox="0 0 24 24" style="color:var(--ok);margin-top:2px"><path d="M20 6 9 17l-5-5"/></svg>
+        <div><div style="font-weight:600">Payment recorded</div><div class="hint">Receipt DMC-2026-001284 is ready to print.</div></div>
+      </div>
+      <div class="cd" style="padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(15,23,42,.14);border-radius:16px">
+        <div style="font-size:16px;font-weight:600">Reject this submission?</div>
+        <div class="hint">The institution will be notified. This will not count as money received.</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button class="bt">Cancel</button><button class="bt dp">Reject</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table + states -->
+  <div style="display:flex;gap:24px;align-items:flex-start">
+    <div class="cd" style="flex:1.5;overflow:hidden">
+      <div style="padding:18px 24px 14px;font-size:16px;font-weight:600">Table anatomy</div>
+      <table class="t">
+        <thead><tr><th scope="col" style="width:40%">Institution</th><th scope="col" class="r" style="width:20%">Students</th><th scope="col" class="r" style="width:20%">Collections</th><th scope="col" style="width:20%">Status</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:11px 14px;border-bottom:1px solid var(--bd)">Dhaka Management College</th><td class="r">412</td><td class="r">৳ 18,64,500</td><td><span class="chip ok">Approved</span></td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:11px 14px;border-bottom:1px solid var(--bd)">Mirpur Technical Institute</th><td class="r">358</td><td class="r">৳ 15,20,000</td><td><span class="chip wn">Pending</span></td></tr>
+          <tr><th scope="row" style="text-align:left;font-weight:500;padding:11px 14px">Rupayan Kindergarten</th><td class="r">88</td><td class="r">৳ 2,96,000</td><td><span class="chip er">Rejected</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cd" style="flex:1;padding:24px;display:flex;flex-direction:column;gap:14px">
+      <div style="font-size:16px;font-weight:600">Loading · Empty · Error</div>
+      <div style="display:flex;flex-direction:column;gap:8px"><div class="sk" style="height:12px;width:60%"></div><div class="sk" style="height:12px;width:90%"></div><div class="sk" style="height:12px;width:40%"></div></div>
+      <div style="border:1px solid var(--bd);border-radius:10px;padding:16px;text-align:center;display:flex;flex-direction:column;gap:4px"><div style="font-weight:600">No dues this month</div><div class="hint">Every student is paid up. Nice work.</div></div>
+      <div style="border:1px solid var(--er);background:var(--ers);color:var(--er);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:center"><svg class="ic" viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 8v5M12 16h.01"/></svg><span>Could not load payments. <u>Try again</u></span></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2060}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

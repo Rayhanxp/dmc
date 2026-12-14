@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mobile Responsive Views</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0}
+.app{--bg:#E9EBF3;--sf:#FFFFFF;--sf2:#F3F4F9;--bd:#E4E7EF;--tx:#0F172A;--mu:#566078;--pr:#4338CA;--prt:#FFFFFF;--prs:#ECEEFF;--ok:#15803D;--oks:#E6F5EB;--wn:#B45309;--wns:#FEF1D6;--er:#B42318;--ers:#FDE8E6;font:14px/1.45 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--tx);background:var(--bg);width:1440px;padding:48px 56px 56px;display:flex;flex-direction:column;gap:28px}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hint{font-size:12px;color:var(--mu)}
+.row{display:flex;gap:36px;align-items:flex-start;flex-wrap:wrap}
+.ph{width:390px;height:844px;background:var(--sf2);border:1px solid var(--bd);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 32px rgba(15,23,42,.14);position:relative}
+.bar{height:56px;flex:none;background:var(--sf);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px;padding:0 14px}
+.ib{width:44px;height:44px;border-radius:10px;border:0;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center;padding:0}
+.bd{flex:1;overflow:hidden;padding:14px;display:flex;flex-direction:column;gap:12px}
+.cd{background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06)}
+.k{padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.k span{font-size:12px;color:var(--mu)}.k b{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.chip:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.ok{background:var(--oks);color:var(--ok)}.chip.wn{background:var(--wns);color:var(--wn)}.chip.er{background:var(--ers);color:var(--er)}
+.bt{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font:500 14px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.bt.p{background:var(--pr);border-color:var(--pr);color:var(--prt)}
+.li{padding:12px 14px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--bd)}
+.li:last-child{border-bottom:0}
+.li .m{flex:1;min-width:0}.li .m b{display:block;font-weight:600;font-size:14px}.li .m span{font-size:12px;color:var(--mu)}
+.li .a{text-align:right;font-weight:600}
+.tabbar{height:64px;flex:none;background:var(--sf);border-top:1px solid var(--bd);display:flex;justify-content:space-around;align-items:center}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mu);min-width:64px;padding:6px 0}
+.tab.on{color:var(--pr);font-weight:600}
+.fl{display:flex;flex-direction:column;gap:6px}
+.fl label{font-size:13px;font-weight:500}
+.in{height:44px;width:100%;border:1px solid var(--bd);border-radius:10px;background:var(--sf);color:var(--tx);padding:0 12px;font:15px Inter,sans-serif}
+.bars{display:flex;gap:5px;height:90px;align-items:flex-end;border-bottom:1px solid var(--bd);padding:0 2px}
+.bars i{flex:1;background:var(--pr);border-radius:3px 3px 0 0}
+</style>
+</helmet>
+
+<div class="app">
+  <div style="display:flex;flex-direction:column;gap:6px;max-width:820px">
+    <div class="hint" style="letter-spacing:.07em;text-transform:uppercase;font-weight:600">Mobile responsive</div>
+    <h1 style="margin:0;font-size:30px;font-weight:600;letter-spacing:-.025em">Same data, rearranged for a thumb</h1>
+    <p style="margin:0;color:var(--mu);font-size:15px">Under 760px the sidebar becomes a bottom tab bar plus a menu sheet, KPI cards stack two across, tables turn into tappable list rows, and the main action moves to a full-width button. Touch targets are 44px or more.</p>
+  </div>
+
+  <div class="row">
+    <!-- Super Admin overview -->
+    <div>
+      <div class="hint" style="font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:.07em">Super Admin · Overview</div>
+      <div class="ph">
+        <div class="bar"><button class="ib" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><b style="flex:1;font-size:16px">Overview</b><button class="ib" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button></div>
+        <div class="bd">
+          <div style="display:flex;gap:8px;overflow:hidden"><span class="chip" style="background:var(--sf);border:1px solid var(--bd);height:32px;padding:0 12px">Today</span><span class="chip" style="background:var(--sf);border:1px solid var(--bd);height:32px;padding:0 12px">Month</span><span class="chip" style="background:var(--pr);color:#fff;height:32px;padding:0 12px">Year</span><span class="chip" style="background:var(--sf);border:1px solid var(--bd);height:32px;padding:0 12px">Custom</span></div>
+          <div class="cd" style="padding:12px 14px;background:var(--wns);border-color:var(--wn);display:flex;gap:10px;align-items:center"><div style="flex:1"><b style="color:var(--wn);font-size:13px">4 submissions waiting</b><div class="hint" style="color:var(--tx)">৳ 6,20,000 to review</div></div><button class="bt p" style="height:36px">Review</button></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="cd k"><span>Collections</span><b>৳ 88.8L</b></div>
+            <div class="cd k"><span>Received</span><b style="color:var(--ok)">৳ 43.5L</b></div>
+            <div class="cd k"><span>Student dues</span><b style="color:var(--er)">৳ 16.0L</b></div>
+            <div class="cd k"><span>Pending</span><b style="color:var(--wn)">৳ 6.2L</b></div>
+          </div>
+          <div class="cd" style="padding:12px 14px"><b style="font-size:13px">Monthly collection</b><div class="bars" style="margin-top:10px"><i style="height:45%"></i><i style="height:50%"></i><i style="height:55%"></i><i style="height:52%"></i><i style="height:60%"></i><i style="height:68%"></i><i style="height:72%"></i><i style="height:76%"></i><i style="height:84%"></i><i style="height:90%"></i><i style="height:96%"></i><i style="height:40%;opacity:.55"></i></div></div>
+          <div class="cd" style="overflow:hidden">
+            <div class="li"><div class="m"><b>Dhaka Management College</b><span>412 students · dues ৳ 3.1L</span></div><div class="a">৳ 18.6L</div></div>
+            <div class="li"><div class="m"><b>Mirpur Technical Institute</b><span>358 students · dues ৳ 2.4L</span></div><div class="a">৳ 15.2L</div></div>
+          </div>
+        </div>
+        <div class="tabbar"><div class="tab on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg>Overview</div><div class="tab"><svg class="ic" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18zM10 6h4M10 10h4M10 14h4"/></svg>Institutions</div><div class="tab"><svg class="ic" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></svg>Payments</div><div class="tab"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>More</div></div>
+      </div>
+    </div>
+
+    <!-- Super Admin review -->
+    <div>
+      <div class="hint" style="font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:.07em">Super Admin · Review payment</div>
+      <div class="ph">
+        <div class="bar"><button class="ib" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b style="flex:1;font-size:16px">PS-0148</b><span class="chip wn">Pending</span></div>
+        <div class="bd">
+          <div class="cd" style="padding:16px"><div class="hint">Amount to approve</div><div style="font-size:30px;font-weight:600;letter-spacing:-.02em">৳ 1,00,000</div><div class="hint">Dhaka Management College · Nov 2026</div></div>
+          <div class="cd" style="padding:4px 14px">
+            <div class="li" style="padding:10px 0"><span class="hint" style="flex:1">Method</span><b style="font-weight:500">Bank transfer</b></div>
+            <div class="li" style="padding:10px 0"><span class="hint" style="flex:1">Reference</span><b style="font-weight:500">TRX-88231947</b></div>
+            <div class="li" style="padding:10px 0"><span class="hint" style="flex:1">Submitted by</span><b style="font-weight:500">Kamal Hossain</b></div>
+            <div class="li" style="padding:10px 0"><span class="hint" style="flex:1">Document</span><b style="font-weight:500;color:var(--pr)">bank-slip-nov.pdf</b></div>
+          </div>
+          <div class="cd" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13px"><b>If approved</b><div style="display:flex;justify-content:space-between"><span class="hint">DMC balance</span><b style="font-weight:500">৳ 2.22L → ৳ 1.22L</b></div><div style="display:flex;justify-content:space-between"><span class="hint">Your received</span><b style="font-weight:500">৳ 43.45L → ৳ 44.45L</b></div></div>
+          <div style="flex:1"></div>
+          <div style="display:flex;gap:10px"><button class="bt" style="flex:1;color:var(--er);border-color:var(--er)">Reject…</button><button class="bt p" style="flex:2">Approve payment</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Institution admin dashboard -->
+    <div>
+      <div class="hint" style="font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:.07em">Institution Admin · Dashboard</div>
+      <div class="ph">
+        <div class="bar"><span style="width:32px;height:32px;border-radius:9px;background:var(--prs);color:var(--pr);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px">DM</span><div style="flex:1;line-height:1.2"><b style="font-size:14px">Dhaka Management College</b><div class="hint">Admin</div></div><button class="ib" aria-label="Search"><svg class="ic" viewBox="0 0 24 24"><path d="m21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16"/></svg></button></div>
+        <div class="bd">
+          <button class="bt p" style="width:100%;height:48px"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Collect fee</button>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-size:11.5px">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:44px;height:44px;border-radius:12px;background:var(--prs);color:var(--pr);display:flex;align-items:center;justify-content:center"><svg class="ic" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6"/></svg></span>Student</div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:44px;height:44px;border-radius:12px;background:var(--prs);color:var(--pr);display:flex;align-items:center;justify-content:center"><svg class="ic" viewBox="0 0 24 24"><path d="m22 17-8.5-8.5-5 5L2 7M16 17h6v-6"/></svg></span>Expense</div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:44px;height:44px;border-radius:12px;background:var(--prs);color:var(--pr);display:flex;align-items:center;justify-content:center"><svg class="ic" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></svg></span>Send</div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:44px;height:44px;border-radius:12px;background:var(--prs);color:var(--pr);display:flex;align-items:center;justify-content:center"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/></svg></span>Reports</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="cd k"><span>Today</span><b>৳ 24,500</b></div>
+            <div class="cd k"><span>This month</span><b>৳ 2,18,000</b></div>
+            <div class="cd k"><span>Student dues</span><b style="color:var(--er)">৳ 3,10,000</b></div>
+            <div class="cd k" style="background:var(--prs);border-color:var(--pr)"><span style="color:var(--pr)">Available</span><b style="color:var(--pr)">৳ 2,22,500</b></div>
+          </div>
+          <div class="cd" style="overflow:hidden">
+            <div style="padding:12px 14px 4px;display:flex;justify-content:space-between"><b style="font-size:13px">Recent payments</b><span class="hint" style="color:var(--pr)">View all</span></div>
+            <div class="li"><div class="m"><b>Nusrat Jahan</b><span>Monthly · Dec · 11:20</span></div><div class="a">৳ 1,000</div></div>
+            <div class="li"><div class="m"><b>Rakib Hasan</b><span>Exam fee · 10:55</span></div><div class="a">৳ 1,500</div></div>
+            <div class="li"><div class="m"><b>Tamanna Akter</b><span>Monthly · partial · 10:12</span></div><div class="a">৳ 500</div></div>
+          </div>
+        </div>
+        <div class="tabbar"><div class="tab on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg>Home</div><div class="tab"><svg class="ic" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg>Students</div><div class="tab"><svg class="ic" viewBox="0 0 24 24"><path d="M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/></svg>Collect</div><div class="tab"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>More</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <!-- Collect fee mobile -->
+    <div>
+      <div class="hint" style="font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:.07em">Institution Admin · Collect fee</div>
+      <div class="ph">
+        <div class="bar"><button class="ib" aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b style="flex:1;font-size:16px">Collect fee</b></div>
+        <div class="bd">
+          <div class="cd" style="padding:12px 14px;display:flex;gap:12px;align-items:center"><span style="width:40px;height:40px;border-radius:10px;background:var(--prs);color:var(--pr);display:flex;align-items:center;justify-content:center;font-weight:600">NJ</span><div style="flex:1"><b>Nusrat Jahan</b><div class="hint">DMC-0142 · Class 8</div></div><div style="text-align:right"><div class="hint">Due</div><b style="color:var(--er)">৳ 3,000</b></div></div>
+          <div class="cd" style="padding:4px 14px">
+            <div class="li" style="padding:10px 0"><div class="m"><b>Tuition · Nov</b><span>Due ৳ 1,000</span></div><input class="in" style="width:96px;text-align:right" aria-label="Amount for Nov" value="1,000"></div>
+            <div class="li" style="padding:10px 0"><div class="m"><b>Tuition · Dec</b><span>Due ৳ 1,000</span></div><input class="in" style="width:96px;text-align:right" aria-label="Amount for Dec" value="500"></div>
+            <div class="li" style="padding:10px 0"><div class="m"><b>Exam fee</b><span>Due ৳ 1,000</span></div><input class="in" style="width:96px;text-align:right" aria-label="Amount for exam" placeholder="0"></div>
+          </div>
+          <div class="fl"><label for="mm1">Method</label><input id="mm1" class="in" value="Mobile banking"></div>
+          <div class="fl"><label for="mm2">Reference (optional)</label><input id="mm2" class="in" value="bKash · 9K3X4F7QLM"></div>
+          <div style="flex:1"></div>
+          <button class="bt p" style="width:100%;height:48px">Record payment · ৳ 1,500</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menu sheet + rules -->
+    <div>
+      <div class="hint" style="font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:.07em">Menu sheet (Super Admin)</div>
+      <div class="ph" style="background:rgba(15,23,42,.45)">
+        <div style="flex:1"></div>
+        <div style="background:var(--sf);border-radius:20px 20px 0 0;padding:10px 16px 20px;display:flex;flex-direction:column;gap:2px">
+          <div style="width:40px;height:4px;border-radius:2px;background:var(--bd);margin:0 auto 10px"></div>
+          <div class="li" style="border:0;padding:12px 4px"><svg class="ic" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg><div class="m"><b>Students</b></div></div>
+          <div class="li" style="border:0;padding:12px 4px"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M12 3 2 8h20z"/></svg><div class="m"><b>Financial overview</b></div></div>
+          <div class="li" style="border:0;padding:12px 4px"><svg class="ic" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/></svg><div class="m"><b>Income &amp; expenses</b></div></div>
+          <div class="li" style="border:0;padding:12px 4px"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/></svg><div class="m"><b>Reports</b></div></div>
+          <div class="li" style="border:0;padding:12px 4px"><svg class="ic" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><div class="m"><b>Admin management</b></div></div>
+          <div class="li" style="border:0;padding:12px 4px"><svg class="ic" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/></svg><div class="m"><b>Settings</b></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:1 1 380px;min-width:320px;display:flex;flex-direction:column;gap:14px;padding-top:30px">
+      <div class="cd" style="padding:18px 20px;display:flex;flex-direction:column;gap:10px"><b style="font-size:15px">Responsive rules</b>
+        <div class="hint" style="font-size:13px;line-height:1.6">
+          Wide (1200+): fixed sidebar, 4-up KPI row, two-column charts.<br>
+          Tablet (760–1199): sidebar collapses to icons, charts stack in pairs.<br>
+          Phone (under 760): bottom tab bar with four items and a “More” sheet, 2-up KPIs, tables become list rows, forms go single column with the main action pinned full width.<br>
+          Wide tables keep their columns and scroll sideways inside a box on tablet.
+        </div></div>
+      <div class="cd" style="padding:18px 20px;display:flex;flex-direction:column;gap:8px"><b style="font-size:15px">Money on small screens</b>
+        <div class="hint" style="font-size:13px;line-height:1.6">Large totals use lakh shorthand (৳ 43.5L) on cards, and full figures (৳ 43,45,000) everywhere you act on them: forms, confirmations, receipts.</div></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

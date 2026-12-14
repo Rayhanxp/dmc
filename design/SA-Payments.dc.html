@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Super Admin Payment Submissions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+Bengali:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0}
+a{color:inherit;text-decoration:none}
+.app{--bg:#F5F6FA;--sf:#FFFFFF;--sf2:#F3F4F9;--bd:#E4E7EF;--tx:#0F172A;--mu:#566078;--pr:#4338CA;--prt:#FFFFFF;--prs:#ECEEFF;--ok:#15803D;--oks:#E6F5EB;--wn:#B45309;--wns:#FEF1D6;--er:#B42318;--ers:#FDE8E6;--sh:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);font:14px/1.45 Inter,'Noto Sans Bengali',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--tx);background:var(--bg);display:flex;flex-wrap:wrap;align-items:stretch;min-height:100%}
+.app.dark{--bg:#0A0F1F;--sf:#111833;--sf2:#18213F;--bd:#232D50;--tx:#E8EBF7;--mu:#9AA6C8;--pr:#8B93FF;--prt:#0A0F1F;--prs:#1E2650;--ok:#4ADE80;--oks:#12301F;--wn:#FBBF24;--wns:#3A2C0E;--er:#FF8A80;--ers:#3B1713;--sh:none}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sb{width:248px;flex:0 0 248px;background:#0C1230;color:#B8C1E3;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.app.dark .sb{background:#080C1E}
+.ni{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;color:#B8C1E3;font-weight:500;font-size:13.5px}
+.ni:hover{background:rgba(255,255,255,.06)}
+.ni.on{background:rgba(129,140,248,.2);color:#fff}
+.nb{margin-left:auto;background:#F59E0B;color:#1B1204;font-size:11.5px;font-weight:600;border-radius:999px;padding:0 7px;line-height:18px}
+.sl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#7F8AB3;padding:16px 10px 6px}
+.mn{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.tb{height:60px;flex:none;background:var(--sf);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 28px}
+.pg{padding:24px 28px 48px;display:flex;flex-direction:column;gap:20px}
+.cd{background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh)}
+.row{display:flex;flex-wrap:wrap;gap:16px}
+.h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.sub{color:var(--mu);font-size:13.5px}
+.bt{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font:500 13px Inter,'Noto Sans Bengali',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap}
+.bt.p{background:var(--pr);border-color:var(--pr);color:var(--prt)}
+.bt.d{color:var(--er);border-color:var(--er)}
+.ib{width:36px;height:36px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--mu);display:inline-flex;align-items:center;justify-content:center;position:relative;padding:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.chip:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.ok{background:var(--oks);color:var(--ok)}.chip.wn{background:var(--wns);color:var(--wn)}.chip.er{background:var(--ers);color:var(--er)}.chip.nt{background:var(--sf2);color:var(--mu)}
+.srch{height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--mu);width:280px;max-width:100%}
+.srch input{border:0;background:transparent;outline:0;font:inherit;color:var(--tx);flex:1;min-width:0}
+.av{width:30px;height:30px;border-radius:8px;background:var(--prs);color:var(--pr);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none}
+.tabs{display:flex;gap:4px;padding:0 16px;border-bottom:1px solid var(--bd)}
+.tabs a{padding:12px 10px;font-weight:500;font-size:13.5px;color:var(--mu);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;gap:8px;align-items:center}
+.tabs a.on{color:var(--pr);border-bottom-color:var(--pr)}
+.tabs a span{background:var(--sf2);border-radius:999px;padding:0 7px;font-size:11.5px;line-height:18px;color:var(--mu)}
+.tw{overflow-x:auto}
+.t{width:100%;min-width:700px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13.5px}
+.t th{padding:10px 14px;font-size:12px;font-weight:500;color:var(--mu);text-align:left;background:var(--sf2);border-bottom:1px solid var(--bd);white-space:nowrap}
+.t td{padding:12px 14px;border-bottom:1px solid var(--bd);vertical-align:middle}
+.t tbody th{padding:12px 14px;border-bottom:1px solid var(--bd);font-weight:500;color:var(--mu);font-size:13px;background:transparent}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.t tbody tr:hover td,.t tbody tr:hover th{background:var(--sf2)}
+.t tbody tr.sel td,.t tbody tr.sel th{background:var(--prs)}
+.t .r{text-align:right}
+.kv2{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:13.5px}
+.kv2 span{color:var(--mu)}.kv2 b{font-weight:500;text-align:right}
+.lb{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mu);font-weight:600}
+.hint{font-size:12px;color:var(--mu)}
+.ck{display:flex;gap:8px;align-items:center;font-size:13px}.ck svg{color:var(--ok)}
+</style>
+</helmet>
+
+<div class="app {{themeClass}}">
+
+  <aside class="sb">
+    <div style="display:flex;align-items:center;gap:10px;padding:4px 8px 14px">
+      <div style="width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366F1,#3B2FC9);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600">K</div>
+      <div style="display:flex;flex-direction:column;line-height:1.2"><b style="color:#fff;font-size:15px">Kosh</b><span style="font-size:11.5px;color:#7F8AB3">Owner console</span></div>
+    </div>
+    <sc-for list="{{navMain}}" as="n" hint-placeholder-count="7">
+      <a class="ni {{n.cls}}" href="{{n.href}}"><svg class="ic" viewBox="0 0 24 24"><path d="{{n.d}}"/></svg><span>{{n.label}}</span><sc-if value="{{n.badge}}" hint-placeholder-val="{{ false }}"><span class="nb">{{n.badge}}</span></sc-if></a>
+    </sc-for>
+    <div class="sl">Manage</div>
+    <sc-for list="{{navManage}}" as="n" hint-placeholder-count="2">
+      <a class="ni {{n.cls}}" href="{{n.href}}"><svg class="ic" viewBox="0 0 24 24"><path d="{{n.d}}"/></svg><span>{{n.label}}</span></a>
+    </sc-for>
+  </aside>
+
+  <div class="mn">
+    <header class="tb">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px"><span style="color:var(--mu)">Overview</span><span style="color:var(--mu)">/</span><b style="font-weight:600">Payment submissions</b></div>
+      <div style="flex:1"></div>
+      <button class="ib" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button>
+      <span class="av">SA</span>
+    </header>
+
+    <main class="pg">
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between">
+        <div style="display:flex;flex-direction:column;gap:2px"><h1 class="h1">Payment submissions</h1><span class="sub">Money your institutions say they sent you. Only approved submissions count as received.</span></div>
+        <button class="bt"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export history</button>
+      </div>
+
+      <div class="row">
+        <div class="cd" style="flex:1 1 200px;padding:14px 18px;border-color:var(--wn)"><div class="hint">Pending review</div><div style="font-size:22px;font-weight:600;color:var(--wn)">৳ 6,20,000</div><div class="hint">4 submissions</div></div>
+        <div class="cd" style="flex:1 1 200px;padding:14px 18px"><div class="hint">Approved this month</div><div style="font-size:22px;font-weight:600;color:var(--ok)">৳ 1,20,000</div><div class="hint">1 submission</div></div>
+        <div class="cd" style="flex:1 1 200px;padding:14px 18px"><div class="hint">Rejected this month</div><div style="font-size:22px;font-weight:600">৳ 50,000</div><div class="hint">1 submission</div></div>
+        <div class="cd" style="flex:1 1 200px;padding:14px 18px"><div class="hint">Total received, all time</div><div style="font-size:22px;font-weight:600">৳ 43,45,000</div><div class="hint">Internal transfer, not income</div></div>
+      </div>
+
+      <div class="row" style="align-items:flex-start;flex-wrap:wrap">
+        <!-- Table -->
+        <section class="cd" style="flex:2 1 580px;min-width:0;overflow:hidden">
+          <nav class="tabs" aria-label="Status"><a class="on" href="#">Pending <span>4</span></a><a href="#">Approved <span>31</span></a><a href="#">Rejected <span>3</span></a><a href="#">All <span>38</span></a></nav>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;padding:14px 16px;border-bottom:1px solid var(--bd)">
+            <label class="srch"><svg class="ic" viewBox="0 0 24 24"><path d="m21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16"/></svg><input placeholder="Search by ID or reference" aria-label="Search"></label>
+            <button class="bt">Institution: All<svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button class="bt">Period: Any<svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          </div>
+          <div class="tw">
+          <table class="t">
+            <thead><tr><th scope="col" style="width:11%">ID</th><th scope="col" style="width:24%">Institution</th><th scope="col" style="width:12%">Period</th><th scope="col" style="width:15%">Method</th><th scope="col" class="r" style="width:14%">Amount</th><th scope="col" style="width:12%">Sent</th><th scope="col" style="width:12%">Status</th></tr></thead>
+            <tbody>
+              <tr class="sel"><th scope="row">PS-0148</th><td><b style="font-weight:600">Dhaka Management College</b></td><td>Nov 2026</td><td>Bank transfer</td><td class="r">৳ 1,00,000</td><td>7 Dec</td><td><span class="chip wn">Pending</span></td></tr>
+              <tr><th scope="row">PS-0147</th><td><b style="font-weight:600">Mirpur Technical Institute</b></td><td>Nov 2026</td><td>Mobile banking</td><td class="r">৳ 1,80,000</td><td>8 Dec</td><td><span class="chip wn">Pending</span></td></tr>
+              <tr><th scope="row">PS-0146</th><td><b style="font-weight:600">Western Technical Institute</b></td><td>Nov 2026</td><td>Bank transfer</td><td class="r">৳ 2,00,000</td><td>9 Dec</td><td><span class="chip wn">Pending</span></td></tr>
+              <tr><th scope="row">PS-0145</th><td><b style="font-weight:600">Valuka BM College</b></td><td>Nov 2026</td><td>Cash</td><td class="r">৳ 1,40,000</td><td>9 Dec</td><td><span class="chip wn">Pending</span></td></tr>
+              <tr><th scope="row">PS-0144</th><td><b style="font-weight:600">Uttara Technical College</b></td><td>Oct 2026</td><td>Bank transfer</td><td class="r">৳ 1,20,000</td><td>2 Dec</td><td><span class="chip ok">Approved</span></td></tr>
+              <tr><th scope="row">PS-0143</th><td><b style="font-weight:600">Madhumati Coaching</b></td><td>Oct 2026</td><td>Mobile banking</td><td class="r">৳ 75,000</td><td>28 Nov</td><td><span class="chip ok">Approved</span></td></tr>
+              <tr><th scope="row">PS-0142</th><td><b style="font-weight:600">Notun Alo School</b></td><td>Oct 2026</td><td>Bank transfer</td><td class="r">৳ 50,000</td><td>1 Dec</td><td><span class="chip er">Rejected</span></td></tr>
+              <tr><th scope="row">PS-0141</th><td><b style="font-weight:600">Ideal Learning Center</b></td><td>Oct 2026</td><td>Cash</td><td class="r">৳ 60,000</td><td>25 Nov</td><td><span class="chip ok">Approved</span></td></tr>
+            </tbody>
+          </table>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--bd)"><span class="hint">Showing 1–8 of 38</span><div style="display:flex;gap:6px"><button class="bt">Previous</button><button class="bt">Next</button></div></div>
+        </section>
+
+        <!-- Review panel -->
+        <aside class="cd" style="flex:1 1 360px;min-width:0;max-width:460px;padding:20px;display:flex;flex-direction:column;gap:16px" aria-label="Review submission">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="lb">Review submission</div><div style="font-size:18px;font-weight:600;letter-spacing:-.01em">PS-0148</div></div><span class="chip wn">Pending</span></div>
+          <div style="display:flex;flex-direction:column;gap:2px"><div class="hint">Amount to approve</div><div style="font-size:30px;font-weight:600;letter-spacing:-.02em">৳ 1,00,000</div></div>
+          <div>
+            <div class="kv2"><span>Institution</span><b>Dhaka Management College</b></div>
+            <div class="kv2"><span>Accounting period</span><b>November 2026</b></div>
+            <div class="kv2"><span>Payment date</span><b>6 Dec 2026</b></div>
+            <div class="kv2"><span>Method</span><b>Bank transfer</b></div>
+            <div class="kv2"><span>Reference</span><b>TRX-88231947</b></div>
+            <div class="kv2"><span>Submitted by</span><b>Kamal Hossain</b></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--sf2)"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/></svg><div style="flex:1"><div style="font-weight:500;font-size:13px">bank-slip-nov.pdf</div><div class="hint">214 KB · attached by admin</div></div><button class="bt">View</button></div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="lb">Automatic checks</div>
+            <div class="ck"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Amount is within the institution’s available balance</div>
+            <div class="ck"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Reference has not been used before</div>
+            <div class="ck"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Not previously approved or rejected</div>
+          </div>
+          <div style="border:1px solid var(--bd);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13px">
+            <div class="lb">If approved</div>
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--mu)">Dhaka Management available balance</span><b>৳ 2,22,500 → ৳ 1,22,500</b></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--mu)">Your received total</span><b>৳ 43,45,000 → ৳ 44,45,000</b></div>
+          </div>
+          <div style="display:flex;gap:10px"><button class="bt d" style="flex:1">Reject…</button><button class="bt p" style="flex:2"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Approve payment</button></div>
+          <div class="hint">Approving or rejecting is final and recorded in the audit log. Mistakes are corrected with a reversal entry.</div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light","section":"Appearance"},"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+renderVals() {
+  const nav = (label, d, href, on, badge) => ({ label, d, href, cls: on ? 'on' : '', badge: badge || '' });
+  return {
+    themeClass: this.props.theme === 'dark' ? 'dark' : '',
+    navMain: [
+      nav('Overview','M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z','SA-Overview.dc.html',false),
+      nav('Institutions','M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18zM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4','SA-Institutions.dc.html',false),
+      nav('Students','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75','#',false),
+      nav('Financial Overview','M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M12 3 2 8h20z','#',false),
+      nav('Payment Submissions','m22 2-7 20-4-9-9-4zM22 2 11 13','SA-Payments.dc.html',true,'4'),
+      nav('Income & Expenses','M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4','#',false),
+      nav('Reports','M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 18v-3M12 18v-6M16 18v-9','#',false)
+    ],
+    navManage: [
+      nav('Admin Management','M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z','#',false),
+      nav('Settings','M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6','SA-Settings.dc.html',false)
+    ]
+  };
+}
+}
+</script>
+</body>
+</html>

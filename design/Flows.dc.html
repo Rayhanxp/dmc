@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>User Navigation Flows</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0}
+.app{--bg:#F5F6FA;--sf:#FFFFFF;--sf2:#F3F4F9;--bd:#E4E7EF;--tx:#0F172A;--mu:#566078;--pr:#4338CA;--prs:#ECEEFF;--ok:#15803D;--oks:#E6F5EB;--wn:#B45309;--wns:#FEF1D6;--er:#B42318;--ers:#FDE8E6;font:14px/1.45 Inter,system-ui,sans-serif;color:var(--tx);background:var(--bg);width:1440px;padding:48px 56px 56px;display:flex;flex-direction:column;gap:28px}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cd{background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06)}
+.lane{padding:22px 24px;display:flex;flex-direction:column;gap:16px}
+.lt{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}
+.flow{display:flex;align-items:stretch;gap:0}
+.st{flex:1 1 0;min-width:0;border:1px solid var(--bd);border-radius:10px;padding:12px 14px;background:var(--sf2);display:flex;flex-direction:column;gap:4px}
+.st b{font-weight:600;font-size:13.5px}.st span{font-size:12px;color:var(--mu)}
+.st.k{background:var(--prs);border-color:var(--pr)}
+.st.w{background:var(--wns);border-color:var(--wn)}
+.st.g{background:var(--oks);border-color:var(--ok)}
+.ar{flex:0 0 28px;display:flex;align-items:center;justify-content:center;color:var(--mu)}
+.n{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--pr);color:#fff;font-size:11px;font-weight:600;align-items:center;justify-content:center;margin-bottom:2px}
+.hint{font-size:12px;color:var(--mu)}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th{padding:10px 14px;font-size:12px;font-weight:500;color:var(--mu);text-align:left;background:var(--sf2);border-bottom:1px solid var(--bd)}
+.t td{padding:10px 14px;border-bottom:1px solid var(--bd)}
+.t tbody tr:last-child td{border-bottom:0}
+.c{text-align:center}
+.y{color:var(--ok);font-weight:600}.x{color:var(--mu)}
+</style>
+</helmet>
+
+<div class="app">
+  <div style="display:flex;flex-direction:column;gap:6px;max-width:820px">
+    <div class="hint" style="letter-spacing:.07em;text-transform:uppercase;font-weight:600">User navigation flows</div>
+    <h1 style="margin:0;font-size:30px;font-weight:600;letter-spacing:-.025em">Two roles, two completely different journeys</h1>
+    <p style="margin:0;color:var(--mu);font-size:15px">The Super Admin watches and decides across ten institutions. The Institution Admin does repetitive daily work for one. The interface changes with the role: sidebar, home screen, primary action and what is visible at all.</p>
+  </div>
+
+  <section class="cd lane">
+    <div class="lt"><span class="n" style="width:26px;height:26px;font-size:12px">1</span>Login and role routing</div>
+    <div class="flow">
+      <div class="st"><b>Login</b><span>Email and password, then two-step code</span></div><div class="ar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="st k"><b>Server checks role</b><span>Role and institution read from profile, never from the URL</span></div><div class="ar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div style="flex:1.6 1 0;display:flex;flex-direction:column;gap:10px">
+        <div class="st g"><b>Super Admin → Overview</b><span>Sees all 10 institutions. Home shows what needs a decision.</span></div>
+        <div class="st"><b>Institution Admin → Dashboard</b><span>Sees only their institution. Home shows today’s work.</span></div>
+        <div class="st w"><b>Wrong page for the role</b><span>Shown a friendly “No access” page, and the database refuses the data anyway.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cd lane">
+    <div class="lt"><span class="n" style="width:26px;height:26px;font-size:12px">2</span>Super Admin · Review a remittance <span class="hint" style="font-weight:400">Goal: decide in under 30 seconds</span></div>
+    <div class="flow">
+      <div class="st"><span class="n">1</span><b>Overview</b><span>Amber banner: “4 submissions waiting”</span></div><div class="ar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="st"><span class="n">2</span><b>Payment submissions</b><span>Pending tab, oldest first</span></div><div class="ar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="st k"><span class="n">3</span><b>Review panel</b><span>Details, slip, automatic checks, balance impact</span></div><div class="ar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div style="flex:1.2 1 0;display:flex;flex-direction:column;gap:10px">
+        <div class="st g"><span class="n">4a</span><b>Approve</b><span>Confirm dialog, then totals update</span></div>
+        <div class="st w"><span class="n">4b</span><b>Reject</b><span>Reason required, admin is notified</span></div>
+      </div>
+    </div>
+    <div class="hint">Drill-down: from Overview, tap any institution name to open that institution’s dashboard in read-only mode, with a banner and one-click return.</div>
+  </section>
+
+  <section class="cd lane">
+    <div class="lt"><span class="n" style="width:26px;height:26px;font-size:12px">3</span>Institution Admin · Collect a fee <span class="hint" style="font-weight:400">Goal: receipt in hand in under 20 seconds</span></div>
+    <div class="flow">
+      <div class="st"><span class="n">1</span><b>Collect fee</b><span>Always-visible button, or ⌘K search</span></div><div class="ar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="st"><span class="n">2</span><b>Pick student</b><span>Search by name or ID, dues show instantly</span></div><div class="ar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="st"><span class="n">3</span><b>Enter amounts</b><span>Oldest dues pre-filled, partial allowed</span></div><div class="ar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="st k"><span class="n">4</span><b>Record payment</b><span>One atomic save, live receipt preview</span></div><div class="ar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="st g"><span class="n">5</span><b>Receipt</b><span>Download PDF or print, reopen any time</span></div>
+    </div>
+  </section>
+
+  <section class="cd lane">
+    <div class="lt"><span class="n" style="width:26px;height:26px;font-size:12px">4</span>Institution Admin · Send money to the owner</div>
+    <div class="flow">
+      <div class="st"><span class="n">1</span><b>Submit payment</b><span>Sees available balance first</span></div><div class="ar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="st"><span class="n">2</span><b>Fill form</b><span>Amount cannot exceed balance</span></div><div class="ar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="st w"><span class="n">3</span><b>Pending</b><span>Not deducted, not counted as received</span></div><div class="ar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="st k"><span class="n">4</span><b>Owner decides</b><span>In-app notice either way</span></div><div class="ar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="st g"><span class="n">5</span><b>Approved</b><span>Balance drops, history updates. Rejected: fix and resubmit.</span></div>
+    </div>
+  </section>
+
+  <section class="cd" style="overflow:hidden">
+    <div style="padding:20px 24px 12px"><div class="lt">Permission map</div><div class="hint">Enforced by Supabase Row Level Security and server checks. Hiding a menu item is only the first layer.</div></div>
+    <table class="t">
+      <thead><tr><th scope="col" style="width:36%">Capability</th><th scope="col" class="c" style="width:16%">Super Admin</th><th scope="col" class="c" style="width:16%">Institution Admin</th><th scope="col" style="width:32%">Note</th></tr></thead>
+      <tbody>
+        <tr><td>Create, edit, deactivate institutions</td><td class="c y">Yes</td><td class="c x">No</td><td class="hint">Appoint one admin per institution</td></tr>
+        <tr><td>View all institutions’ finances</td><td class="c y">Yes</td><td class="c x">No</td><td class="hint">Read-only drill-down</td></tr>
+        <tr><td>Manage students and fees</td><td class="c x">View only</td><td class="c y">Own institution</td><td class="hint">Never another institution’s</td></tr>
+        <tr><td>Collect fees, issue receipts, add expenses</td><td class="c x">No</td><td class="c y">Own institution</td><td class="hint">Void or reverse, never delete</td></tr>
+        <tr><td>Submit payment to owner</td><td class="c x">No</td><td class="c y">Yes</td><td class="hint">Starts as Pending</td></tr>
+        <tr><td>Approve or reject submissions</td><td class="c y">Yes</td><td class="c x">No</td><td class="hint">Reason required to reject</td></tr>
+        <tr><td>Reports and exports</td><td class="c y">All and combined</td><td class="c y">Own only</td><td class="hint">PDF, Excel, CSV</td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

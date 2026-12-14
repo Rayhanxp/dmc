@@ -1,0 +1,45 @@
+{
+  "name": "kosh",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test:db": "node supabase/tests/rls.test.mjs && node supabase/tests/collection.test.mjs && node supabase/tests/remittance.test.mjs && node supabase/tests/reports.test.mjs",
+    "test:concurrency": "node supabase/tests/concurrency.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/noto-sans-bengali": "^5.3.1",
+    "@hookform/resolvers": "^7.0.13",
+    "@pdf-lib/fontkit": "^1.1.1",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "exceljs": "^4.4.0",
+    "lucide-react": "^1.90.0",
+    "next": "15.5.29",
+    "pdf-lib": "^1.17.1",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-hook-form": "^7.93.0",
+    "recharts": "^3.11.3",
+    "regenerator-runtime": "^0.14.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@eslint/eslintrc": "^3",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "15.5.29",
+    "pg": "^8.23.1",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

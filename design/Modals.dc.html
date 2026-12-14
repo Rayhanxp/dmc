@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Modals and Dialogs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0}
+.app{--bg:#E9EBF3;--sf:#FFFFFF;--sf2:#F3F4F9;--bd:#E4E7EF;--tx:#0F172A;--mu:#566078;--pr:#4338CA;--prt:#FFFFFF;--prs:#ECEEFF;--ok:#15803D;--oks:#E6F5EB;--wn:#B45309;--wns:#FEF1D6;--er:#B42318;--ers:#FDE8E6;font:14px/1.45 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--tx);background:var(--bg);width:1440px;padding:48px 56px 56px;display:flex;flex-direction:column;gap:28px}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;align-items:start}
+.cap{font-size:12px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;color:var(--mu);margin-bottom:10px}
+.md{background:var(--sf);border:1px solid var(--bd);border-radius:16px;box-shadow:0 12px 32px rgba(15,23,42,.16);display:flex;flex-direction:column;overflow:hidden}
+.mh{padding:20px 22px 0;display:flex;gap:14px;align-items:flex-start}
+.mi{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.mb{padding:14px 22px 18px;display:flex;flex-direction:column;gap:14px}
+.mf{padding:14px 22px;border-top:1px solid var(--bd);background:var(--sf2);display:flex;justify-content:flex-end;gap:10px}
+.bt{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font:500 13px Inter,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap}
+.bt.p{background:var(--pr);border-color:var(--pr);color:var(--prt)}
+.bt.dp{background:var(--er);border-color:var(--er);color:#fff}
+.bt.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.fl{display:flex;flex-direction:column;gap:6px;flex:1 1 140px;min-width:0}
+.fl label{font-size:12.5px;font-weight:500}
+.in{height:38px;width:100%;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);padding:0 12px;font:13.5px Inter,sans-serif}
+.in.bad{border-color:var(--er)}
+textarea.in{height:76px;padding:9px 12px;resize:none}
+.hint{font-size:12px;color:var(--mu)}.hint.bad{color:var(--er)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:13px}
+.kv span{color:var(--mu)}.kv b{font-weight:500}
+.tx{display:flex;gap:10px;align-items:flex-start;font-size:13px}
+.toast{display:flex;gap:12px;align-items:flex-start;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(15,23,42,.14)}
+.seg{display:flex;padding:3px;background:var(--sf2);border:1px solid var(--bd);border-radius:9px;gap:2px}
+.seg span{flex:1;text-align:center;padding:6px 8px;border-radius:7px;font-size:12.5px;font-weight:500;color:var(--mu)}
+.seg span.on{background:var(--sf);color:var(--tx);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+</style>
+</helmet>
+
+<div class="app">
+  <div style="display:flex;flex-direction:column;gap:6px;max-width:760px">
+    <div class="hint" style="letter-spacing:.07em;text-transform:uppercase;font-weight:600">Modals · Dialogs · Feedback</div>
+    <h1 style="margin:0;font-size:30px;font-weight:600;letter-spacing:-.025em">Every irreversible money action asks first</h1>
+    <p style="margin:0;color:var(--mu);font-size:15px">Light confirmations for reversible things, a typed reason for rejections, and a reversal record instead of delete for anything already confirmed.</p>
+  </div>
+
+  <div class="grid">
+    <!-- 1 Approve -->
+    <div>
+      <div class="cap">Super Admin · Approve payment</div>
+      <div class="md">
+        <div class="mh"><span class="mi" style="background:var(--oks);color:var(--ok)"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><div><div style="font-size:17px;font-weight:600">Approve ৳ 1,00,000?</div><div class="hint">PS-0148 · Dhaka Management College · Nov 2026</div></div></div>
+        <div class="mb">
+          <div>
+            <div class="kv"><span>Reference</span><b>TRX-88231947</b></div>
+            <div class="kv"><span>Dhaka Management available balance</span><b>৳ 2,22,500 → ৳ 1,22,500</b></div>
+            <div class="kv" style="border-bottom:0"><span>Your received total</span><b>৳ 43,45,000 → ৳ 44,45,000</b></div>
+          </div>
+          <div class="tx"><svg class="ic" viewBox="0 0 24 24" style="color:var(--mu);margin-top:2px"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 8v5M12 16h.01"/></svg><span style="color:var(--mu)">Approval is final and logged. It cannot be approved twice. To undo, you create a reversal entry.</span></div>
+        </div>
+        <div class="mf"><button class="bt">Cancel</button><button class="bt ok"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Approve payment</button></div>
+      </div>
+    </div>
+
+    <!-- 2 Reject -->
+    <div>
+      <div class="cap">Super Admin · Reject (reason required)</div>
+      <div class="md">
+        <div class="mh"><span class="mi" style="background:var(--ers);color:var(--er)"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span><div><div style="font-size:17px;font-weight:600">Reject PS-0142?</div><div class="hint">৳ 50,000 · Notun Alo School · Oct 2026</div></div></div>
+        <div class="mb">
+          <div class="fl"><label>Quick reason</label><div class="seg"><span>Slip unclear</span><span class="on">Reference mismatch</span><span>Wrong amount</span></div></div>
+          <div class="fl"><label for="m1">Message to the admin</label><textarea id="m1" class="in bad" placeholder="Explain what to fix so they can resubmit"></textarea><span class="hint bad">A reason is required to reject.</span></div>
+          <div class="tx"><svg class="ic" viewBox="0 0 24 24" style="color:var(--mu);margin-top:2px"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 8v5M12 16h.01"/></svg><span style="color:var(--mu)">Rejected money is never counted as received. The institution’s balance stays unchanged.</span></div>
+        </div>
+        <div class="mf"><button class="bt">Cancel</button><button class="bt dp">Reject submission</button></div>
+      </div>
+    </div>
+
+    <!-- 3 Void receipt -->
+    <div>
+      <div class="cap">Institution Admin · Void a receipt</div>
+      <div class="md">
+        <div class="mh"><span class="mi" style="background:var(--wns);color:var(--wn)"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></span><div><div style="font-size:17px;font-weight:600">Void receipt DMC-2026-001284?</div><div class="hint">Nusrat Jahan · ৳ 1,500 · 10 Dec 2026</div></div></div>
+        <div class="mb">
+          <div class="tx"><svg class="ic" viewBox="0 0 24 24" style="color:var(--wn);margin-top:2px"><path d="m10.3 3.9-8.5 14.7A2 2 0 0 0 3.5 21.6h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0M12 9v4M12 17h.01"/></svg><span>The receipt stays on record, marked <b>Voided</b>. Student dues go back up by ৳ 1,500 and income goes down by the same amount.</span></div>
+          <div class="fl"><label for="m2">Reason</label><textarea id="m2" class="in">Entered under the wrong student</textarea></div>
+          <div class="fl"><label for="m3">Type VOID to confirm</label><input id="m3" class="in" value="VOID"></div>
+        </div>
+        <div class="mf"><button class="bt">Keep receipt</button><button class="bt dp">Void receipt</button></div>
+      </div>
+    </div>
+
+    <!-- 4 Add expense -->
+    <div>
+      <div class="cap">Institution Admin · Add expense</div>
+      <div class="md">
+        <div class="mh"><div><div style="font-size:17px;font-weight:600">Add expense</div><div class="hint">Recorded against Dhaka Management College.</div></div></div>
+        <div class="mb">
+          <div class="fl"><label for="e1">Title</label><input id="e1" class="in" value="December electricity bill"></div>
+          <div style="display:flex;gap:12px"><div class="fl"><label for="e2">Category</label><input id="e2" class="in" value="Electricity bill"></div><div class="fl"><label for="e3">Amount</label><input id="e3" class="in" style="text-align:right" value="৳ 4,450"></div></div>
+          <div style="display:flex;gap:12px"><div class="fl"><label for="e4">Date</label><input id="e4" class="in" value="4 Dec 2026"></div><div class="fl"><label for="e5">Method</label><input id="e5" class="in" value="Mobile banking"></div></div>
+          <div class="fl"><label for="e6">Description <span class="hint">(optional)</span></label><textarea id="e6" class="in"></textarea></div>
+          <div style="display:flex;align-items:center;gap:10px;border:1.5px dashed var(--bd);border-radius:10px;padding:10px 12px;background:var(--sf2)"><svg class="ic" viewBox="0 0 24 24" style="color:var(--mu)"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg><span class="hint" style="flex:1">Attach bill or receipt (optional)</span></div>
+        </div>
+        <div class="mf"><button class="bt">Cancel</button><button class="bt p">Save expense</button></div>
+      </div>
+    </div>
+
+    <!-- 5 Archive student -->
+    <div>
+      <div class="cap">Institution Admin · Archive student</div>
+      <div class="md">
+        <div class="mh"><span class="mi" style="background:var(--sf2);color:var(--mu)"><svg class="ic" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg></span><div><div style="font-size:17px;font-weight:600">Archive Imran Hossain?</div><div class="hint">DMC-0033 · Class 9</div></div></div>
+        <div class="mb">
+          <div class="tx"><svg class="ic" viewBox="0 0 24 24" style="color:var(--wn);margin-top:2px"><path d="m10.3 3.9-8.5 14.7A2 2 0 0 0 3.5 21.6h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0M12 9v4M12 17h.01"/></svg><span>This student still owes <b>৳ 4,500</b>. Archiving stops new monthly fees but keeps the dues and all history visible.</span></div>
+          <div class="fl"><label for="a1">Reason</label><input id="a1" class="in" value="Transferred to another school"></div>
+        </div>
+        <div class="mf"><button class="bt">Cancel</button><button class="bt p">Archive student</button></div>
+      </div>
+    </div>
+
+    <!-- 6 Toasts and states -->
+    <div>
+      <div class="cap">Feedback · Toasts and states</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="toast" style="border-left:3px solid var(--ok)"><svg class="ic" viewBox="0 0 24 24" style="color:var(--ok);margin-top:2px"><path d="M20 6 9 17l-5-5"/></svg><div style="flex:1"><div style="font-weight:600">Payment recorded</div><div class="hint">Receipt DMC-2026-001284 is ready.</div></div><button class="bt">Print</button></div>
+        <div class="toast" style="border-left:3px solid var(--wn)"><svg class="ic" viewBox="0 0 24 24" style="color:var(--wn);margin-top:2px"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2"/></svg><div style="flex:1"><div style="font-weight:600">Submitted for approval</div><div class="hint">PS-0148 is pending. Super Admin was notified.</div></div></div>
+        <div class="toast" style="border-left:3px solid var(--er)"><svg class="ic" viewBox="0 0 24 24" style="color:var(--er);margin-top:2px"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 8v5M12 16h.01"/></svg><div style="flex:1"><div style="font-weight:600">Could not save payment</div><div class="hint">Nothing was recorded. Check your connection and try again.</div></div><button class="bt">Retry</button></div>
+        <div class="md" style="box-shadow:none"><div class="mb" style="align-items:center;text-align:center;padding:22px"><span class="mi" style="background:var(--sf2);color:var(--mu);width:44px;height:44px"><svg class="ic" viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M8 12h8"/></svg></span><div style="font-weight:600">No expenses this month</div><div class="hint">Add rent, salaries and bills as they happen.</div><button class="bt p">Add expense</button></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Super Admin Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+Bengali:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0}
+a{color:inherit;text-decoration:none}
+.app{--bg:#F5F6FA;--sf:#FFFFFF;--sf2:#F3F4F9;--bd:#E4E7EF;--tx:#0F172A;--mu:#566078;--pr:#4338CA;--prt:#FFFFFF;--prs:#ECEEFF;--ok:#15803D;--oks:#E6F5EB;--wn:#B45309;--wns:#FEF1D6;--er:#B42318;--ers:#FDE8E6;--sh:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);font:14px/1.45 Inter,'Noto Sans Bengali',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--tx);background:var(--bg);display:flex;flex-wrap:wrap;align-items:stretch;min-height:100%}
+.app.dark{--bg:#0A0F1F;--sf:#111833;--sf2:#18213F;--bd:#232D50;--tx:#E8EBF7;--mu:#9AA6C8;--pr:#8B93FF;--prt:#0A0F1F;--prs:#1E2650;--ok:#4ADE80;--oks:#12301F;--wn:#FBBF24;--wns:#3A2C0E;--er:#FF8A80;--ers:#3B1713;--sh:none}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sb{width:248px;flex:0 0 248px;background:#0C1230;color:#B8C1E3;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.app.dark .sb{background:#080C1E}
+.ni{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;color:#B8C1E3;font-weight:500;font-size:13.5px}
+.ni:hover{background:rgba(255,255,255,.06)}
+.ni.on{background:rgba(129,140,248,.2);color:#fff}
+.nb{margin-left:auto;background:#F59E0B;color:#1B1204;font-size:11.5px;font-weight:600;border-radius:999px;padding:0 7px;line-height:18px}
+.sl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#7F8AB3;padding:16px 10px 6px}
+.mn{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.tb{height:60px;flex:none;background:var(--sf);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 28px}
+.pg{padding:24px 28px 48px;display:flex;flex-direction:column;gap:20px}
+.cd{background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh)}
+.h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.sub{color:var(--mu);font-size:13.5px}
+.bt{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font:500 13px Inter,'Noto Sans Bengali',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap}
+.bt.p{background:var(--pr);border-color:var(--pr);color:var(--prt)}
+.ib{width:36px;height:36px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--mu);display:inline-flex;align-items:center;justify-content:center;position:relative;padding:0}
+.av{width:30px;height:30px;border-radius:8px;background:var(--prs);color:var(--pr);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.chip:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.ok{background:var(--oks);color:var(--ok)}.chip.wn{background:var(--wns);color:var(--wn)}.chip.er{background:var(--ers);color:var(--er)}.chip.nt{background:var(--sf2);color:var(--mu)}
+.sn{width:220px;flex:0 0 220px;display:flex;flex-direction:column;gap:2px}
+.sn a{padding:8px 12px;border-radius:8px;color:var(--mu);font-weight:500;font-size:13.5px}
+.sn a:hover{background:var(--sf2)}
+.sn a.on{background:var(--prs);color:var(--pr)}
+.sec{padding:22px 24px;display:flex;flex-direction:column;gap:16px}
+.sh1{font-size:15px;font-weight:600}
+.fl{display:flex;flex-direction:column;gap:6px;flex:1 1 220px;min-width:0}
+.fl label{font-size:12.5px;font-weight:500}
+.in{height:38px;width:100%;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);padding:0 12px;font:13.5px Inter,'Noto Sans Bengali',sans-serif}
+.in[disabled]{background:var(--sf2);color:var(--mu)}
+.hint{font-size:12px;color:var(--mu)}
+.tg{width:38px;height:22px;border-radius:999px;background:var(--pr);position:relative;flex:none}
+.tg:after{content:'';position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:var(--prt)}
+.tg.off{background:var(--bd)}.tg.off:after{right:auto;left:3px;background:var(--mu)}
+.tr{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--bd)}
+.tr:last-child{border-bottom:0;padding-bottom:0}
+.tr b{font-weight:500;display:block}
+.tw{overflow-x:auto}
+.t{width:100%;min-width:640px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13.5px}
+.t th{padding:10px 14px;font-size:12px;font-weight:500;color:var(--mu);text-align:left;background:var(--sf2);border-bottom:1px solid var(--bd)}
+.t td{padding:11px 14px;border-bottom:1px solid var(--bd)}
+.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+
+<div class="app {{themeClass}}">
+  <aside class="sb">
+    <div style="display:flex;align-items:center;gap:10px;padding:4px 8px 14px">
+      <div style="width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366F1,#3B2FC9);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600">K</div>
+      <div style="display:flex;flex-direction:column;line-height:1.2"><b style="color:#fff;font-size:15px">Kosh</b><span style="font-size:11.5px;color:#7F8AB3">Owner console</span></div>
+    </div>
+    <sc-for list="{{navMain}}" as="n" hint-placeholder-count="7">
+      <a class="ni {{n.cls}}" href="{{n.href}}"><svg class="ic" viewBox="0 0 24 24"><path d="{{n.d}}"/></svg><span>{{n.label}}</span><sc-if value="{{n.badge}}" hint-placeholder-val="{{ false }}"><span class="nb">{{n.badge}}</span></sc-if></a>
+    </sc-for>
+    <div class="sl">Manage</div>
+    <sc-for list="{{navManage}}" as="n" hint-placeholder-count="2">
+      <a class="ni {{n.cls}}" href="{{n.href}}"><svg class="ic" viewBox="0 0 24 24"><path d="{{n.d}}"/></svg><span>{{n.label}}</span></a>
+    </sc-for>
+  </aside>
+
+  <div class="mn">
+    <header class="tb">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px"><span style="color:var(--mu)">Manage</span><span style="color:var(--mu)">/</span><b style="font-weight:600">Settings</b></div>
+      <div style="flex:1"></div>
+      <span class="av">SA</span>
+    </header>
+
+    <main class="pg">
+      <div style="display:flex;flex-direction:column;gap:2px"><h1 class="h1">Settings</h1><span class="sub">Platform defaults, your account and the audit trail.</span></div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+        <nav class="sn" aria-label="Settings sections">
+          <a class="on" href="#">Account &amp; security</a><a href="#">Platform defaults</a><a href="#">Receipts</a><a href="#">Notifications</a><a href="#">Audit log</a><a href="#">Data export</a>
+        </nav>
+
+        <div style="flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px">
+          <section class="cd sec">
+            <div class="sh1">Account</div>
+            <div style="display:flex;flex-wrap:wrap;gap:16px">
+              <div class="fl"><label for="s1">Full name</label><input id="s1" class="in" value="Super Admin"></div>
+              <div class="fl"><label for="s2">Email</label><input id="s2" class="in" value="owner@kosh.example"></div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:16px">
+              <div class="fl"><label for="s3">Role</label><input id="s3" class="in" value="Super Admin · cannot be changed" disabled></div>
+              <div class="fl"><label for="s4">Language</label><input id="s4" class="in" value="English (বাংলা available)"></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end"><button class="bt p">Save changes</button></div>
+          </section>
+
+          <section class="cd sec">
+            <div class="sh1">Security</div>
+            <div class="tr"><div><b>Two-step verification</b><span class="hint">Required before approving or rejecting payments.</span></div><span class="tg" role="img" aria-label="On"></span></div>
+            <div class="tr"><div><b>Password</b><span class="hint">Last changed 42 days ago</span></div><button class="bt">Change password</button></div>
+            <div class="tr"><div><b>Active sessions</b><span class="hint">2 devices · Chrome on Windows (this one), Safari on iPhone</span></div><button class="bt">Sign out others</button></div>
+          </section>
+
+          <section class="cd sec">
+            <div class="sh1">Platform defaults</div>
+            <div style="display:flex;flex-wrap:wrap;gap:16px">
+              <div class="fl"><label for="p1">Currency</label><input id="p1" class="in" value="BDT · Bangladeshi Taka (৳)" disabled></div>
+              <div class="fl"><label for="p2">Timezone</label><input id="p2" class="in" value="Asia/Dhaka (UTC+06:00)"></div>
+              <div class="fl"><label for="p3">Number grouping</label><input id="p3" class="in" value="Lakh · 12,34,567"></div>
+            </div>
+            <div class="tr"><div><b>Require supporting document on remittance</b><span class="hint">Institution admins must attach a slip or screenshot.</span></div><span class="tg off" role="img" aria-label="Off"></span></div>
+          </section>
+
+          <section class="cd sec">
+            <div class="sh1">Notifications</div>
+            <div class="tr"><div><b>New payment submission</b><span class="hint">Email and in-app, as soon as an admin submits.</span></div><span class="tg" role="img" aria-label="On"></span></div>
+            <div class="tr"><div><b>Weekly summary</b><span class="hint">Mondays 9:00 · collections, dues, pending items.</span></div><span class="tg" role="img" aria-label="On"></span></div>
+            <div class="tr"><div><b>Large due alert</b><span class="hint">When an institution’s dues pass 20% of billed fees.</span></div><span class="tg off" role="img" aria-label="Off"></span></div>
+          </section>
+
+          <section class="cd" style="overflow:hidden">
+            <div style="padding:18px 24px 14px;display:flex;justify-content:space-between;align-items:center"><div><div class="sh1">Audit log</div><div class="hint">Every money action is recorded and cannot be edited.</div></div><button class="bt">Open full log</button></div>
+            <div class="tw">
+            <table class="t">
+              <thead><tr><th scope="col" style="width:18%">When</th><th scope="col" style="width:22%">Who</th><th scope="col" style="width:30%">Action</th><th scope="col" style="width:30%">Target</th></tr></thead>
+              <tbody>
+                <tr><td>9 Dec · 17:20</td><td>Mizanur Rahman</td><td>Submitted payment</td><td>PS-0145 · Valuka BM College</td></tr>
+                <tr><td>9 Dec · 14:05</td><td>Shirin Sultana</td><td>Submitted payment</td><td>PS-0146 · Western Technical Institute</td></tr>
+                <tr><td>2 Dec · 11:30</td><td>Super Admin</td><td>Approved payment</td><td>PS-0144 · Uttara Technical College</td></tr>
+                <tr><td>1 Dec · 16:02</td><td>Super Admin</td><td>Rejected payment</td><td>PS-0142 · reference mismatch</td></tr>
+                <tr><td>30 Nov · 18:44</td><td>Farhana Akter</td><td>Voided receipt (reversal)</td><td>MTI-2026-000912</td></tr>
+              </tbody>
+            </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light","section":"Appearance"},"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+  const nav = (label, d, href, on, badge) => ({ label, d, href, cls: on ? 'on' : '', badge: badge || '' });
+  return {
+    themeClass: this.props.theme === 'dark' ? 'dark' : '',
+    navMain: [
+      nav('Overview','M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z','SA-Overview.dc.html',false),
+      nav('Institutions','M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18zM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4','SA-Institutions.dc.html',false),
+      nav('Students','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75','#',false),
+      nav('Financial Overview','M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M12 3 2 8h20z','#',false),
+      nav('Payment Submissions','m22 2-7 20-4-9-9-4zM22 2 11 13','SA-Payments.dc.html',false,'4'),
+      nav('Income & Expenses','M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4','#',false),
+      nav('Reports','M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 18v-3M12 18v-6M16 18v-9','#',false)
+    ],
+    navManage: [
+      nav('Admin Management','M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z','#',false),
+      nav('Settings','M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6','SA-Settings.dc.html',true)
+    ]
+  };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+// Real-Postgres concurrency test. Needs a THROWAWAY database whose name contains "test".
+//   TEST_DATABASE_URL=postgres://postgres@localhost:5432/kosh_test node supabase/tests/concurrency.test.mjs
+// It DROPS the public and auth schemas of that database. Never point it at Supabase or production.
+import pg from "pg";
+import { readFileSync, readdirSync } from "node:fs";
+
+const url = process.env.TEST_DATABASE_URL;
+if (!url) { console.error("Set TEST_DATABASE_URL (throwaway database)."); process.exit(2); }
+const dbName = new URL(url).pathname.slice(1);
+if (!/test/i.test(dbName)) { console.error(`Refusing: database "${dbName}" does not contain "test".`); process.exit(2); }
+
+const admin = new pg.Client({ connectionString: url }); await admin.connect();
+await admin.query(`drop schema if exists public cascade; create schema public; drop schema if exists auth cascade;
+  do $$ begin
+    if not exists (select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
+    if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
+  end $$;
+  grant all on schema public to public;
+  create schema auth; create table auth.users (id uuid primary key default gen_random_uuid(), email text);
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema auth to authenticated, anon; grant usage on schema public to anon, authenticated;`);
+const dir = new URL("../migrations/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+for (const f of readdirSync(dir).sort()) await admin.query(readFileSync(dir + f, "utf8"));
+
+const id = () => crypto.randomUUID();
+const A = id(), SA = id(), IA = id();
+const students = Array.from({ length: 6 }, () => id());
+await admin.query(`
+ insert into auth.users(id,email) values ('${A}','a'),('${SA}','s');
+ insert into profiles values ('${A}','A','institution_admin',true,now()),('${SA}','S','super_admin',true,now());
+ insert into institutions(id,name,code) values ('${IA}','Inst A','DMC-001');
+ insert into institution_admins values ('${A}','${IA}');
+ insert into fee_types(id,institution_id,name,frequency,default_amount) values ('f0000000-0000-0000-0000-00000000000a','${IA}','Tuition','one_time',1000);
+ ${students.map((s, i) => `insert into students(id,institution_id,student_code,full_name) values ('${s}','${IA}','S${i}','Student ${i}');
+ insert into fee_assignments(institution_id,student_id,fee_type_id,amount,start_month) values ('${IA}','${s}','f0000000-0000-0000-0000-00000000000a',1000,'2026-12-01');`).join("\n")}
+ select _generate_obligations('2026-12-01');`);
+
+let pass = 0, fail = 0;
+const check = (n, c, x = "") => { c ? pass++ : fail++; console.log((c ? "PASS " : "FAIL ") + n + (c ? "" : "  " + x)); };
+
+// one connection per task, all fired together after every connection is ready
+async function race(uid, calls) {
+  const clients = await Promise.all(calls.map(async () => {
+    const c = new pg.Client({ connectionString: url }); await c.connect();
+    await c.query(`set role authenticated`); await c.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uid]);
+    return c;
+  }));
+  const res = await Promise.allSettled(calls.map((sql, i) => clients[i].query(sql)));
+  await Promise.all(clients.map((c) => c.end()));
+  return res.map((r) => (r.status === "fulfilled" ? { ok: true, rows: r.value.rows } : { ok: false, err: r.reason.message }));
+}
+const q = async (sql) => (await admin.query(sql)).rows;
+const fin = async () => (await q(`select collections::numeric c, expenses::numeric e, pending_remittance::numeric p, approved_remittance::numeric r, available::numeric a, available_to_remit::numeric x from _financials('${IA}')`))[0];
+
+// C1: 25 parallel payments of 100 against 1000 due -> exactly 10 succeed
+let res = await race(A, Array.from({ length: 25 }, () => `select record_payment('${students[0]}', 100, 'cash', null, '${id()}')`));
+let okN = res.filter((r) => r.ok).length;
+check("C1: 25 parallel payments vs 1000 due: exactly 10 succeed", okN === 10, `succeeded=${okN} errors=${[...new Set(res.filter(r=>!r.ok).map(r=>r.err))]}`);
+let t = (await q(`select coalesce(sum(amount),0)::numeric s, count(*)::int n from payments where student_id='${students[0]}'`))[0];
+check("C1: total collected is exactly 1000 (never over-collected)", Number(t.s) === 1000 && t.n === 10, JSON.stringify(t));
+let o = (await q(`select sum(amount_outstanding)::numeric o, min(amount_outstanding)::numeric m from v_obligation_balances where student_id='${students[0]}'`))[0];
+check("C1: outstanding is 0 and never negative", Number(o.o) === 0 && Number(o.m) >= 0, JSON.stringify(o));
+let rc = (await q(`select receipt_no from payments where student_id='${students[0]}' order by receipt_no`)).map((r) => Number(r.receipt_no.slice(-6)));
+check("C1: receipt numbers unique and gap-free (1..10)", rc.join() === "1,2,3,4,5,6,7,8,9,10", rc.join());
+
+// C2: same request id fired 15 times in parallel -> one payment, no client-visible error
+const same = id();
+res = await race(A, Array.from({ length: 15 }, () => `select record_payment('${students[1]}', 100, 'cash', null, '${same}') as id`));
+let n2 = (await q(`select count(*)::int n from payments where student_id='${students[1]}'`))[0].n;
+check("C2: same request id x15 in parallel creates exactly 1 payment", n2 === 1, `payments=${n2}`);
+check("C2: every duplicate call gets a clean answer (no error)", res.every((r) => r.ok), JSON.stringify(res.filter(r=>!r.ok).map(r=>r.err).slice(0,2)));
+check("C2: all calls return the same payment id", new Set(res.filter((r) => r.ok).map((r) => r.rows[0].id)).size === 1);
+
+// C2b: same request id in parallel for income -> one row, no error
+const sameInc = id();
+res = await race(A, Array.from({ length: 10 }, () => `select record_income('Donation', 50, '2026-12-01', null, '${sameInc}') as id`));
+check("C2b: income duplicate x10 in parallel: 1 row, no errors", res.every((r) => r.ok) && (await q(`select count(*)::int n from other_incomes where client_request_id='${sameInc}'`))[0].n === 1, JSON.stringify(res.filter(r=>!r.ok).slice(0,1)));
+await admin.query(`set role authenticated; select set_config('request.jwt.claim.sub','${A}',false); select void_income((select id from other_incomes where client_request_id='${sameInc}'), 'Test cleanup entry'); reset role;`);
+
+// C2c: retry AFTER the student's dues are fully paid must still return the original payment
+const lastReq = id();
+await race(A, [`select record_payment('${students[2]}', 1000, 'cash', null, '${lastReq}')`]);
+res = await race(A, Array.from({ length: 5 }, () => `select record_payment('${students[2]}', 1000, 'cash', null, '${lastReq}') as id`));
+check("C2c: late retry after dues hit zero returns the same payment, not 'no_dues'", res.every((r) => r.ok) && new Set(res.map((r) => r.rows[0].id)).size === 1, JSON.stringify(res.filter(r=>!r.ok).slice(0,1)));
+await admin.query(`set role authenticated; select set_config('request.jwt.claim.sub','${A}',false); select void_payment((select id from payments where client_request_id='${lastReq}'), 'Test cleanup payment'); reset role;`);
+
+// C3: remittance race. available = 1000 (S0) + 100 (S1) = 1100
+let f = await fin();
+check("setup: available = 1100", Number(f.a) === 1100, JSON.stringify(f));
+res = await race(A, Array.from({ length: 20 }, () => `select submit_remittance(100, null, '${id()}')`));
+okN = res.filter((r) => r.ok).length;
+f = await fin();
+check("C3: 20 parallel remittances of 100 vs 1100 available: exactly 11 accepted", okN === 11 && Number(f.p) === 1100, `ok=${okN} fin=${JSON.stringify(f)}`);
+check("C3: available-to-remit is exactly 0 (never negative)", Number(f.x) === 0, JSON.stringify(f));
+
+// C4: concurrent review of the same submission -> exactly one approval
+const [sub] = await q(`select id from remittance_submissions limit 1`);
+res = await race(SA, Array.from({ length: 10 }, () => `select review_remittance('${sub.id}', true, null)`));
+check("C4: 10 parallel approvals: exactly 1 succeeds", res.filter((r) => r.ok).length === 1, JSON.stringify(res.map(r=>r.ok?'ok':r.err).slice(0,3)));
+check("C4: exactly 1 approval row", (await q(`select count(*)::int n from remittance_approvals where submission_id='${sub.id}'`))[0].n === 1);
+
+// C5: reject all remaining pending -> frees the reserve; then race expenses against remittances
+const pend = await q(`select id from remittance_submissions where status='pending'`);
+for (const p of pend) await admin.query(`set role authenticated; select set_config('request.jwt.claim.sub','${SA}',false); select review_remittance('${p.id}', false, 'Reset for test'); reset role;`);
+f = await fin();
+check("setup: after rejects, to-remit = 1100 − 100 approved = 1000", Number(f.x) === 1000, JSON.stringify(f));
+const mix = [];
+for (let i = 0; i < 12; i++) mix.push(`select record_expense('Cat', 100, '2026-12-01', null, '${id()}')`);
+for (let i = 0; i < 12; i++) mix.push(`select submit_remittance(100, null, '${id()}')`);
+res = await race(A, mix);
+f = await fin();
+check("C5: expenses + remittances racing never exceed balance", Number(f.x) >= 0, JSON.stringify(f));
+check("C5: exactly 10 of 24 competing 100-unit claims win (1000 free)", res.filter((r) => r.ok).length === 10, `ok=${res.filter(r=>r.ok).length}`);
+
+// C6: void the same payment 10x in parallel
+const [pay] = await q(`select id from payments where student_id='${students[1]}'`);
+await admin.query(`select 1`);
+// free funds first so the void is allowed
+await admin.query(`update remittance_submissions set status = status where false`);
+const pendNow = await q(`select id from remittance_submissions where status='pending'`);
+for (const p of pendNow) await admin.query(`set role authenticated; select set_config('request.jwt.claim.sub','${SA}',false); select review_remittance('${p.id}', false, 'Free funds'); reset role;`);
+const exps = await q(`select id from expenses where status='confirmed'`);
+for (const e of exps) await admin.query(`set role authenticated; select set_config('request.jwt.claim.sub','${A}',false); select void_expense('${e.id}', 'Cleanup for test'); reset role;`);
+res = await race(A, Array.from({ length: 10 }, () => `select void_payment('${pay.id}', 'Race void test')`));
+check("C6: 10 parallel voids of one payment: exactly 1 succeeds", res.filter((r) => r.ok).length === 1, JSON.stringify(res.map(r=>r.ok?'ok':r.err.slice(0,30))));
+f = await fin();
+check("C6: collections dropped by exactly 100 once (1000)", Number(f.c) === 1000, JSON.stringify(f));
+
+// C7: void a payment racing a remittance that needs those funds
+f = await fin();
+const free = Number(f.x);
+const [p0] = await q(`select id, amount::numeric a from payments where student_id='${students[0]}' and status='confirmed' limit 1`);
+res = await race(A, [`select void_payment('${p0.id}', 'Race void vs remit')`, `select submit_remittance(${free}, null, '${id()}')`]);
+f = await fin();
+check("C7: void vs remittance race never leaves a negative balance", Number(f.x) >= 0 && Number(f.a) >= 0, `${JSON.stringify(f)} results=${JSON.stringify(res.map(r=>r.ok?'ok':r.err.slice(0,40)))}`);
+
+await admin.end();
+console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

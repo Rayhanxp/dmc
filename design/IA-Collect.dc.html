@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Collect Fee</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+Bengali:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0}
+a{color:inherit;text-decoration:none}
+.app{--bg:#F5F6FA;--sf:#FFFFFF;--sf2:#F3F4F9;--bd:#E4E7EF;--tx:#0F172A;--mu:#566078;--pr:#4338CA;--prt:#FFFFFF;--prs:#ECEEFF;--ok:#15803D;--oks:#E6F5EB;--wn:#B45309;--wns:#FEF1D6;--er:#B42318;--ers:#FDE8E6;--sh:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);font:14px/1.45 Inter,'Noto Sans Bengali',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--tx);background:var(--bg);display:flex;flex-wrap:wrap;align-items:stretch;min-height:100%}
+.app.dark{--bg:#0A0F1F;--sf:#111833;--sf2:#18213F;--bd:#232D50;--tx:#E8EBF7;--mu:#9AA6C8;--pr:#8B93FF;--prt:#0A0F1F;--prs:#1E2650;--ok:#4ADE80;--oks:#12301F;--wn:#FBBF24;--wns:#3A2C0E;--er:#FF8A80;--ers:#3B1713;--sh:none}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sb{width:240px;flex:0 0 240px;background:var(--sf);border-right:1px solid var(--bd);padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.ni{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;color:var(--mu);font-weight:500;font-size:13.5px}
+.ni:hover{background:var(--sf2)}
+.ni.on{background:var(--prs);color:var(--pr)}
+.ni.cta{background:var(--pr);color:var(--prt);margin:4px 0 8px;height:40px;justify-content:center}
+.nb{margin-left:auto;background:var(--wns);color:var(--wn);font-size:11.5px;font-weight:600;border-radius:999px;padding:0 7px;line-height:18px}
+.sl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--mu);padding:16px 10px 6px}
+.mn{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.tb{height:60px;flex:none;background:var(--sf);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 28px}
+.pg{padding:24px 28px 48px;display:flex;flex-direction:column;gap:20px}
+.cd{background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh)}
+.h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.sub{color:var(--mu);font-size:13.5px}
+.bt{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font:500 13px Inter,'Noto Sans Bengali',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap}
+.bt.p{background:var(--pr);border-color:var(--pr);color:var(--prt)}
+.bt.l{height:42px;padding:0 18px}
+.ib{width:36px;height:36px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--mu);display:inline-flex;align-items:center;justify-content:center;position:relative;padding:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.chip:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.ok{background:var(--oks);color:var(--ok)}.chip.wn{background:var(--wns);color:var(--wn)}.chip.er{background:var(--ers);color:var(--er)}.chip.nt{background:var(--sf2);color:var(--mu)}
+.srch{height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--mu);width:340px;max-width:100%}
+.srch input{border:0;background:transparent;outline:0;font:inherit;color:var(--tx);flex:1;min-width:0}
+.av{width:30px;height:30px;border-radius:8px;background:var(--prs);color:var(--pr);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none}
+.fl{display:flex;flex-direction:column;gap:6px;flex:1 1 200px;min-width:0}
+.fl label{font-size:12.5px;font-weight:500}
+.in{height:38px;width:100%;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);padding:0 12px;font:13.5px Inter,'Noto Sans Bengali',sans-serif}
+.in.am{text-align:right;padding-left:26px}
+textarea.in{height:64px;padding:9px 12px;resize:none}
+.hint{font-size:12px;color:var(--mu)}
+.lb{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mu);font-weight:600}
+.seg{display:flex;padding:3px;background:var(--sf2);border:1px solid var(--bd);border-radius:9px;gap:2px}
+.seg a{flex:1;text-align:center;padding:7px 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--mu)}
+.seg a.on{background:var(--sf);color:var(--tx);box-shadow:var(--sh)}
+.tw{overflow-x:auto}
+.t{width:100%;min-width:520px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13.5px}
+.t th{padding:9px 14px;font-size:12px;font-weight:500;color:var(--mu);text-align:left;background:var(--sf2);border-bottom:1px solid var(--bd);white-space:nowrap}
+.t td{padding:10px 14px;border-bottom:1px solid var(--bd);vertical-align:middle}
+.t tbody th{padding:10px 14px;border-bottom:1px solid var(--bd);font-weight:500;color:var(--tx);font-size:13.5px;background:transparent}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.t tfoot td{background:var(--sf2);font-weight:600;border-top:1px solid var(--bd);border-bottom:0}
+.t .r{text-align:right}
+.t small{display:block;color:var(--mu);font-size:12px;font-weight:400}
+.mini{flex:1 1 130px;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--sf)}
+.mini div:first-child{font-size:12px;color:var(--mu)}.mini b{font-size:16px;font-weight:600}
+.rc{background:#FFFFFF;color:#111827;border:1px solid #E5E7EB;border-radius:6px;box-shadow:0 8px 28px rgba(15,23,42,.14);padding:28px 28px 24px;display:flex;flex-direction:column;gap:14px;font-size:13px}
+.rc .t{min-width:0}
+.rc .t th{background:#F3F4F6;color:#4B5563;border-bottom:1px solid #E5E7EB;padding:7px 10px}
+.rc .t td{border-bottom:1px solid #E5E7EB;padding:8px 10px}
+.rc .t tfoot td{background:#F3F4F6;border-top:1px solid #D1D5DB;color:#111827}
+</style>
+</helmet>
+
+<div class="app {{themeClass}}">
+
+  <aside class="sb">
+    <div style="display:flex;align-items:center;gap:10px;padding:2px 6px 14px">
+      <span class="av" style="width:36px;height:36px;border-radius:10px">DM</span>
+      <div style="display:flex;flex-direction:column;line-height:1.25;min-width:0"><b style="font-size:14px">Dhaka Management College</b><span class="hint">DMC-001 · Admin console</span></div>
+    </div>
+    <a class="ni cta" href="IA-Collect.dc.html"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Collect fee</a>
+    <sc-for list="{{navMain}}" as="n" hint-placeholder-count="5">
+      <a class="ni {{n.cls}}" href="{{n.href}}"><svg class="ic" viewBox="0 0 24 24"><path d="{{n.d}}"/></svg><span>{{n.label}}</span><sc-if value="{{n.badge}}" hint-placeholder-val="{{ false }}"><span class="nb">{{n.badge}}</span></sc-if></a>
+    </sc-for>
+    <div class="sl">Money</div>
+    <sc-for list="{{navMoney}}" as="n" hint-placeholder-count="5">
+      <a class="ni {{n.cls}}" href="{{n.href}}"><svg class="ic" viewBox="0 0 24 24"><path d="{{n.d}}"/></svg><span>{{n.label}}</span></a>
+    </sc-for>
+    <div class="sl">Account</div>
+    <sc-for list="{{navAcct}}" as="n" hint-placeholder-count="1">
+      <a class="ni {{n.cls}}" href="{{n.href}}"><svg class="ic" viewBox="0 0 24 24"><path d="{{n.d}}"/></svg><span>{{n.label}}</span></a>
+    </sc-for>
+  </aside>
+
+  <div class="mn">
+    <header class="tb">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px"><span style="color:var(--mu)">Dashboard</span><span style="color:var(--mu)">/</span><b style="font-weight:600">Fee collection</b></div>
+      <div style="flex:1"></div>
+      <button class="ib" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button>
+      <div style="display:flex;align-items:center;gap:9px"><span class="av">KH</span><div style="display:flex;flex-direction:column;line-height:1.25"><b style="font-size:13px">Kamal Hossain</b><span class="hint">Institution Admin</span></div></div>
+    </header>
+
+    <main class="pg">
+      <div style="display:flex;flex-direction:column;gap:2px"><h1 class="h1">Collect fee</h1><span class="sub">Pick a student, tick what they are paying for, and the receipt is ready the moment you save.</span></div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+
+        <!-- FORM -->
+        <section class="cd" style="flex:1.4 1 560px;min-width:0;padding:24px;display:flex;flex-direction:column;gap:20px">
+          <div class="fl" style="flex:none"><label for="c1">1 · Student</label>
+            <label class="srch" style="width:100%;background:var(--sf);border-color:var(--pr)"><svg class="ic" viewBox="0 0 24 24"><path d="m21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16"/></svg><input id="c1" value="Nusrat Jahan · DMC-0142 · Class 8" aria-label="Student"><span class="chip nt">Selected</span></label>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <div class="mini"><div>Total assigned</div><b>৳ 14,000</b></div>
+            <div class="mini"><div>Total paid</div><b style="color:var(--ok)">৳ 11,000</b></div>
+            <div class="mini"><div>Outstanding</div><b style="color:var(--er)">৳ 3,000</b></div>
+            <div class="mini"><div>Dec status</div><b style="color:var(--wn)">Due</b></div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><label class="lb">2 · What is this payment for?</label><span class="hint">Oldest dues first. Partial amounts are fine.</span></div>
+            <div class="cd tw" style="box-shadow:none;overflow:hidden">
+              <table class="t">
+                <thead><tr><th scope="col" style="width:34%">Fee</th><th scope="col" class="r" style="width:16%">Assigned</th><th scope="col" class="r" style="width:16%">Paid</th><th scope="col" class="r" style="width:16%">Due</th><th scope="col" class="r" style="width:18%">Pay now</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Monthly tuition<small>November 2026 · overdue</small></th><td class="r">৳ 1,000</td><td class="r">৳ 0</td><td class="r">৳ 1,000</td><td class="r"><input class="in am" style="width:100px" aria-label="Pay now for November tuition" value="1,000"></td></tr>
+                  <tr><th scope="row">Monthly tuition<small>December 2026</small></th><td class="r">৳ 1,000</td><td class="r">৳ 0</td><td class="r">৳ 1,000</td><td class="r"><input class="in am" style="width:100px" aria-label="Pay now for December tuition" value="500"></td></tr>
+                  <tr><th scope="row">Exam fee<small>Term 2 · 2026</small></th><td class="r">৳ 1,000</td><td class="r">৳ 0</td><td class="r">৳ 1,000</td><td class="r"><input class="in am" style="width:100px" aria-label="Pay now for exam fee" placeholder="0"></td></tr>
+                </tbody>
+                <tfoot><tr><td>Total this payment</td><td class="r"><br></td><td class="r"><br></td><td class="r"><br></td><td class="r">৳ 1,500</td></tr></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <label class="lb">3 · Payment details</label>
+            <div style="display:flex;flex-wrap:wrap;gap:14px">
+              <div class="fl"><label for="c2">Payment date</label><input id="c2" class="in" value="10 Dec 2026"></div>
+              <div class="fl" style="flex:2 1 300px"><label>Method</label><nav class="seg" aria-label="Payment method"><a href="#">Cash</a><a href="#">Bank</a><a class="on" href="#">Mobile banking</a><a href="#">Other</a></nav></div>
+            </div>
+            <div class="fl"><label for="c3">Transaction reference <span class="hint">(optional)</span></label><input id="c3" class="in" value="bKash · 9K3X4F7QLM"></div>
+            <div class="fl"><label for="c4">Notes <span class="hint">(optional)</span></label><textarea id="c4" class="in" placeholder="Anything the next admin should know"></textarea></div>
+          </div>
+
+          <div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--prs);color:var(--pr);font-size:12.5px"><svg class="ic" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Saved as one atomic transaction. A repeated identical payment within 2 minutes asks you to confirm.</div>
+          <div style="display:flex;justify-content:flex-end;gap:10px"><button class="bt l">Cancel</button><button class="bt p l"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Record payment · ৳ 1,500</button></div>
+        </section>
+
+        <!-- RECEIPT PREVIEW -->
+        <aside style="flex:1 1 380px;min-width:0;max-width:480px;display:flex;flex-direction:column;gap:14px" aria-label="Receipt preview">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="lb">Receipt preview</span><span class="hint">Number is fixed when saved</span></div>
+          <div class="rc">
+            <div style="display:flex;gap:12px;align-items:center;justify-content:space-between">
+              <div style="display:flex;gap:10px;align-items:center"><div style="width:40px;height:40px;border-radius:10px;background:#ECEEFF;color:#4338CA;display:flex;align-items:center;justify-content:center;font-weight:600">DM</div><div style="line-height:1.3"><b style="font-size:15px">Dhaka Management College</b><div style="font-size:11.5px;color:#4B5563">Mirpur Road, Dhaka<br>01712 345 678</div></div></div>
+              <div style="text-align:right;line-height:1.3"><div style="font-size:11px;letter-spacing:.08em;color:#4B5563">FEE RECEIPT</div><b style="font-size:13px">DMC-2026-001284</b><div style="font-size:11.5px;color:#4B5563">10 Dec 2026</div></div>
+            </div>
+            <div style="height:1px;background:#E5E7EB"></div>
+            <div style="display:flex;justify-content:space-between;gap:12px"><div><div style="font-size:11.5px;color:#4B5563">Received from</div><b>Nusrat Jahan</b><div style="font-size:11.5px;color:#4B5563">ID DMC-0142 · Class 8</div></div><div style="text-align:right"><div style="font-size:11.5px;color:#4B5563">Method</div><b>Mobile banking</b><div style="font-size:11.5px;color:#4B5563">bKash · 9K3X4F7QLM</div></div></div>
+            <table class="t">
+              <thead><tr><th scope="col" style="width:50%">Category</th><th scope="col" style="width:26%">Period</th><th scope="col" class="r" style="width:24%">Amount</th></tr></thead>
+              <tbody>
+                <tr><td>Monthly tuition fee</td><td>Nov 2026</td><td class="r">৳ 1,000</td></tr>
+                <tr><td>Monthly tuition fee (partial)</td><td>Dec 2026</td><td class="r">৳ 500</td></tr>
+              </tbody>
+              <tfoot><tr><td>Total paid</td><td><br></td><td class="r">৳ 1,500</td></tr></tfoot>
+            </table>
+            <div style="display:flex;justify-content:space-between;gap:12px;font-size:12.5px"><span style="color:#4B5563">Previous dues</span><b>৳ 3,000</b></div>
+            <div style="display:flex;justify-content:space-between;gap:12px;font-size:12.5px;margin-top:-8px"><span style="color:#4B5563">Current dues</span><b style="color:#B42318">৳ 1,500</b></div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px"><div style="font-size:11px;color:#4B5563">Thank you. Keep this receipt for your records.</div><div style="text-align:center;font-size:11px;color:#4B5563"><div style="width:140px;border-top:1px solid #9CA3AF;padding-top:4px">Authorized signature</div></div></div>
+          </div>
+          <div style="display:flex;gap:10px"><button class="bt" style="flex:1"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download PDF</button><button class="bt" style="flex:1"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>Print</button></div>
+          <div class="hint">After saving, the same receipt can be reopened from the student’s profile. A wrong receipt is voided with a reversal, never deleted.</div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light","section":"Appearance"},"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+  const nav = (label, d, href, on, badge) => ({ label, d, href, cls: on ? 'on' : '', badge: badge || '' });
+  return {
+    themeClass: this.props.theme === 'dark' ? 'dark' : '',
+    navMain: [
+      nav('Dashboard','M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z','IA-Dashboard.dc.html',false),
+      nav('Students','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75','#',false),
+      nav('Fee Management','m12 2 10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5','#',false),
+      nav('Fee Collection','M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6','IA-Collect.dc.html',true),
+      nav('Student Dues','M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2','#',false,'96')
+    ],
+    navMoney: [
+      nav('Income','m22 7-8.5 8.5-5-5L2 17M16 7h6v6','#',false),
+      nav('Expenses','m22 17-8.5-8.5-5 5L2 7M16 17h6v-6','#',false),
+      nav('Submit Payment','m22 2-7 20-4-9-9-4zM22 2 11 13','IA-Submit.dc.html',false),
+      nav('Payment History','M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2','IA-Submit.dc.html',false),
+      nav('Reports','M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 18v-3M12 18v-6M16 18v-9','#',false)
+    ],
+    navAcct: [ nav('Settings','M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6','IA-Settings.dc.html',false) ]
+  };
+}
+}
+</script>
+</body>
+</html>

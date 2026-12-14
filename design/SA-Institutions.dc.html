@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Super Admin Institutions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+Bengali:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0}
+a{color:inherit;text-decoration:none}
+.app{--bg:#F5F6FA;--sf:#FFFFFF;--sf2:#F3F4F9;--bd:#E4E7EF;--tx:#0F172A;--mu:#566078;--pr:#4338CA;--prt:#FFFFFF;--prs:#ECEEFF;--ok:#15803D;--oks:#E6F5EB;--wn:#B45309;--wns:#FEF1D6;--er:#B42318;--ers:#FDE8E6;--sh:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);font:14px/1.45 Inter,'Noto Sans Bengali',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--tx);background:var(--bg);display:flex;flex-wrap:wrap;align-items:stretch;min-height:100%;position:relative;overflow:hidden}
+.app.dark{--bg:#0A0F1F;--sf:#111833;--sf2:#18213F;--bd:#232D50;--tx:#E8EBF7;--mu:#9AA6C8;--pr:#8B93FF;--prt:#0A0F1F;--prs:#1E2650;--ok:#4ADE80;--oks:#12301F;--wn:#FBBF24;--wns:#3A2C0E;--er:#FF8A80;--ers:#3B1713;--sh:none}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sb{width:248px;flex:0 0 248px;background:#0C1230;color:#B8C1E3;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.app.dark .sb{background:#080C1E}
+.ni{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;color:#B8C1E3;font-weight:500;font-size:13.5px}
+.ni:hover{background:rgba(255,255,255,.06)}
+.ni.on{background:rgba(129,140,248,.2);color:#fff}
+.nb{margin-left:auto;background:#F59E0B;color:#1B1204;font-size:11.5px;font-weight:600;border-radius:999px;padding:0 7px;line-height:18px}
+.sl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#7F8AB3;padding:16px 10px 6px}
+.mn{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.tb{height:60px;flex:none;background:var(--sf);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 28px}
+.pg{padding:24px 28px 48px;display:flex;flex-direction:column;gap:20px}
+.cd{background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh)}
+.h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.sub{color:var(--mu);font-size:13.5px}
+.bt{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font:500 13px Inter,'Noto Sans Bengali',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap}
+.bt.p{background:var(--pr);border-color:var(--pr);color:var(--prt)}
+.ib{width:36px;height:36px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--mu);display:inline-flex;align-items:center;justify-content:center;position:relative;padding:0}
+.ib.s{width:30px;height:30px;border-color:transparent;background:transparent}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.chip:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.ok{background:var(--oks);color:var(--ok)}.chip.wn{background:var(--wns);color:var(--wn)}.chip.er{background:var(--ers);color:var(--er)}.chip.nt{background:var(--sf2);color:var(--mu)}
+.srch{height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--mu);width:340px;max-width:100%}
+.srch input{border:0;background:transparent;outline:0;font:inherit;color:var(--tx);flex:1;min-width:0}
+.av{width:30px;height:30px;border-radius:8px;background:var(--prs);color:var(--pr);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none}
+.tw{overflow-x:auto}
+.t{width:100%;min-width:860px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13.5px}
+.t th{padding:10px 16px;font-size:12px;font-weight:500;color:var(--mu);text-align:left;background:var(--sf2);border-bottom:1px solid var(--bd);white-space:nowrap}
+.t td{padding:12px 16px;border-bottom:1px solid var(--bd);vertical-align:middle}
+.t tbody th{padding:12px 16px;border-bottom:1px solid var(--bd);font-weight:500;color:var(--tx);font-size:13.5px;background:transparent}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.t tbody tr:hover td,.t tbody tr:hover th{background:var(--sf2)}
+.t .r{text-align:right}
+.nm{display:flex;align-items:center;gap:10px}
+.nm b{font-weight:600;display:block}.nm small{color:var(--mu);font-size:12px}
+.nm:hover b{color:var(--pr)}
+.fl{display:flex;flex-direction:column;gap:6px;flex:1 1 180px;min-width:0}
+.fl label{font-size:12.5px;font-weight:500}
+.in{height:38px;width:100%;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);padding:0 12px;font:13.5px Inter,'Noto Sans Bengali',sans-serif}
+textarea.in{height:72px;padding:9px 12px;resize:none}
+.in.bad{border-color:var(--er)}
+.hint{font-size:12px;color:var(--mu)}.hint.bad{color:var(--er)}
+.lb{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mu);font-weight:600}
+.tg{width:38px;height:22px;border-radius:999px;background:var(--pr);position:relative;flex:none}
+.tg:after{content:'';position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:var(--prt)}
+</style>
+</helmet>
+
+<div class="app {{themeClass}}">
+
+  <aside class="sb">
+    <div style="display:flex;align-items:center;gap:10px;padding:4px 8px 14px">
+      <div style="width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366F1,#3B2FC9);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600">K</div>
+      <div style="display:flex;flex-direction:column;line-height:1.2"><b style="color:#fff;font-size:15px">Kosh</b><span style="font-size:11.5px;color:#7F8AB3">Owner console</span></div>
+    </div>
+    <sc-for list="{{navMain}}" as="n" hint-placeholder-count="7">
+      <a class="ni {{n.cls}}" href="{{n.href}}"><svg class="ic" viewBox="0 0 24 24"><path d="{{n.d}}"/></svg><span>{{n.label}}</span><sc-if value="{{n.badge}}" hint-placeholder-val="{{ false }}"><span class="nb">{{n.badge}}</span></sc-if></a>
+    </sc-for>
+    <div class="sl">Manage</div>
+    <sc-for list="{{navManage}}" as="n" hint-placeholder-count="2">
+      <a class="ni {{n.cls}}" href="{{n.href}}"><svg class="ic" viewBox="0 0 24 24"><path d="{{n.d}}"/></svg><span>{{n.label}}</span></a>
+    </sc-for>
+  </aside>
+
+  <div class="mn">
+    <header class="tb">
+      <div style="display:flex;gap:8px;align-items:center;font-size:14px"><span style="color:var(--mu)">Overview</span><span style="color:var(--mu)">/</span><b style="font-weight:600">Institutions</b></div>
+      <div style="flex:1"></div>
+      <button class="ib" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button>
+      <span class="av">SA</span>
+    </header>
+
+    <main class="pg">
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between">
+        <div style="display:flex;flex-direction:column;gap:2px"><h1 class="h1">Institutions</h1><span class="sub">10 institutions · 9 active · each with its own students, fees and ledger</span></div>
+        <button class="bt p"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add institution</button>
+      </div>
+
+      <section class="cd" style="overflow:hidden">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;padding:14px 16px;border-bottom:1px solid var(--bd);align-items:center">
+          <label class="srch"><svg class="ic" viewBox="0 0 24 24"><path d="m21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16"/></svg><input placeholder="Search by name, code or admin" aria-label="Search institutions"></label>
+          <button class="bt"><svg class="ic" viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54z"/></svg>Status: All</button>
+          <button class="bt">Sort: Collections<svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div style="flex:1"></div>
+          <span class="hint">Showing 1–10 of 10</span>
+        </div>
+        <div class="tw">
+        <table class="t">
+          <thead><tr><th scope="col" style="width:27%">Institution</th><th scope="col" style="width:18%">Administrator</th><th scope="col" class="r" style="width:9%">Students</th><th scope="col" class="r" style="width:14%">Collections</th><th scope="col" class="r" style="width:13%">Student dues</th><th scope="col" style="width:12%">Status</th><th scope="col" class="r" style="width:7%"><br></th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a class="nm" href="IA-Dashboard.dc.html"><span class="av">DM</span><span><b>Dhaka Management College</b><small>DMC-001 · Dhaka</small></span></a></th><td>Kamal Hossain</td><td class="r">412</td><td class="r">৳ 18,64,500</td><td class="r">৳ 3,10,000</td><td><span class="chip ok">Active</span></td><td class="r"><button class="ib s" aria-label="Row actions"><svg class="ic" viewBox="0 0 24 24"><path d="M12 12h.01M19 12h.01M5 12h.01"/></svg></button></td></tr>
+            <tr><th scope="row"><a class="nm" href="IA-Dashboard.dc.html"><span class="av">MT</span><span><b>Mirpur Technical Institute</b><small>MTI-002 · Mirpur</small></span></a></th><td>Farhana Akter</td><td class="r">358</td><td class="r">৳ 15,20,000</td><td class="r">৳ 2,35,500</td><td><span class="chip ok">Active</span></td><td class="r"><button class="ib s" aria-label="Row actions"><svg class="ic" viewBox="0 0 24 24"><path d="M12 12h.01M19 12h.01M5 12h.01"/></svg></button></td></tr>
+            <tr><th scope="row"><a class="nm" href="IA-Dashboard.dc.html"><span class="av">UT</span><span><b>Uttara Technical College</b><small>UTC-003 · Uttara</small></span></a></th><td>Tanvir Ahmed</td><td class="r">296</td><td class="r">৳ 12,05,000</td><td class="r">৳ 1,98,000</td><td><span class="chip ok">Active</span></td><td class="r"><button class="ib s" aria-label="Row actions"><svg class="ic" viewBox="0 0 24 24"><path d="M12 12h.01M19 12h.01M5 12h.01"/></svg></button></td></tr>
+            <tr><th scope="row"><a class="nm" href="IA-Dashboard.dc.html"><span class="av">WT</span><span><b>Western Technical Institute</b><small>WTI-006 · Dhaka</small></span></a></th><td>Shirin Sultana</td><td class="r">245</td><td class="r">৳ 9,98,000</td><td class="r">৳ 2,64,000</td><td><span class="chip ok">Active</span></td><td class="r"><button class="ib s" aria-label="Row actions"><svg class="ic" viewBox="0 0 24 24"><path d="M12 12h.01M19 12h.01M5 12h.01"/></svg></button></td></tr>
+            <tr><th scope="row"><a class="nm" href="IA-Dashboard.dc.html"><span class="av">VB</span><span><b>Valuka BM College</b><small>VBM-004 · Valuka</small></span></a></th><td>Mizanur Rahman</td><td class="r">214</td><td class="r">৳ 8,76,000</td><td class="r">৳ 1,42,000</td><td><span class="chip ok">Active</span></td><td class="r"><button class="ib s" aria-label="Row actions"><svg class="ic" viewBox="0 0 24 24"><path d="M12 12h.01M19 12h.01M5 12h.01"/></svg></button></td></tr>
+            <tr><th scope="row"><a class="nm" href="IA-Dashboard.dc.html"><span class="av">MC</span><span><b>Madhumati Coaching</b><small>MMC-005 · Uttara</small></span></a></th><td>Rafiq Uddin</td><td class="r">187</td><td class="r">৳ 7,31,500</td><td class="r">৳ 1,12,500</td><td><span class="chip ok">Active</span></td><td class="r"><button class="ib s" aria-label="Row actions"><svg class="ic" viewBox="0 0 24 24"><path d="M12 12h.01M19 12h.01M5 12h.01"/></svg></button></td></tr>
+            <tr><th scope="row"><a class="nm" href="IA-Dashboard.dc.html"><span class="av">NA</span><span><b>Notun Alo School</b><small>NAS-007 · Gazipur</small></span></a></th><td>Salma Begum</td><td class="r">163</td><td class="r">৳ 5,84,000</td><td class="r">৳ 1,05,000</td><td><span class="chip ok">Active</span></td><td class="r"><button class="ib s" aria-label="Row actions"><svg class="ic" viewBox="0 0 24 24"><path d="M12 12h.01M19 12h.01M5 12h.01"/></svg></button></td></tr>
+            <tr><th scope="row"><a class="nm" href="IA-Dashboard.dc.html"><span class="av">IL</span><span><b>Ideal Learning Center</b><small>ILC-008 · Dhaka</small></span></a></th><td>Abdul Karim</td><td class="r">129</td><td class="r">৳ 4,62,000</td><td class="r">৳ 88,000</td><td><span class="chip ok">Active</span></td><td class="r"><button class="ib s" aria-label="Row actions"><svg class="ic" viewBox="0 0 24 24"><path d="M12 12h.01M19 12h.01M5 12h.01"/></svg></button></td></tr>
+            <tr><th scope="row"><a class="nm" href="IA-Dashboard.dc.html"><span class="av">PM</span><span><b>Prottasha Model School</b><small>PMS-009 · Tongi</small></span></a></th><td>Nasrin Jahan</td><td class="r">102</td><td class="r">৳ 3,40,500</td><td class="r">৳ 76,500</td><td><span class="chip ok">Active</span></td><td class="r"><button class="ib s" aria-label="Row actions"><svg class="ic" viewBox="0 0 24 24"><path d="M12 12h.01M19 12h.01M5 12h.01"/></svg></button></td></tr>
+            <tr><th scope="row"><a class="nm" href="IA-Dashboard.dc.html"><span class="av">RK</span><span><b>Rupayan Kindergarten</b><small>RPK-010 · Dhaka</small></span></a></th><td>Jahangir Alam</td><td class="r">88</td><td class="r">৳ 2,96,000</td><td class="r">৳ 64,000</td><td><span class="chip nt">Inactive</span></td><td class="r"><button class="ib s" aria-label="Row actions"><svg class="ic" viewBox="0 0 24 24"><path d="M12 12h.01M19 12h.01M5 12h.01"/></svg></button></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--bd)"><span class="hint">Page 1 of 1</span><div style="display:flex;gap:6px"><button class="bt">Previous</button><button class="bt">Next</button></div></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ ADD INSTITUTION DRAWER ============ -->
+  <sc-if value="{{showDrawer}}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute;inset:0;background:rgba(10,15,31,.5)"></div>
+    <aside class="cd" style="position:absolute;top:0;right:0;bottom:0;width:520px;max-width:100%;border-radius:16px 0 0 16px;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(10,15,31,.35)" aria-label="Add institution">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--bd)">
+        <div><div style="font-size:18px;font-weight:600;letter-spacing:-.01em">Add institution</div><div class="hint">Creates an isolated ledger and its administrator login.</div></div>
+        <button class="ib s" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div style="padding:20px 24px;display:flex;flex-direction:column;gap:18px">
+        <div class="lb">Institution details</div>
+        <div class="fl"><label for="f1">Institution name</label><input id="f1" class="in" value="Tarun Nagar School"></div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap">
+          <div class="fl"><label for="f2">Unique code</label><input id="f2" class="in bad" value="DMC-001"><span class="hint bad">This code is already used by Dhaka Management College.</span></div>
+          <div class="fl"><label for="f3">Contact number</label><input id="f3" class="in" value="01712 345 678"></div>
+        </div>
+        <div class="fl"><label for="f4">Email</label><input id="f4" class="in" value="office@tarunnagar.edu"></div>
+        <div class="fl"><label for="f5">Address</label><textarea id="f5" class="in">Station Road, Joydebpur, Gazipur</textarea></div>
+        <div class="fl"><label for="f6">Logo</label>
+          <div style="display:flex;align-items:center;gap:12px;border:1.5px dashed var(--bd);border-radius:10px;padding:12px 14px;background:var(--sf2)"><span class="av" style="width:40px;height:40px">TN</span><div style="flex:1"><div style="font-weight:500" id="f6">Upload logo</div><div class="hint">PNG or SVG, square, up to 2 MB. Shown on receipts.</div></div><button class="bt">Browse</button></div></div>
+        <div style="height:1px;background:var(--bd)"></div>
+        <div class="lb">Institution administrator</div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap">
+          <div class="fl"><label for="f7">Full name</label><input id="f7" class="in" value="Shafiqul Islam"></div>
+          <div class="fl"><label for="f8">Admin email</label><input id="f8" class="in" value="shafiq@tarunnagar.edu"></div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--prs);color:var(--pr);font-size:12.5px"><svg class="ic" viewBox="0 0 24 24" style="margin-top:1px"><path d="M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z"/></svg><span>An invite link is emailed. This admin can only ever see Tarun Nagar School.</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between"><div><div style="font-weight:500">Active on creation</div><div class="hint">Inactive institutions are read-only.</div></div><span class="tg" role="img" aria-label="On"></span></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid var(--bd);margin-top:auto"><button class="bt">Cancel</button><button class="bt p">Create institution</button></div>
+    </aside>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light","section":"Appearance"},"showDrawer":{"editor":"boolean","default":true,"section":"Appearance"},"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() {
+  const nav = (label, d, href, on, badge) => ({ label, d, href, cls: on ? 'on' : '', badge: badge || '' });
+  return {
+    themeClass: this.props.theme === 'dark' ? 'dark' : '',
+    showDrawer: this.props.showDrawer ?? true,
+    navMain: [
+      nav('Overview','M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z','SA-Overview.dc.html',false),
+      nav('Institutions','M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18zM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4','SA-Institutions.dc.html',true),
+      nav('Students','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75','#',false),
+      nav('Financial Overview','M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M12 3 2 8h20z','#',false),
+      nav('Payment Submissions','m22 2-7 20-4-9-9-4zM22 2 11 13','SA-Payments.dc.html',false,'4'),
+      nav('Income & Expenses','M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4','#',false),
+      nav('Reports','M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 18v-3M12 18v-6M16 18v-9','#',false)
+    ],
+    navManage: [
+      nav('Admin Management','M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z','#',false),
+      nav('Settings','M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6','SA-Settings.dc.html',false)
+    ]
+  };
+}
+}
+</script>
+</body>
+</html>
