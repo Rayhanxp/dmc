@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { MonthlyChart } from "@/components/charts/monthly-chart";
 import { BarList, Kpi } from "@/components/ui/kpi";
 import { Icon } from "@/components/ui/icons";
-import { formatBDT, formatBDTFixed } from "@/lib/money";
+import { compareMoney, formatBDT, formatBDTFixed, sumMoney } from "@/lib/money";
 import { dhakaMonth, institutionComparison, monthlySeries } from "@/lib/reports";
 
 const initials = (s: string) => s.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
@@ -18,12 +18,15 @@ export default async function Overview() {
     monthlySeries(supabase, dhakaMonth(-5), dhakaMonth(0)).catch(() => null),
   ]);
   const st = new Map((stats.data ?? []).map((s: Record<string, unknown>) => [s.institution_id as string, s]));
+  // Head-counts (students) are integers, so plain numbers are fine. Money is summed exactly (BigInt paisa), never Number().
   const num = (v: unknown) => Number(v ?? 0);
-  const sumS = (k: string) => (stats.data ?? []).reduce((a: number, r: Record<string, unknown>) => a + num(r[k]), 0);
+  const sumCount = (k: string) => (stats.data ?? []).reduce((a: number, r: Record<string, unknown>) => a + num(r[k]), 0);
+  const sumMoneyS = (k: string) => sumMoney((stats.data ?? []).map((r: Record<string, unknown>) => r[k] as string | null));
+  const dues = (id: string) => (st.get(id)?.outstanding_dues ?? null) as string | null;
   const rows = cmp ?? [];
-  const sumC = (k: "collections" | "expenses" | "approved" | "pending" | "available") => rows.reduce((a, r) => a + r[k], 0);
+  const sumC = (k: "collections" | "expenses" | "approved" | "pending" | "available") => sumMoney(rows.map((r) => r[k]));
   const pendRows = pend.data ?? [];
-  const pendSum = pendRows.reduce((a, r) => a + Number(r.amount), 0);
+  const pendSum = sumMoney(pendRows.map((r) => r.amount as string | null));
 
   return (
     <>
@@ -44,13 +47,13 @@ export default async function Overview() {
       )}
 
       <div className="row">
-        <Kpi label="প্রতিষ্ঠান" value={rows.length} money={false} icon="building" sub={`${num(sumS("students_active"))} জন সক্রিয় শিক্ষার্থী`} />
-        <Kpi label="মোট শিক্ষার্থী" value={sumS("students_total")} money={false} icon="student" />
-        <Kpi label="মোট ফি আদায়" value={sumC("collections")} icon="up" tone="ok" sub={`এই মাসে ${formatBDT(sumS("month_collection"))}`} />
+        <Kpi label="প্রতিষ্ঠান" value={rows.length} money={false} icon="building" sub={`${num(sumCount("students_active"))} জন সক্রিয় শিক্ষার্থী`} />
+        <Kpi label="মোট শিক্ষার্থী" value={sumCount("students_total")} money={false} icon="student" />
+        <Kpi label="মোট ফি আদায়" value={sumC("collections")} icon="up" tone="ok" sub={`এই মাসে ${formatBDT(sumMoneyS("month_collection"))}`} />
         <Kpi label="মোট ব্যয়" value={sumC("expenses")} icon="down" />
       </div>
       <div className="row">
-        <Kpi label="বকেয়া (Outstanding)" value={sumS("outstanding_dues")} icon="clock" tone="er" sub={`${sumS("students_owing")} জন শিক্ষার্থীর বকেয়া`} />
+        <Kpi label="বকেয়া (Outstanding)" value={sumMoneyS("outstanding_dues")} icon="clock" tone="er" sub={`${sumCount("students_owing")} জন শিক্ষার্থীর বকেয়া`} />
         <Kpi label="HQ-তে পাওয়া (অনুমোদিত)" value={sumC("approved")} icon="check" />
         <Kpi label="Pending remittance" value={sumC("pending")} icon="send" tone="wn" sub={`${pendRows.length}টি রিভিউ বাকি`} />
         <Kpi label="প্রতিষ্ঠানগুলোতে Available" value={sumC("available")} icon="wallet" tone="pr" />
@@ -68,7 +71,7 @@ export default async function Overview() {
         </section>
         <section className="cd" style={{ flex: "1 1 360px" }}>
           <div className="hd"><span className="ch1">প্রতিষ্ঠানভিত্তিক বকেয়া</span></div>
-          <div style={{ padding: "10px 18px 16px" }}>{cmp ? <BarList color="var(--er)" rows={rows.map((r) => ({ name: r.name, value: num(st.get(r.id)?.outstanding_dues) }))} /> : <p className="hint bad">লোড করা যায়নি।</p>}</div>
+          <div style={{ padding: "10px 18px 16px" }}>{cmp ? <BarList color="var(--er)" rows={rows.map((r) => ({ name: r.name, value: dues(r.id) ?? 0 }))} /> : <p className="hint bad">লোড করা যায়নি।</p>}</div>
         </section>
       </div>
 
@@ -83,11 +86,11 @@ export default async function Overview() {
                 <td className="r">{num(st.get(r.id)?.students_total)}</td>
                 <td className="r">{formatBDTFixed(r.collections)}</td>
                 <td className="r">{formatBDTFixed(r.expenses)}</td>
-                <td className="r" style={{ color: num(st.get(r.id)?.outstanding_dues) > 0 ? "var(--er)" : undefined }}>{formatBDTFixed(num(st.get(r.id)?.outstanding_dues))}</td>
-                <td className="r">{formatBDTFixed(r.approved)}{r.pending > 0 && <span className="pn">+ {formatBDTFixed(r.pending)} pending</span>}</td>
+                <td className="r" style={{ color: compareMoney(dues(r.id), 0) > 0 ? "var(--er)" : undefined }}>{formatBDTFixed(dues(r.id) ?? 0)}</td>
+                <td className="r">{formatBDTFixed(r.approved)}{compareMoney(r.pending, 0) > 0 && <span className="pn">+ {formatBDTFixed(r.pending)} pending</span>}</td>
                 <td className="r"><b>{formatBDTFixed(r.available)}</b></td>
               </tr>))}</tbody>
-            <tfoot><tr><td>মোট</td><td className="r">{sumS("students_total")}</td><td className="r">{formatBDTFixed(sumC("collections"))}</td><td className="r">{formatBDTFixed(sumC("expenses"))}</td><td className="r">{formatBDTFixed(sumS("outstanding_dues"))}</td><td className="r">{formatBDTFixed(sumC("approved"))}</td><td className="r">{formatBDTFixed(sumC("available"))}</td></tr></tfoot>
+            <tfoot><tr><td>মোট</td><td className="r">{sumCount("students_total")}</td><td className="r">{formatBDTFixed(sumC("collections"))}</td><td className="r">{formatBDTFixed(sumC("expenses"))}</td><td className="r">{formatBDTFixed(sumMoneyS("outstanding_dues"))}</td><td className="r">{formatBDTFixed(sumC("approved"))}</td><td className="r">{formatBDTFixed(sumC("available"))}</td></tr></tfoot>
           </table></div>
         )}
       </section>
