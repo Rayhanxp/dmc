@@ -9,7 +9,7 @@ export function BalanceCards({ f }: { f: Fin }) {
   const cards: [string, number | string, string?][] = [
     ["Available balance", f.available, "text-indigo-700"],
     ["Pending remittance", f.pending_remittance],
-    ["Remit করা যাবে", f.available_to_remit, "text-emerald-700"],
+    ["Remit করা যাবে (Pending বাদে)", f.available_to_remit, "text-emerald-700"],
     ["ফি আদায় (মোট)", f.collections],
     ["অন্যান্য আয়", f.other_income],
     ["মোট ব্যয়", f.expenses],
