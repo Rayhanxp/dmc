@@ -455,3 +455,8 @@ a.li:hover { background: var(--sf2); }
 .auth-hd p { font-size: 13.5px; color: var(--mu); margin-top: 2px; }
 .auth-f { display: flex; flex-direction: column; gap: 14px; }
 .auth-err { padding: 9px 12px; border-radius: 9px; background: var(--ers); color: var(--er); font-size: 13px; }
+.auth-alt { margin-top: 16px; text-align: center; font-size: 13px; }
+.auth-alt a { color: var(--pr); font-weight: 500; }
+.auth-alt a:hover { text-decoration: underline; }
+.auth-p { font-size: 13.5px; color: var(--tx); line-height: 1.55; margin-bottom: 16px; }
+.auth-ok { padding: 9px 12px; border-radius: 9px; background: var(--oks); color: var(--ok); font-size: 13px; }

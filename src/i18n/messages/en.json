@@ -86,7 +86,8 @@
     "invalidCredentials": "Wrong email or password",
     "noProfile": "This account has no active profile",
     "noInstitution": "No active institution is linked to your account. Contact the Super Admin.",
-    "inactive": "Your account has been deactivated. Contact the Super Admin."
+    "inactive": "Your account has been deactivated. Contact the Super Admin.",
+    "forgotLink": "Forgot your password?"
   },
   "validation": {
     "invalid": "Invalid input",
@@ -174,5 +175,21 @@
       "expiry": "The link works for {hours} hours and can be used only once.",
       "ignore": "If you didn't ask for this, ignore this email; your password won't change."
     }
+  },
+  "links": {
+    "confirmTitle": "Continue to Kosh",
+    "confirmInvite": "An admin account has been created for you. Continue to choose your password.",
+    "confirmRecovery": "This is a password reset link. Continue to choose a new password.",
+    "continue": "Continue",
+    "continuing": "Checking…",
+    "errorTitle": "This link doesn’t work",
+    "errors": {
+      "expired": "The link has expired, was already used, or a newer link has replaced it.",
+      "invalid": "The link is not valid. Check that the whole link was copied.",
+      "rate_limited": "Too many attempts."
+    },
+    "askSuperAdmin": "Ask your institution’s Super Admin for a new link.",
+    "tryLater": "Please try again in a few minutes.",
+    "backToLogin": "Back to sign in"
   }
 }
