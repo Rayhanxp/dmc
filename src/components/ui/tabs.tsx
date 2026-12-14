@@ -1,0 +1,40 @@
+"use client";
+import Link from "next/link";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
+
+export type TabItem = { value: string; label: ReactNode; count?: number | string; href?: string };
+
+/**
+ * Underline tabs (`variant="tabs"`) or a segmented control (`variant="seg"`).
+ * With `href` on items they are links (URL keeps the state); otherwise buttons with arrow-key movement.
+ */
+export function Tabs({ items, value, onChange, variant = "tabs", label, full }: {
+  items: TabItem[]; value: string; onChange?: (v: string) => void; variant?: "tabs" | "seg"; label: string; full?: boolean;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const isLinks = items.every((i) => i.href);
+  const onKey = (e: KeyboardEvent) => {
+    if (isLinks || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
+    const i = items.findIndex((x) => x.value === value);
+    const n = items[(i + (e.key === "ArrowRight" ? 1 : -1) + items.length) % items.length];
+    onChange?.(n.value);
+    box.current?.querySelector<HTMLElement>(`[data-v="${CSS.escape(n.value)}"]`)?.focus();
+  };
+  const cls = variant === "seg" ? `seg ${full ? "full" : ""}` : "tabs";
+  const inner = (i: TabItem) => <>{i.label}{i.count !== undefined && <span className="cnt">{i.count}</span>}</>;
+  if (isLinks) {
+    return (
+      <nav className={cls} aria-label={label}>
+        {items.map((i) => <Link key={i.value} href={i.href!} className={i.value === value ? "on" : ""} aria-current={i.value === value ? "page" : undefined}>{inner(i)}</Link>)}
+      </nav>
+    );
+  }
+  return (
+    <div ref={box} className={cls} role="tablist" aria-label={label} onKeyDown={onKey}>
+      {items.map((i) => (
+        <button key={i.value} type="button" role="tab" data-v={i.value} aria-selected={i.value === value} tabIndex={i.value === value ? 0 : -1}
+          className={i.value === value ? "on" : ""} onClick={() => onChange?.(i.value)}>{inner(i)}</button>
+      ))}
+    </div>
+  );
+}

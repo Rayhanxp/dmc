@@ -1,0 +1,36 @@
+import Link from "next/link";
+import { Icon } from "./icons";
+
+/**
+ * Link-based pagination (works without JS, keeps other query params).
+ * `params` are the current search params; only `page` is changed.
+ */
+export function Pagination({ page, pageCount, total, basePath, params = {} }: {
+  page: number; pageCount: number; total?: number; basePath: string; params?: Record<string, string | undefined>;
+}) {
+  if (pageCount <= 1) return null;
+  const href = (p: number) => {
+    const q = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => !!e[1] && e[0] !== "page"));
+    if (p > 1) q.set("page", String(p));
+    const s = q.toString();
+    return s ? `${basePath}?${s}` : basePath;
+  };
+  const pages = Array.from(new Set([1, page - 1, page, page + 1, pageCount])).filter((p) => p >= 1 && p <= pageCount).sort((a, b) => a - b);
+  return (
+    <nav className="pgn" aria-label="Pagination">
+      <span className="hint">পৃষ্ঠা {page} / {pageCount}{total !== undefined && ` · মোট ${total}`}</span>
+      <div className="pages">
+        {page > 1 ? <Link className="bt n" href={href(page - 1)} aria-label="আগের পৃষ্ঠা"><Icon name="chevleft" /></Link>
+          : <span className="bt n" aria-disabled="true"><Icon name="chevleft" /></span>}
+        {pages.map((p, i) => (
+          <span key={p} style={{ display: "contents" }}>
+            {i > 0 && p - pages[i - 1] > 1 && <span className="hint" style={{ alignSelf: "center" }}>…</span>}
+            <Link className={`bt n ${p === page ? "p" : ""}`} href={href(p)} aria-current={p === page ? "page" : undefined}>{p}</Link>
+          </span>
+        ))}
+        {page < pageCount ? <Link className="bt n" href={href(page + 1)} aria-label="পরের পৃষ্ঠা"><Icon name="chevright" /></Link>
+          : <span className="bt n" aria-disabled="true"><Icon name="chevright" /></span>}
+      </div>
+    </nav>
+  );
+}
