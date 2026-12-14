@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { formatBDT } from "@/lib/money";
+import { formatBDTFixed } from "@/lib/money";
 import { VoidForm } from "./void-form";
 
 export default async function Receipt({ params }: { params: Promise<{ id: string }> }) {
@@ -30,10 +30,10 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
         <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100 text-sm">
           {allocs?.map((a, i) => {
             const o = a.fee_obligations as unknown as { period: string; fee_assignments: { fee_types: { name: string } } };
-            return <li key={i} className="flex justify-between py-2"><span>{o.fee_assignments.fee_types.name} · {o.period.slice(0, 7)}</span><span>{formatBDT(a.amount)}</span></li>;
+            return <li key={i} className="flex justify-between py-2"><span>{o.fee_assignments.fee_types.name} · {o.period.slice(0, 7)}</span><span>{formatBDTFixed(a.amount)}</span></li>;
           })}
         </ul>
-        <div className="mt-3 flex justify-between border-t border-slate-200 pt-3 font-semibold"><span>মোট</span><span>{formatBDT(p.amount)}</span></div>
+        <div className="mt-3 flex justify-between border-t border-slate-200 pt-3 font-semibold"><span>মোট</span><span>{formatBDTFixed(p.amount)}</span></div>
         {p.status === "voided" && <p className="mt-3 text-sm text-rose-700">কারণ: {p.void_reason}</p>}
       </div>
       <a href={`/api/receipts/${p.id}/pdf`} target="_blank" className="inline-block rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50">PDF receipt খুলুন</a>

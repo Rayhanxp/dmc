@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Chip } from "@/components/ui/kpi";
-import { formatBDT } from "@/lib/money";
+import { formatBDTFixed } from "@/lib/money";
 
 const initials = (s: string) => s.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
 
@@ -30,8 +30,8 @@ export default async function Institutions() {
                 <td><Link href={`/institutions/${r.id}`} className="nm"><span className="av">{initials(r.name)}</span><span><b>{r.name}</b><small>{r.code}</small></span></Link></td>
                 <td>{r.address ?? "—"}</td>
                 <td className="r">{Number(st.get(r.id)?.students_active ?? 0)}</td>
-                <td className="r">{formatBDT(Number(st.get(r.id)?.outstanding_dues ?? 0))}</td>
-                <td className="r">{formatBDT(Number(fn.get(r.id)?.available ?? 0))}</td>
+                <td className="r">{formatBDTFixed(st.get(r.id)?.outstanding_dues ?? 0)}</td>
+                <td className="r">{formatBDTFixed(fn.get(r.id)?.available ?? 0)}</td>
                 <td><Chip tone={r.status === "active" ? "ok" : "nt"}>{r.status === "active" ? "Active" : "Inactive"}</Chip></td>
               </tr>
             ))}

@@ -277,9 +277,10 @@ select.in { appearance: none; padding-right: 34px; background-image: url("data:i
 .seg > .on { background: var(--sf); color: var(--tx); box-shadow: var(--sh); }
 :root[data-theme="dark"] .seg > .on { box-shadow: 0 0 0 1px var(--bd); }
 .seg.full { display: flex; } .seg.full > a, .seg.full > button { flex: 1; text-align: center; padding: 7px 10px; }
-.tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--bd); overflow-x: auto; }
-.tabs > a, .tabs > button { padding: 12px 10px; font-weight: 500; font-size: 13.5px; color: var(--mu); border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; display: flex; gap: 8px; align-items: center; background: transparent; cursor: pointer; white-space: nowrap; }
-.tabs > .on { color: var(--pr); border-bottom-color: var(--pr); }
+.tabs { display: flex; gap: 4px; padding: 0 16px; overflow-x: auto; overflow-y: hidden; box-shadow: inset 0 -1px 0 var(--bd); }
+/* Underline drawn with inset shadows, not border + negative margin: nothing pokes outside the box, so no stray scrollbar. */
+.tabs > a, .tabs > button { padding: 12px 10px; font-weight: 500; font-size: 13.5px; color: var(--mu); border: 0; display: flex; gap: 8px; align-items: center; background: transparent; cursor: pointer; white-space: nowrap; flex: none; }
+.tabs > .on { color: var(--pr); box-shadow: inset 0 -2px 0 var(--pr); }
 .tabs .cnt { background: var(--sf2); border-radius: 999px; padding: 0 7px; font-size: 11.5px; line-height: 18px; color: var(--mu); }
 
 /* search */
@@ -437,3 +438,9 @@ a.li:hover { background: var(--sf2); }
 }
 .sheet .chk { margin-left: auto; color: var(--pr); display: inline-flex; }
 @media (min-width: 760px) and (max-width: 1199px) { .row.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Intentional scroll areas: thin, quiet scrollbars (Windows classic scrollbars included). */
+.tw, .tabs, .sheet, .md .mb, .sb, .menu, .seg { scrollbar-width: thin; scrollbar-color: var(--bd) transparent; }
+.tw::-webkit-scrollbar, .tabs::-webkit-scrollbar, .sheet::-webkit-scrollbar, .md .mb::-webkit-scrollbar, .sb::-webkit-scrollbar { width: 8px; height: 8px; }
+.tw::-webkit-scrollbar-thumb, .tabs::-webkit-scrollbar-thumb, .sheet::-webkit-scrollbar-thumb, .md .mb::-webkit-scrollbar-thumb, .sb::-webkit-scrollbar-thumb { background: var(--bd); border-radius: 8px; }
+.tw::-webkit-scrollbar-track, .tabs::-webkit-scrollbar-track, .sheet::-webkit-scrollbar-track, .md .mb::-webkit-scrollbar-track, .sb::-webkit-scrollbar-track { background: transparent; }

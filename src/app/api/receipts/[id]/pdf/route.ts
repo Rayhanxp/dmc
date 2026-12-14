@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth";
 import { buildReceiptPdf } from "@/lib/pdf/receipt";
-import { formatBDT } from "@/lib/money";
+import { formatBDTFixed } from "@/lib/money";
 
 export const runtime = "nodejs";
 
@@ -26,10 +26,10 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const pdf = await buildReceiptPdf({
     institution: { name: inst.name, nameBn: inst.name_bn, address: inst.address, phone: inst.phone, eiin: inst.eiin },
     reference: p.reference, receiptNo: p.receipt_no, studentCode: st.student_code, studentName: st.full_name,
-    paidAtText, method: p.method, note: p.note, total: formatBDT(p.amount),
+    paidAtText, method: p.method, note: p.note, total: formatBDTFixed(p.amount),
     lines: (allocs ?? []).map((a) => {
       const o = a.fee_obligations as unknown as { period: string; fee_assignments: { fee_types: { name: string } } };
-      return { label: `${o.fee_assignments.fee_types.name} · ${o.period.slice(0, 7)}`, amount: formatBDT(a.amount) };
+      return { label: `${o.fee_assignments.fee_types.name} · ${o.period.slice(0, 7)}`, amount: formatBDTFixed(a.amount) };
     }),
     voided: p.status === "voided", voidReason: p.void_reason,
   });

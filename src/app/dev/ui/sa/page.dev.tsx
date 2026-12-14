@@ -6,7 +6,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { Kpi } from "@/components/ui/kpi";
 import { DataTable, ListRow } from "@/components/ui/table";
-import { formatBDT, formatBDTShort } from "@/lib/money";
+import { formatBDT, formatBDTFixed, formatBDTShort } from "@/lib/money";
 import { SAMPLE_INSTITUTIONS, SAMPLE_TOTALS } from "../sample";
 
 export const metadata = { title: "Kosh · SA shell preview (dev)" };
@@ -31,12 +31,12 @@ export default function Page() {
         <DataTable caption="Institutions" rows={SAMPLE_INSTITUTIONS} rowKey={(r) => r.id}
           columns={[
             { key: "n", header: "Institution", rowHeader: true, cell: (r) => <span className="nm"><Avatar name={r.name} /><span><b>{r.name}</b><small>{r.code}</small></span></span> },
-            { key: "c", header: "Collected", align: "right", cell: (r) => formatBDT(r.collected) },
-            { key: "e", header: "Expenses", align: "right", cell: (r) => formatBDT(r.expenses) },
-            { key: "s", header: "Sent to you", align: "right", cell: (r) => <>{formatBDT(r.sent)}{Number(r.pending) > 0 && <span className="pn">+{formatBDT(r.pending)} pending</span>}</> },
+            { key: "c", header: "Collected", align: "right", cell: (r) => formatBDTFixed(r.collected) },
+            { key: "e", header: "Expenses", align: "right", cell: (r) => formatBDTFixed(r.expenses) },
+            { key: "s", header: "Sent to you", align: "right", cell: (r) => <>{formatBDTFixed(r.sent)}{Number(r.pending) > 0 && <span className="pn">+{formatBDTFixed(r.pending)} pending</span>}</> },
             { key: "st", header: "Status", cell: (r) => r.status === "active" ? <Chip tone="ok">Active</Chip> : <Chip tone="nt">Inactive</Chip> },
           ]}
-          footer={["Total", formatBDT(SAMPLE_TOTALS.collected), formatBDT(SAMPLE_TOTALS.expenses), formatBDT(SAMPLE_TOTALS.sent), ""]}
+          footer={["Total", formatBDTFixed(SAMPLE_TOTALS.collected), formatBDTFixed(SAMPLE_TOTALS.expenses), formatBDTFixed(SAMPLE_TOTALS.sent), ""]}
           mobile={(r) => <ListRow lead={<Avatar name={r.name} />} title={r.name} meta={r.code} end={formatBDTShort(r.collected)} />} />
       </Card>
     </SuperAdminShell>

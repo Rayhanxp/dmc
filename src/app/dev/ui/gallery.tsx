@@ -15,7 +15,7 @@ import { DataTable, ListRow, type Column } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { ThemeChoices, ThemeToggle } from "@/components/ui/theme-toggle";
 import { ToastProvider, useToast } from "@/components/ui/toast";
-import { formatBDT, formatBDTShort } from "@/lib/money";
+import { formatBDT, formatBDTFixed, formatBDTShort } from "@/lib/money";
 import { SAMPLE_INSTITUTIONS, SAMPLE_TOTALS, type SampleInst } from "./sample";
 
 function Sec({ title, children }: { title: string; children: ReactNode }) {
@@ -25,9 +25,9 @@ const Row = ({ children }: { children: ReactNode }) => <div className="row" styl
 
 const cols: Column<SampleInst>[] = [
   { key: "n", header: "Institution", rowHeader: true, cell: (r) => <span className="nm"><Avatar name={r.name} /><span><b>{r.name}</b><small>{r.code}</small></span></span> },
-  { key: "c", header: "Collected", align: "right", cell: (r) => <span className="num">{formatBDT(r.collected)}</span> },
-  { key: "e", header: "Expenses", align: "right", cell: (r) => <span className="num">{formatBDT(r.expenses)}</span> },
-  { key: "s", header: "Sent to you", align: "right", cell: (r) => <span className="num">{formatBDT(r.sent)}{Number(r.pending) > 0 && <span className="pn">+{formatBDT(r.pending)} pending</span>}</span> },
+  { key: "c", header: "Collected", align: "right", cell: (r) => <span className="num">{formatBDTFixed(r.collected)}</span> },
+  { key: "e", header: "Expenses", align: "right", cell: (r) => <span className="num">{formatBDTFixed(r.expenses)}</span> },
+  { key: "s", header: "Sent to you", align: "right", cell: (r) => <span className="num">{formatBDTFixed(r.sent)}{Number(r.pending) > 0 && <span className="pn">+{formatBDTFixed(r.pending)} pending</span>}</span> },
   { key: "st", header: "Status", cell: (r) => r.status === "active" ? <Chip tone="ok">Active</Chip> : <Chip tone="nt">Inactive</Chip> },
 ];
 const mobileRow = (r: SampleInst) => <ListRow lead={<Avatar name={r.name} />} title={r.name} meta={r.code} end={formatBDTShort(r.collected)} />;
@@ -117,7 +117,7 @@ function Inner() {
           <CardHeader title="Institutions" sub="এই মাস" actions={<Button size="sm" icon="download">Export</Button>} />
           <div style={{ height: 12 }} />
           <DataTable caption="Institutions" columns={cols} rows={SAMPLE_INSTITUTIONS} rowKey={(r) => r.id} mobile={mobileRow} maxHeight={320}
-            footer={["Total", formatBDT(SAMPLE_TOTALS.collected), formatBDT(SAMPLE_TOTALS.expenses), formatBDT(SAMPLE_TOTALS.sent), ""]} />
+            footer={["Total", formatBDTFixed(SAMPLE_TOTALS.collected), formatBDTFixed(SAMPLE_TOTALS.expenses), formatBDTFixed(SAMPLE_TOTALS.sent), ""]} />
           <Pagination page={2} pageCount={7} total={68} basePath="/dev/ui" />
         </Card>
       </Sec>

@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { REPORTS, paramsSchema, runReport, type ReportId, type ReportResult } from "@/lib/reports";
 import { MonthlyChart } from "@/components/charts/monthly-chart";
-import { formatBDT } from "@/lib/money";
+import { formatBDTFixed } from "@/lib/money";
 
 const NAMES: Record<ReportId, string> = { monthly: "মাসিক আয়-ব্যয়", payments: "আদায়", dues: "বকেয়া", institutions: "প্রতিষ্ঠান তুলনা" };
 
@@ -52,7 +52,7 @@ export async function ReportsView({ basePath, isSuper, raw }: { basePath: string
               <tbody>
                 {result.rows.slice(0, 500).map((r, i) => (
                   <tr key={i} className="border-t border-slate-100">
-                    {result.columns.map((c) => <td key={c.key} className={`px-4 py-2.5 ${c.type === "money" ? "text-right tabular-nums" : ""}`}>{c.type === "money" ? formatBDT(r[c.key] ?? 0) : (r[c.key] ?? "")}</td>)}
+                    {result.columns.map((c) => <td key={c.key} className={`px-4 py-2.5 ${c.type === "money" ? "text-right tabular-nums" : ""}`}>{c.type === "money" ? formatBDTFixed(r[c.key] ?? 0) : (r[c.key] ?? "")}</td>)}
                   </tr>
                 ))}
                 {!result.rows.length && <tr><td colSpan={result.columns.length} className="px-4 py-10 text-center text-slate-500">কোনো তথ্য নেই</td></tr>}
