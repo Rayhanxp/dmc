@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { bengali, inter } from "./fonts";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 import { getThemePref } from "@/lib/theme/server";
 import "./globals.css";
 
@@ -17,10 +19,11 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // The theme is rendered on the server from the cookie, so there is no flash. "system" leaves the attribute off
   // and the CSS follows prefers-color-scheme.
-  const pref = await getThemePref();
+  const [pref, locale] = await Promise.all([getThemePref(), getLocale()]);
   return (
-    <html lang="bn" data-theme={pref === "system" ? undefined : pref} className={`${inter.variable} ${bengali.variable}`} suppressHydrationWarning>
-      <body>{children}</body>
+    <html lang={locale} data-theme={pref === "system" ? undefined : pref} className={`${inter.variable} ${bengali.variable}`} suppressHydrationWarning>
+      {/* Client components get the current language's messages only (next-intl passes them from here). */}
+      <body><NextIntlClientProvider>{children}</NextIntlClientProvider></body>
     </html>
   );
 }

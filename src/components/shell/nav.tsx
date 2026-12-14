@@ -1,17 +1,21 @@
 "use client";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logout } from "@/actions/auth";
 import { Icon } from "@/components/ui/icons";
+import { LanguageChoices } from "@/components/ui/language-toggle";
 import { ThemeChoices } from "@/components/ui/theme-toggle";
 import { isActive, type NavGroup, type NavItem } from "./types";
 
 /** Sidebar links. On tablets only the icons show, so each link carries its label as title + aria-label. */
 export function SidebarNav({ groups, cta }: { groups: NavGroup[]; cta?: NavItem }) {
   const path = usePathname();
+  const t = useTranslations("shell");
+  const soon = useTranslations("common")("soon");
   return (
-    <nav aria-label="প্রধান মেনু" style={{ display: "contents" }}>
+    <nav aria-label={t("mainMenu")} style={{ display: "contents" }}>
       {cta && (
         <Link href={cta.href} className={`ni cta ${isActive(path, cta.href) ? "on" : ""}`} title={cta.label} aria-label={cta.label}>
           <Icon name={cta.icon} /><span className="lbl">{cta.label}</span>
@@ -22,12 +26,12 @@ export function SidebarNav({ groups, cta }: { groups: NavGroup[]; cta?: NavItem 
           {g.label && <div className="sl">{g.label}</div>}
           {g.label && <div className="sl-gap" aria-hidden />}
           {g.items.map((n) => n.ready === false ? (
-            <span key={n.href} className="ni soon" aria-disabled="true" title={`${n.label} — শীঘ্রই`}>
-              <Icon name={n.icon} /><span className="lbl">{n.label}</span><span className="soon-t">শীঘ্রই</span>
+            <span key={n.href} className="ni soon" aria-disabled="true" title={t("soonTitle", { label: n.label })}>
+              <Icon name={n.icon} /><span className="lbl">{n.label}</span><span className="soon-t">{soon}</span>
             </span>
           ) : (
             <Link key={n.href} href={n.href} className={`ni ${isActive(path, n.href) ? "on" : ""}`} title={n.label}
-              aria-label={n.badge ? `${n.label} (${n.badge} অপেক্ষমাণ)` : n.label} aria-current={isActive(path, n.href) ? "page" : undefined}>
+              aria-label={n.badge ? t("pendingBadge", { label: n.label, count: n.badge }) : n.label} aria-current={isActive(path, n.href) ? "page" : undefined}>
               <Icon name={n.icon} /><span className="lbl">{n.label}</span>
               {!!n.badge && <><span className="nb">{n.badge}</span><span className="nb-dot" aria-hidden /></>}
             </Link>
@@ -51,6 +55,7 @@ export function PageTitle({ groups, extra = [], className }: { groups: NavGroup[
  */
 export function MobileNav({ groups, tabs, cta }: { groups: NavGroup[]; tabs: NavItem[]; cta?: NavItem }) {
   const path = usePathname();
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -77,7 +82,7 @@ export function MobileNav({ groups, tabs, cta }: { groups: NavGroup[]; tabs: Nav
 
   return (
     <>
-      <nav className="tabbar" aria-label="মোবাইল মেনু">
+      <nav className="tabbar" aria-label={t("shell.mobileMenu")}>
         {tabs.map((t) => (
           <Link key={t.href} href={t.href} className={`tab ${isActive(path, t.href) ? "on" : ""}`} aria-current={isActive(path, t.href) ? "page" : undefined}>
             <Icon name={t.icon} /><span>{t.label}</span>
@@ -85,25 +90,27 @@ export function MobileNav({ groups, tabs, cta }: { groups: NavGroup[]; tabs: Nav
         ))}
         <button type="button" className={`tab ${moreOn || open ? "on" : ""}`} aria-haspopup="dialog" aria-expanded={open}
           onClick={(e) => { opener.current = e.currentTarget; setOpen(true); }}>
-          <Icon name="menu" /><span>More</span>
+          <Icon name="menu" /><span>{t("shell.more")}</span>
         </button>
       </nav>
       {open && (
         <>
           <div className="sheet-scrim" onClick={() => setOpen(false)} />
-          <div ref={sheet} className="sheet" role="dialog" aria-modal="true" aria-label="আরও মেনু">
+          <div ref={sheet} className="sheet" role="dialog" aria-modal="true" aria-label={t("shell.moreMenu")}>
             <div className="grip" aria-hidden />
             {rest.map((n) => n.ready === false ? (
-              <span key={n.href} className="li soon" aria-disabled="true"><Icon name={n.icon} />{n.label}<small>শীঘ্রই</small></span>
+              <span key={n.href} className="li soon" aria-disabled="true"><Icon name={n.icon} />{n.label}<small>{t("common.soon")}</small></span>
             ) : (
               <Link key={n.href} href={n.href} className={isActive(path, n.href) ? "on" : ""} aria-current={isActive(path, n.href) ? "page" : undefined}>
                 <Icon name={n.icon} />{n.label}{!!n.badge && <span className="nb" style={{ marginLeft: "auto" }}>{n.badge}</span>}
               </Link>
             ))}
             <hr />
-            <div role="radiogroup" aria-label="থিম"><ThemeChoices itemRole="radio" className="li" /></div>
+            <div role="radiogroup" aria-label={t("theme.label")}><ThemeChoices itemRole="radio" className="li" /></div>
             <hr />
-            <form action={logout}><button type="submit" className="li" style={{ color: "var(--er)" }}><Icon name="logout" />লগআউট</button></form>
+            <div role="radiogroup" aria-label={t("language.label")}><LanguageChoices itemRole="radio" className="li" /></div>
+            <hr />
+            <form action={logout}><button type="submit" className="li" style={{ color: "var(--er)" }}><Icon name="logout" />{t("shell.logout")}</button></form>
           </div>
         </>
       )}
@@ -113,8 +120,9 @@ export function MobileNav({ groups, tabs, cta }: { groups: NavGroup[]; tabs: Nav
 
 /** Topbar hamburger (phone, Super Admin): opens the same "More" sheet. */
 export function MenuButton() {
+  const t = useTranslations("shell");
   return (
-    <button type="button" className="ib" aria-label="মেনু খুলুন" onClick={() => window.dispatchEvent(new Event("kosh:open-menu"))}>
+    <button type="button" className="ib" aria-label={t("openMenu")} onClick={() => window.dispatchEvent(new Event("kosh:open-menu"))}>
       <Icon name="menu" />
     </button>
   );

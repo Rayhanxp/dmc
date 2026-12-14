@@ -1,0 +1,157 @@
+{
+  "common": {
+    "appName": "Kosh",
+    "pleaseWait": "অপেক্ষা করুন…",
+    "cancel": "বাতিল",
+    "confirm": "নিশ্চিত করুন",
+    "close": "বন্ধ করুন",
+    "optional": "(ঐচ্ছিক)",
+    "soon": "শীঘ্রই",
+    "genericError": "কিছু একটা ভুল হয়েছে",
+    "nothingFound": "কিছু পাওয়া যায়নি",
+    "noDataYet": "এখনো কোনো তথ্য নেই",
+    "all": "সব",
+    "show": "দেখান"
+  },
+  "language": {
+    "label": "ভাষা",
+    "bn": "বাংলা",
+    "en": "English",
+    "change": "ভাষা বদলান",
+    "enShort": "EN",
+    "saveError": "ভাষা সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।"
+  },
+  "theme": {
+    "label": "থিম",
+    "light": "লাইট",
+    "dark": "ডার্ক",
+    "system": "সিস্টেম অনুযায়ী",
+    "toLight": "লাইট মোড চালু করুন",
+    "toDark": "ডার্ক মোড চালু করুন"
+  },
+  "shell": {
+    "ownerConsole": "মালিকের কনসোল",
+    "adminConsole": "{code} · অ্যাডমিন কনসোল",
+    "allInstitutions": "সব প্রতিষ্ঠান",
+    "moneyRuleTitle": "টাকার নিয়ম",
+    "moneyRuleBody": "শুধু অনুমোদিত রেমিট্যান্সই প্রাপ্ত হিসেবে গোনা হয়। আপনার কাছে পাঠানো টাকা কখনো সম্মিলিত আয়ে যোগ হয় না।",
+    "yourDataTitle": "শুধু আপনার তথ্য",
+    "yourDataBody": "আপনি শুধু {name}-এর তথ্য দেখতে ও বদলাতে পারেন। অন্য প্রতিষ্ঠান আপনার কাছে অদৃশ্য।",
+    "admin": "অ্যাডমিন",
+    "roleSuperAdmin": "সুপার অ্যাডমিন",
+    "roleInstitutionAdmin": "প্রতিষ্ঠান অ্যাডমিন",
+    "institutionFallback": "প্রতিষ্ঠান",
+    "mainMenu": "প্রধান মেনু",
+    "mobileMenu": "মোবাইল মেনু",
+    "moreMenu": "আরও মেনু",
+    "more": "আরও",
+    "openMenu": "মেনু খুলুন",
+    "accountMenu": "অ্যাকাউন্ট মেনু: {name}",
+    "logout": "লগআউট",
+    "pendingBadge": "{label} ({count} অপেক্ষমাণ)",
+    "soonTitle": "{label} — শীঘ্রই"
+  },
+  "nav": {
+    "overview": "সারসংক্ষেপ",
+    "institutions": "প্রতিষ্ঠান",
+    "students": "শিক্ষার্থী",
+    "financialOverview": "আর্থিক সারসংক্ষেপ",
+    "paymentSubmissions": "পেমেন্ট জমা",
+    "incomeExpenses": "আয় ও ব্যয়",
+    "reports": "রিপোর্ট",
+    "manage": "ব্যবস্থাপনা",
+    "adminManagement": "অ্যাডমিন ব্যবস্থাপনা",
+    "auditLog": "অডিট লগ",
+    "settings": "সেটিংস",
+    "payments": "পেমেন্ট",
+    "collectFee": "ফি আদায়",
+    "dashboard": "ড্যাশবোর্ড",
+    "feeManagement": "ফি ব্যবস্থাপনা",
+    "studentDues": "শিক্ষার্থীর বকেয়া",
+    "money": "টাকা",
+    "submitPayment": "পেমেন্ট জমা দিন",
+    "account": "অ্যাকাউন্ট",
+    "home": "হোম",
+    "collect": "আদায়"
+  },
+  "auth": {
+    "loginTitle": "Kosh-এ লগইন",
+    "loginSubtitle": "আপনার প্রতিষ্ঠানের আর্থিক ব্যবস্থাপনা",
+    "email": "ইমেইল",
+    "password": "পাসওয়ার্ড",
+    "submit": "লগইন",
+    "submitting": "প্রবেশ হচ্ছে…",
+    "notConfigured": "Supabase কনফিগার করা নেই। .env.example থেকে .env.local বানিয়ে মান বসান।",
+    "invalidCredentials": "ইমেইল বা পাসওয়ার্ড ভুল",
+    "noProfile": "এই অ্যাকাউন্টের কোনো সক্রিয় প্রোফাইল নেই",
+    "noInstitution": "আপনার অ্যাকাউন্টে কোনো সক্রিয় প্রতিষ্ঠান যুক্ত নেই। Super Admin-এর সাথে যোগাযোগ করুন।",
+    "inactive": "আপনার অ্যাকাউন্ট নিষ্ক্রিয় করা হয়েছে। Super Admin-এর সাথে যোগাযোগ করুন।"
+  },
+  "validation": {
+    "invalid": "তথ্য সঠিক নয়",
+    "email": "সঠিক ইমেইল দিন",
+    "passwordMin": "পাসওয়ার্ড কমপক্ষে {min} অক্ষর"
+  },
+  "ui": {
+    "pagination": "পৃষ্ঠা নির্বাচন",
+    "pageOf": "পৃষ্ঠা {page} / {count}",
+    "totalCount": "মোট {total}",
+    "prevPage": "আগের পৃষ্ঠা",
+    "nextPage": "পরের পৃষ্ঠা",
+    "void": "বাতিল করুন",
+    "reason": "কারণ"
+  },
+  "balance": {
+    "available": "ব্যবহারযোগ্য ব্যালান্স",
+    "pendingRemittance": "অপেক্ষমাণ রেমিট্যান্স",
+    "remittable": "রেমিট করা যাবে (অপেক্ষমাণ বাদে)",
+    "collections": "ফি আদায় (মোট)",
+    "otherIncome": "অন্যান্য আয়",
+    "expenses": "মোট ব্যয়",
+    "approvedRemittance": "অনুমোদিত রেমিট্যান্স"
+  },
+  "audit": {
+    "time": "সময়",
+    "action": "কাজ",
+    "who": "কে",
+    "institution": "প্রতিষ্ঠান",
+    "details": "বিবরণ",
+    "loadError": "লগ লোড করা যায়নি।",
+    "empty": "এখনো কোনো কার্যক্রম নেই।",
+    "actions": {
+      "create": "প্রতিষ্ঠান তৈরি",
+      "status_change": "স্ট্যাটাস পরিবর্তন",
+      "invite_admin": "অ্যাডমিন আমন্ত্রণ",
+      "record_payment": "পেমেন্ট গ্রহণ",
+      "void_payment": "পেমেন্ট বাতিল",
+      "record_income": "আয় এন্ট্রি",
+      "void_income": "আয় বাতিল",
+      "record_expense": "ব্যয় এন্ট্রি",
+      "void_expense": "ব্যয় বাতিল",
+      "submit_remittance": "রেমিট্যান্স জমা",
+      "approve_remittance": "রেমিট্যান্স অনুমোদন",
+      "reject_remittance": "রেমিট্যান্স প্রত্যাখ্যান"
+    }
+  },
+  "charts": {
+    "monthlyAria": "মাসিক আয় ও ব্যয়ের বার চার্ট",
+    "income": "আয় (ফি + অন্যান্য)",
+    "expenses": "ব্যয়",
+    "noTransactions": "এই সময়ে কোনো লেনদেন নেই"
+  },
+  "reports": {
+    "title": "রিপোর্ট",
+    "names": {
+      "monthly": "মাসিক আয়-ব্যয়",
+      "payments": "আদায়",
+      "dues": "বকেয়া",
+      "institutions": "প্রতিষ্ঠান তুলনা"
+    },
+    "from": "শুরু",
+    "to": "শেষ",
+    "institution": "প্রতিষ্ঠান",
+    "loadError": "রিপোর্ট লোড করা যায়নি।",
+    "empty": "কোনো তথ্য নেই",
+    "truncated": "স্ক্রিনে প্রথম {count}টি দেখানো হচ্ছে। সবগুলো পেতে CSV বা Excel নিন।"
+  }
+}

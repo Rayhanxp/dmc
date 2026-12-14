@@ -1,18 +1,24 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { logout } from "@/actions/auth";
 import { Avatar } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icons";
 import { Menu } from "@/components/ui/menu";
+import { LanguageChoices } from "@/components/ui/language-toggle";
 import { ThemeChoices } from "@/components/ui/theme-toggle";
 
 export function UserMenu({ name, role, email }: { name: string; role: string; email?: string }) {
+  const t = useTranslations();
   return (
-    <Menu triggerClass="um" triggerLabel={`অ্যাকাউন্ট মেনু: ${name}`} header={email}
+    <Menu triggerClass="um" triggerLabel={t("shell.accountMenu", { name })} header={email}
       trigger={<><Avatar name={name} /><span className="who"><b>{name}</b><span>{role}</span></span><Icon name="chevdown" /></>}>
-      <div className="mi-h" style={{ paddingTop: 2 }}>থিম</div>
+      <div className="mi-h" style={{ paddingTop: 2 }}>{t("theme.label")}</div>
       <ThemeChoices />
       <hr />
-      <form action={logout}><button type="submit" role="menuitem" className="danger"><Icon name="logout" />লগআউট</button></form>
+      <div className="mi-h">{t("language.label")}</div>
+      <LanguageChoices />
+      <hr />
+      <form action={logout}><button type="submit" role="menuitem" className="danger"><Icon name="logout" />{t("shell.logout")}</button></form>
     </Menu>
   );
 }

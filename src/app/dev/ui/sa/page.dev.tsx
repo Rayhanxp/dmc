@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { SuperAdminShell } from "@/components/shell/app-shell";
 import { superAdminNav } from "@/components/shell/nav-config";
 import { Avatar, Banner, PageHeader } from "@/components/ui/feedback";
@@ -12,9 +13,9 @@ import { SAMPLE_INSTITUTIONS, SAMPLE_TOTALS } from "../sample";
 export const metadata = { title: "Kosh · SA shell preview (dev)" };
 
 // Shell preview with SAMPLE data (dev only). The real Overview is rebuilt on live data in Phase 4.
-export default function Page() {
+export default async function Page() {
   return (
-    <SuperAdminShell {...superAdminNav(3, "/dev/ui/sa")} institutionCount={SAMPLE_INSTITUTIONS.length} user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com" }}>
+    <SuperAdminShell {...superAdminNav(await getTranslations("nav"), 3, "/dev/ui/sa")} institutionCount={SAMPLE_INSTITUTIONS.length} user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com" }}>
       <PageHeader title="Overview" sub="সব প্রতিষ্ঠানের এই মাসের অবস্থা · নমুনা ডেটা (dev)" actions={<ButtonLink href="/dev/ui" icon="report">Gallery</ButtonLink>} />
       <Banner title="৩টি payment submission অনুমোদনের অপেক্ষায়" action={<ButtonLink href="/dev/ui" variant="primary" size="sm">Review</ButtonLink>}>
         মোট {formatBDT(SAMPLE_TOTALS.pending)} — অনুমোদনের আগে প্রাপ্ত হিসেবে গোনা হয় না।

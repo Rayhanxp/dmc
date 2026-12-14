@@ -41,6 +41,11 @@ function ToastItem({ t, onClose }: { t: T; onClose: () => void }) {
   );
 }
 
+/** Like useToast, but returns null outside a ToastProvider (e.g. the login page). */
+export function useOptionalToast(): Api | null {
+  return useContext(Ctx);
+}
+
 export function useToast(): Api {
   const c = useContext(Ctx);
   if (!c) throw new Error("useToast must be used inside <ToastProvider>");
