@@ -1,0 +1,56 @@
+import type { ReactNode } from "react";
+import { Icon, type IconName } from "./icons";
+
+/** Skeleton block for loading states. */
+export function Skeleton({ w = "100%", h = 14, r, style }: { w?: number | string; h?: number | string; r?: number; style?: React.CSSProperties }) {
+  return <span className="sk" aria-hidden style={{ width: w, height: h, borderRadius: r, ...style }} />;
+}
+
+/** Empty state: icon tile, title, hint, optional action. */
+export function EmptyState({ icon = "inbox", title, hint, action }: { icon?: IconName; title: ReactNode; hint?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="empty">
+      <div className="ei"><Icon name={icon} /></div>
+      <b>{title}</b>
+      {hint && <div>{hint}</div>}
+      {action}
+    </div>
+  );
+}
+
+/** Inline message (form result, error with retry). */
+export function Notice({ tone, children, action }: { tone: "ok" | "er" | "wn"; children: ReactNode; action?: ReactNode }) {
+  const icon: IconName = tone === "ok" ? "ok" : tone === "wn" ? "warn" : "alert";
+  return (
+    <div className={`msg ${tone}`} role={tone === "er" ? "alert" : "status"}>
+      <Icon name={icon} /><div className="grow">{children}</div>{action}
+    </div>
+  );
+}
+
+/** Page-level warning banner (e.g. "3 remittances waiting"). */
+export function Banner({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="alert" role="status">
+      <Icon name="warn" />
+      <div className="body"><b>{title}</b>{children && <div>{children}</div>}</div>
+      {action}
+    </div>
+  );
+}
+
+/** Title block at the top of a page. */
+export function PageHeader({ title, sub, actions }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="ph-hd">
+      <div><h1 className="h1">{title}</h1>{sub && <div className="sub">{sub}</div>}</div>
+      {actions && <div className="acts">{actions}</div>}
+    </div>
+  );
+}
+
+const initials = (s: string) => s.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("") || "?";
+
+export function Avatar({ name, size }: { name: string; size?: "sm" | "lg" }) {
+  return <span className={`av ${size ?? ""}`} aria-hidden>{initials(name)}</span>;
+}
