@@ -1,26 +1,18 @@
-import type { Metadata, Viewport } from "next";
-import { bengali, inter } from "./fonts";
-import { getThemePref } from "@/lib/theme/server";
+import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "Kosh", description: "Multi-institution financial management" };
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F5F6FA" },
-    { media: "(prefers-color-scheme: dark)", color: "#0A0F1F" },
-  ],
-};
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // The theme is rendered on the server from the cookie, so there is no flash. "system" leaves the attribute off
-  // and the CSS follows prefers-color-scheme.
-  const pref = await getThemePref();
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="bn" data-theme={pref === "system" ? undefined : pref} className={`${inter.variable} ${bengali.variable}`} suppressHydrationWarning>
-      <body>{children}</body>
+    <html lang="bn">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;500;600&display=swap" rel="stylesheet" />
+      </head>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

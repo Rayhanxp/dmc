@@ -20,10 +20,6 @@ export async function login(_: LoginState, formData: FormData): Promise<LoginSta
     await supabase.auth.signOut();
     return { error: "এই অ্যাকাউন্টের কোনো সক্রিয় প্রোফাইল নেই" };
   }
-  if (profile.role === "institution_admin" && !profile.institutionId) {
-    await supabase.auth.signOut();
-    return { error: "আপনার অ্যাকাউন্টে কোনো সক্রিয় প্রতিষ্ঠান যুক্ত নেই। Super Admin-এর সাথে যোগাযোগ করুন।" };
-  }
   redirect(homeFor(profile.role));
 }
 

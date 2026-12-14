@@ -2,12 +2,9 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 const PUBLIC = ["/login"];
-// The component gallery is a dev tool: reachable without login in development, 404 in production (see app/dev/layout.tsx).
-const isDevTool = (path: string) => process.env.NODE_ENV !== "production" && (path === "/dev" || path.startsWith("/dev/"));
 
 export async function middleware(req: NextRequest) {
   let res = NextResponse.next({ request: req });
-  if (isDevTool(req.nextUrl.pathname)) return res;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {

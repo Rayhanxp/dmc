@@ -1,44 +1,36 @@
-# Kosh
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-একাধিক প্রতিষ্ঠানের আর্থিক ব্যবস্থাপনা (multi-institution financial management SaaS)।
-Super Admin (মালিক) প্রায় ১০টি প্রতিষ্ঠান দেখেন; প্রতিটি Institution Admin শুধু নিজের প্রতিষ্ঠান দেখেন।
+## Getting Started
 
-**Stack:** Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Supabase (Postgres, Auth, RLS) · Zod · Recharts
+First, run the development server:
 
-## দ্রুত শুরু (Windows + Git Bash)
 ```bash
-cp .env.example .env.local     # Supabase URL, anon key, service_role key বসান
-npm install
-npm run dev                    # http://localhost:3000
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
 ```
-ডেটাবেস সেটআপ, Super Admin seed এবং production deploy: **[DEPLOY.md](DEPLOY.md)**।
 
-## কাঠামো
-| পথ | কী আছে |
-|---|---|
-| `supabase/migrations/` | নম্বর দেওয়া SQL migration (চালানো ফাইল কখনো বদলানো হয় না) |
-| `docs/ALL-MIGRATIONS.sql` | 001 → সর্বশেষ একসাথে, খালি ডেটাবেসের জন্য (`npm run migrations:bundle`) |
-| `supabase/tests/` | PGlite-এ ডেটাবেস test: RLS, ফি আদায়, remittance, রিপোর্ট, ledger guard |
-| `src/app/(super-admin)`, `src/app/(institution)` | দুই ভূমিকার পেজ |
-| `src/components/ui/` | Design system component (Button, Field, DataTable, Modal, Toast …) |
-| `src/components/shell/` | দুই app shell, sidebar, mobile tab bar |
-| `src/lib/money.ts` | টাকার ফরম্যাট (NUMERIC string থেকে, float নয়) |
-| `design/*.dc.html` | অনুমোদিত UI design (ব্রাউজারে খুলুন) |
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-## মূল নিয়ম
-- `SUPABASE_SERVICE_ROLE_KEY` শুধু server-এ; কখনো `NEXT_PUBLIC_` নয়।
-- Confirmed আর্থিক রেকর্ড মোছা হয় না — void/reversal। Ledger টেবিলে DELETE/TRUNCATE বন্ধ (migration 010)।
-- টাকা DB-তে `NUMERIC`; যোগফল SQL-এ, JS float-এ নয়।
-- টাকা নড়ানো সব write SECURITY DEFINER SQL function দিয়ে।
-- মাস/দিনের সীমা Asia/Dhaka সময়ে।
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-পূর্ণ নিয়ম: [CLAUDE.md](CLAUDE.md)।
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-## যাচাই (প্রতিটি ধাপের পর)
-```bash
-npx tsc --noEmit
-npx next lint
-npm run test:db
-npm run test:unit
-npx next build
-```
+## Learn More
+
+To learn more about Next.js, take a look at the following resources:
+
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+
+## Deploy on Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

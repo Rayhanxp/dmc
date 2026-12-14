@@ -2,7 +2,6 @@ import { LoginForm } from "./login-form";
 
 const NOTICES: Record<string, string> = {
   not_configured: "Supabase কনফিগার করা নেই। .env.example থেকে .env.local বানিয়ে মান বসান।",
-  inactive: "আপনার অ্যাকাউন্ট নিষ্ক্রিয় করা হয়েছে। Super Admin-এর সাথে যোগাযোগ করুন।",
   no_institution: "আপনার অ্যাকাউন্টে কোনো সক্রিয় প্রতিষ্ঠান যুক্ত নেই। Super Admin-এর সাথে যোগাযোগ করুন।",
 };
 
