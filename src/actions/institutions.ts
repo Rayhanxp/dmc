@@ -1,26 +1,36 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
-import { institutionSchema, inviteAdminSchema } from "@/lib/validators/institution";
+import { currentEmailMode, generateAuthLink, type LinkResult } from "@/lib/auth-link-server";
+import type { LinkType } from "@/lib/auth-links";
+import { adminTargetSchema, institutionSchema, inviteAdminSchema } from "@/lib/validators/institution";
+import { branded, type ActionResult, type Msg } from "@/i18n/msg";
+import { zodMessage } from "@/i18n/zod";
 
+/** Legacy form state, still used by Phase 5 actions. Migrated actions return ActionResult. */
 export type FormState = { error?: string; ok?: string };
 
-export async function createInstitution(_: FormState, fd: FormData): Promise<FormState> {
+export async function createInstitution(_: ActionResult, fd: FormData): Promise<ActionResult> {
   await requireRole("super_admin");
+  const t = branded(await getTranslations("institution"));
   const parsed = institutionSchema.safeParse(Object.fromEntries(fd));
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (!parsed.success) return { error: await zodMessage(parsed.error) };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_institution", {
     p_name: parsed.data.name, p_code: parsed.data.code, p_address: parsed.data.address,
     p_name_bn: parsed.data.nameBn ?? null, p_phone: parsed.data.phone ?? null, p_eiin: parsed.data.eiin ?? null,
     p_board_college_code: parsed.data.boardCollegeCode ?? null, p_established_year: parsed.data.establishedYear ?? null,
   });
-  if (error) return { error: error.code === "23505"
-    ? (/eiin/.test(error.message) ? "এই EIIN আগেই ব্যবহৃত" : /board_code/.test(error.message) ? "এই বোর্ড কোড আগেই ব্যবহৃত" : "এই কোড আগেই ব্যবহৃত")
-    : "প্রতিষ্ঠান তৈরি করা যায়নি" };
+  if (error) {
+    if (error.code !== "23505") console.error("create_institution failed:", error.code, error.message);
+    return { error: error.code === "23505"
+      ? (/eiin/.test(error.message) ? t("eiinTaken") : /board_code/.test(error.message) ? t("boardCodeTaken") : t("codeTaken"))
+      : t("createFailed") };
+  }
   revalidatePath("/institutions");
   redirect(`/institutions/${data}`);
 }
@@ -29,28 +39,96 @@ export async function setStatus(id: string, status: "active" | "inactive") {
   await requireRole("super_admin");
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_institution_status", { p_id: id, p_status: status });
-  if (error) throw new Error("স্ট্যাটাস বদলানো যায়নি");
+  if (error) throw new Error(`set_institution_status failed: ${error.message}`);
   revalidatePath(`/institutions/${id}`);
   revalidatePath("/institutions");
 }
 
-export async function inviteAdmin(_: FormState, fd: FormData): Promise<FormState> {
-  const me = await requireRole("super_admin");
-  const parsed = inviteAdminSchema.safeParse(Object.fromEntries(fd));
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const { institutionId, fullName, email } = parsed.data;
+/** Result of an admin-link action. `link` is shown once and never stored. */
+export type LinkActionResult = ActionResult & { link?: string; email?: string; kind?: LinkType; emailed?: boolean };
 
-  const admin = createAdminClient(); // service role: server only, after role check above
-  const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: fullName } });
-  if (error || !data.user) return { error: "Invite পাঠানো যায়নি: " + (error?.message ?? "অজানা সমস্যা") };
+async function linkError(r: Extract<LinkResult, { ok: false }>): Promise<Msg> {
+  const t = branded(await getTranslations("admins"));
+  return r.reason === "site_url" ? t("siteUrlMissing") : r.reason === "email_exists" ? t("emailExists") : t("linkFailed");
+}
+
+/** Record that a link was made (audited) before it is shown. No audit row → the link is not shown. */
+async function logLink(userId: string, kind: LinkType): Promise<boolean> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("log_auth_link", { p_user: userId, p_kind: kind });
+  if (error) console.error("log_auth_link failed:", error.message);
+  return !error;
+}
+
+/** Add an Institution Admin. Link mode: returns a one-time invite link. SMTP mode: Supabase emails it. */
+export async function addAdmin(_: LinkActionResult, fd: FormData): Promise<LinkActionResult> {
+  const me = await requireRole("super_admin");
+  const t = branded(await getTranslations("admins"));
+  const parsed = inviteAdminSchema.safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { error: await zodMessage(parsed.error) };
+  const { institutionId, fullName, email } = parsed.data;
+  const admin = createAdminClient(); // service role: server only, after the role check above
+  const smtp = currentEmailMode() === "smtp";
+
+  let userId: string, link: string | undefined;
+  if (smtp) {
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: fullName } });
+    if (error || !data.user) {
+      if (error?.code === "email_exists") return { error: t("emailExists") };
+      console.error("inviteUserByEmail failed:", error?.code, error?.message);
+      return { error: t("emailFailed") };
+    }
+    userId = data.user.id;
+  } else {
+    const r = await generateAuthLink(admin, email, "invite", { full_name: fullName });
+    if (!r.ok) return { error: await linkError(r) };
+    userId = r.userId; link = r.url;
+  }
 
   const { error: linkErr } = await admin.rpc("link_institution_admin", {
-    p_user: data.user.id, p_full_name: fullName, p_institution: institutionId, p_actor: me.id,
+    p_user: userId, p_full_name: fullName, p_institution: institutionId, p_actor: me.id,
   });
   if (linkErr) {
-    await admin.auth.admin.deleteUser(data.user.id); // undo: no half-created account
-    return { error: "অ্যাকাউন্ট যুক্ত করা যায়নি, কিছু সংরক্ষিত হয়নি" };
+    console.error("link_institution_admin failed:", linkErr.message);
+    const { error: delErr } = await admin.auth.admin.deleteUser(userId); // undo: no half-created account
+    if (delErr) console.error("cleanup deleteUser failed:", delErr.message);
+    return { error: t("addFailed") };
   }
   revalidatePath(`/institutions/${institutionId}`);
-  return { ok: `${email}-এ invite পাঠানো হয়েছে` };
+  if (smtp) return { ok: t("emailed", { email }), emailed: true, email };
+  if (!(await logLink(userId, "invite"))) return { error: t("auditFailed") };
+  return { ok: t("added", { email }), link, email, kind: "invite" };
+}
+
+/**
+ * A fresh link for an existing Institution Admin. The previous link of the same kind stops working.
+ * - Password never chosen: an invite link, or — if the invite was already opened (email confirmed) — a recovery
+ *   link; either way the admin ends up choosing a password.
+ * - Password already set: a recovery (reset) link.
+ */
+export async function newAdminLink(_: LinkActionResult, fd: FormData): Promise<LinkActionResult> {
+  await requireRole("super_admin");
+  const t = branded(await getTranslations("admins"));
+  const parsed = adminTargetSchema.safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { error: await zodMessage(parsed.error) };
+  const { userId } = parsed.data;
+
+  const supabase = await createClient();
+  const { data: target, error: pErr } = await supabase.from("profiles")
+    .select("role, is_active, password_set_at, institution_admins(institution_id)").eq("id", userId).maybeSingle();
+  if (pErr) throw new Error(`profile lookup failed: ${pErr.message}`);
+  if (!target || target.role !== "institution_admin") return { error: t("notAnAdmin") };
+  if (!target.is_active) return { error: t("inactiveAdmin") };
+
+  const admin = createAdminClient();
+  const { data: u, error: uErr } = await admin.auth.admin.getUserById(userId);
+  if (uErr || !u.user?.email) { console.error("getUserById failed:", uErr?.message); return { error: t("linkFailed") }; }
+  const kind: LinkType = !target.password_set_at && !u.user.email_confirmed_at ? "invite" : "recovery";
+
+  const r = await generateAuthLink(admin, u.user.email, kind);
+  if (!r.ok) return { error: await linkError(r) };
+  if (!(await logLink(userId, kind))) return { error: t("auditFailed") };
+  const inst = (target.institution_admins as unknown as { institution_id: string } | null)?.institution_id;
+  if (inst) revalidatePath(`/institutions/${inst}`);
+  return { ok: t("linkReady"), link: r.url, email: u.user.email, kind };
 }

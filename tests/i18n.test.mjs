@@ -38,6 +38,13 @@ for (const k of Object.keys(bn)) if (k in en) {
 }
 check(!/[ঀ-৿]/.test(Object.values(en).join(" ").replace(/বাংলা/g, "")), "en.json contains Bengali text (only the language name 'বাংলা' is allowed)");
 
+// Latin digits only (CLAUDE.md rule 11): no Bengali numerals typed into bn.json.
+for (const [k, v] of Object.entries(bn)) check(!/[\u09E6-\u09EF]/.test(v), `bn "${k}" uses Bengali digits; write Latin digits`);
+
+// Digits: a plural "#" is formatted with the bn locale's numerals (৪২), breaking the Latin-digit rule.
+// Pass numbers as plain arguments ({days}) instead; those print as given.
+for (const [k, v] of Object.entries({ ...bn, ...en })) check(!/#/.test(v), `"${k}" uses "#" (renders Bengali digits in bn) — use a plain {arg}`);
+
 // Dates: Latin digits in both languages, Dhaka day boundary (18:30 UTC = 00:30 next day in Dhaka).
 const d = "2026-12-14T18:30:00Z";
 const cases = [

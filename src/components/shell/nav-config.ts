@@ -21,7 +21,7 @@ export function superAdminNav(t: NavT, pending: number, home = "/overview"): { g
       { label: t("manage"), items: [
         { href: "/admins", label: t("adminManagement"), icon: "users", ready: false },
         { href: "/audit-logs", label: t("auditLog"), icon: "shield" },
-        { href: "/settings", label: t("settings"), icon: "settings", ready: false },
+        { href: "/settings/security", label: t("settings"), icon: "settings" },
       ] },
     ],
     tabs: [
@@ -49,7 +49,7 @@ export function institutionNav(t: NavT, home = "/dashboard"): { groups: NavGroup
       ] },
       { label: t("account"), items: [
         { href: "/audit", label: t("auditLog"), icon: "shield" },
-        { href: "/settings", label: t("settings"), icon: "settings", ready: false },
+        { href: "/account/security", label: t("settings"), icon: "settings" },
       ] },
     ],
     tabs: [

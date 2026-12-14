@@ -29,7 +29,7 @@ const eslintConfig = [
         "jsx-attributes": { include: ["label", "title", "sub", "hint", "description", "placeholder", "alt", "aria-label", "aria-description", "submitLabel", "confirmLabel", "cancelLabel", "triggerLabel", "header", "message"] },
         words: { exclude: ["[0-9!-/:-@[-`{-~ ·—…×•৳→←↑↓]+", "[A-Z_-]+", "Kosh", "CSV", "Excel", "বাংলা"] },
         // next-intl translators: t, tc, tNav… (strings passed to them are keys, not text)
-        callees: { exclude: ["t", "t[A-Z]\\w*", "tc", "require", "includes", "startsWith", "endsWith", "has", "get", "set", "searchParams\\.\\w+"] },
+        callees: { exclude: ["t", "t[a-z]{1,2}", "t[A-Z]\\w*", "require", "includes", "startsWith", "endsWith", "has", "get", "set", "searchParams\\.\\w+"] },
         message: "User-facing text must come from t() (src/i18n/messages/*.json).",
       }],
     },

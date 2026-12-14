@@ -455,3 +455,13 @@ a.li:hover { background: var(--sf2); }
 .auth-hd p { font-size: 13.5px; color: var(--mu); margin-top: 2px; }
 .auth-f { display: flex; flex-direction: column; gap: 14px; }
 .auth-err { padding: 9px 12px; border-radius: 9px; background: var(--ers); color: var(--er); font-size: 13px; }
+.auth-alt { margin-top: 16px; text-align: center; font-size: 13px; }
+.auth-alt a { color: var(--pr); font-weight: 500; }
+.auth-alt a:hover { text-decoration: underline; }
+.auth-p { font-size: 13.5px; color: var(--tx); line-height: 1.55; margin-bottom: 16px; }
+.auth-ok { padding: 9px 12px; border-radius: 9px; background: var(--oks); color: var(--ok); font-size: 13px; }
+.lnk { background: none; border: 0; padding: 0; color: var(--pr); font: inherit; font-weight: 500; cursor: pointer; }
+.lnk:hover { text-decoration: underline; }
+.in.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; }
+.chk input { width: 16px; height: 16px; accent-color: var(--pr); }

@@ -3,11 +3,11 @@ import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import type { FormState } from "@/actions/institutions";
 
-export function ActionForm({ action, submitLabel, children }: {
-  action: (s: FormState, fd: FormData) => Promise<FormState>; submitLabel: string; children: ReactNode;
+export function ActionForm<S extends FormState>({ action, submitLabel, children }: {
+  action: (s: S, fd: FormData) => Promise<S>; submitLabel: string; children: ReactNode;
 }) {
   const tc = useTranslations("common");
-  const [state, run, pending] = useActionState(action, {} as FormState);
+  const [state, run, pending] = useActionState<S, FormData>(action, {} as Awaited<S>);
   const ref = useRef<HTMLFormElement>(null);
   // clear fields after a successful save so the same values are not submitted twice by accident
   useEffect(() => { if (state.ok) ref.current?.reset(); }, [state]);

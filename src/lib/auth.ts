@@ -12,6 +12,8 @@ export type SessionProfile = {
   institutionId: string | null;
   /** 'bn' | 'en', or null when the user has not chosen yet (then the cookie decides). */
   preferredLanguage: string | null;
+  /** null = never chose a password (invited, or seeded with a temporary one): must set one before anything else. */
+  passwordSetAt: string | null;
 };
 
 type Session = { kind: "none" } | { kind: "inactive" } | { kind: "ok"; profile: SessionProfile };
@@ -22,7 +24,7 @@ const loadSession = cache(async (): Promise<Session> => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { kind: "none" };
   const { data: profile, error } = await supabase
-    .from("profiles").select("full_name, role, is_active, preferred_language").eq("id", user.id).maybeSingle();
+    .from("profiles").select("full_name, role, is_active, preferred_language, password_set_at").eq("id", user.id).maybeSingle();
   // A failed query (e.g. migration 012 not applied yet) must surface, not quietly sign the user out as "inactive".
   if (error) throw new Error(`profile lookup failed: ${error.message}`);
   if (!profile || !profile.is_active) return { kind: "inactive" };
@@ -32,7 +34,7 @@ const loadSession = cache(async (): Promise<Session> => {
     const { data } = await supabase.rpc("my_institution_id");
     institutionId = (data as string | null) ?? null;
   }
-  return { kind: "ok", profile: { id: user.id, email: user.email, fullName: profile.full_name, role: profile.role as Role, institutionId, preferredLanguage: profile.preferred_language ?? null } };
+  return { kind: "ok", profile: { id: user.id, email: user.email, fullName: profile.full_name, role: profile.role as Role, institutionId, preferredLanguage: profile.preferred_language ?? null, passwordSetAt: profile.password_set_at ?? null } };
 });
 
 export async function getSessionProfile(): Promise<SessionProfile | null> {
@@ -52,14 +54,25 @@ export function homeFor(role: Role) {
   return role === "super_admin" ? "/overview" : "/dashboard";
 }
 
-/** Server-side role guard. Layouts call this; RLS is still the real wall. */
-export async function requireRole(role: Role): Promise<SessionProfile> {
+/**
+ * Any signed-in, active user (the set/reset password pages). Deactivated users and admins of an inactive
+ * institution are signed out, exactly as in requireRole. No password-set check here — these pages ARE that step.
+ */
+export async function requireSession(): Promise<SessionProfile> {
   const s = await loadSession();
   if (s.kind === "none") redirect("/login");
   // Signed in but deactivated, or institution switched off: end the session instead of leaving it half-open.
   if (s.kind === "inactive") redirect("/auth/signout?reason=inactive");
   const p = s.profile;
+  if (p.role === "institution_admin" && !p.institutionId) redirect("/auth/signout?reason=no_institution");
+  return p;
+}
+
+/** Server-side role guard. Layouts call this; RLS is still the real wall. */
+export async function requireRole(role: Role): Promise<SessionProfile> {
+  const p = await requireSession();
+  // Nothing else opens until the user has chosen their own password (invited admins, seeded Super Admin).
+  if (!p.passwordSetAt) redirect("/set-password");
   if (p.role !== role) redirect(homeFor(p.role));
-  if (role === "institution_admin" && !p.institutionId) redirect("/auth/signout?reason=no_institution");
   return p;
 }
