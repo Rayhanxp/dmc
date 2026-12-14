@@ -75,7 +75,7 @@ function Inner() {
 
       <Sec title="KPI cards">
         <div className="row kpis">
-          <Kpi label="Combined income" value={SAMPLE_TOTALS.collected} icon="up" sub="5 institutions" />
+          <Kpi label="Combined income" value={SAMPLE_TOTALS.collected} icon="up" sub={`${SAMPLE_INSTITUTIONS.length}টি প্রতিষ্ঠান`} />
           <Kpi label="Expenses" value={SAMPLE_TOTALS.expenses} icon="down" tone="er" />
           <Kpi label="Received (approved)" value={SAMPLE_TOTALS.sent} icon="send" tone="ok" />
           <Kpi label="Pending" value={SAMPLE_TOTALS.pending} icon="clock" tone="wn" sub="3 submissions" />

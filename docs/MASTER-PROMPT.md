@@ -8,14 +8,19 @@ Read these first, completely, before doing anything: `CLAUDE.md`, `README.md`, `
 
 ## 0. Product
 
-- **Super Admin (Owner)**: owns ~10 institutions; sees all; reviews remittance submissions; manages institutions and institution admins; cross-institution reports.
+- **Super Admin (Owner)**: owns several institutions (more are added from the app; nothing may assume a fixed count); sees all; reviews remittance submissions; manages institutions and institution admins; cross-institution reports.
 - **Institution Admin**: manages exactly one institution (students, fees, collection, income/expense, remittance submission to HQ, statements). Sees only their own data.
-- Real institutions so far: Dhaka Management College (DMC-001), Mirpur Technical Institute (MTI-002), Uttara Technical College (UTC-003), Western Technical Institute (WTI-006), Valuka BM College (VBM-004). Others are placeholders.
+- Real institutions (each separate, no branch hierarchy; location is just the address). Source of truth: `scripts/institutions.initial.json`.
+  - DMC-001 Dhaka Management College (ঢাকা ম্যানেজমেন্ট কলেজ), Mirpur-10, Dhaka — board code 50138
+  - WTI-002 Western Technical Institute (ওয়েস্টার্ন টেকনিক্যাল ইনস্টিটিউট), College Gate, Tongi, Gazipur — board code 53215
+  - VTC-003 Victoria Technical College (ভিক্টোরিয়া টেকনিক্যাল কলেজ), Gazipur Chourasta, Gazipur — board code 53236
+  - VBM-004 Valuka Business Management College (ভালুকা বিজনেস ম্যানেজমেন্ট কলেজ), Square Masterbari, Valuka, Mymensingh — board code 57146, EIIN 136124
+  - UMC-005 Uttara Management College (উত্তরা ম্যানেজমেন্ট কলেজ), House 14, Road 08, Sector 06, Uttara, Dhaka-1230 — board code 50137, EIIN 132509, est. 2005
 - Stack: Next.js App Router, React, TypeScript, Tailwind v4, Supabase (Postgres/Auth/RLS), Zod, Recharts. Deployed on Vercel (Hobby, region sin1).
 
 ## 1. Current state (do NOT rewrite what works)
 
-The database layer is complete and tested: migrations 001–009 (RLS, SECURITY DEFINER money functions, immutability triggers, idempotency, receipts, views, remittance flow), PGlite tests (27/37/36/15 pass) and a real-Postgres concurrency test. **Keep the schema and tests. Only add new numbered migrations; never edit applied ones.** App code exists for auth, institutions, students, fees, collection, income/expense, remittance, reports, CSV/XLSX/PDF export, audit logs. The UI was ported only partly and still looks plain. That is the main problem to fix.
+The database layer is complete and tested: migrations 001–011 (RLS, SECURITY DEFINER money functions, immutability triggers, idempotency, receipts, views, remittance flow), PGlite tests (27/37/36/15 pass) and a real-Postgres concurrency test. **Keep the schema and tests. Only add new numbered migrations; never edit applied ones.** App code exists for auth, institutions, students, fees, collection, income/expense, remittance, reports, CSV/XLSX/PDF export, audit logs. The UI was ported only partly and still looks plain. That is the main problem to fix.
 
 ## 2. Hard rules (never break)
 
@@ -29,6 +34,7 @@ The database layer is complete and tested: migrations 001–009 (RLS, SECURITY D
 8. Month/day boundaries in Asia/Dhaka.
 9. If Supabase credentials are missing, show an env template and never pretend a connection exists.
 10. Never commit `.env*` (except `.env.example`). Never print secrets.
+11. **Never insert fake students, payments or any other dummy/demo data into a database** — not production, not "test" projects the owner uses. Institution admins enter real data. Visual checks use the dev-only static sample pages (`/dev/*`, compiled out of production builds), never a database.
 
 ## 3. Design quality bar (this is the most important instruction)
 
@@ -42,20 +48,24 @@ The result must look like a **premium, modern SaaS dashboard in the class of Str
 - Micro-polish: consistent spacing scale, subtle hover/press transitions (150ms), number count/format consistency, no layout shift.
 
 ### Fidelity loop (mandatory for every screen)
-After building each screen: start the app against a seeded local DB, take Playwright screenshots at 1440px and 390px (light and dark), put them next to the corresponding artboard from `design/`, list every visible difference, and fix until they match. Show me the before/after screenshots. Do not call a screen done on "it compiles".
+After building each screen: render it on a dev-only static sample page (`/dev/*`, sample props, no database), take Playwright screenshots at 1440px and 390px (light and dark), put them next to the corresponding artboard from `design/`, list every visible difference, and fix until they match. Show me the before/after screenshots. Do not call a screen done on "it compiles".
 
-## 4. Dev seed (so screens are not empty)
+## 4. Data policy (replaces the cancelled dev seed)
 
-An empty app (all ৳ 0) looks plain and hides layout bugs. Create `scripts/seed-demo.mjs` that fills a **local or test database only**: refuses to run unless `ALLOW_DEMO_SEED=true` and the Supabase URL is not the production project; creates 5 institutions (the real names above), a few hundred students, fee types, obligations, ~6 months of payments (through the real SECURITY DEFINER functions so ledgers stay valid), expenses, other income, and remittance submissions in all states. Never seed production. Document this in README.
+There is **no demo seed**. The database only ever holds real data entered by real users. The only data scripts are:
+- `scripts/seed-super-admin.mjs` — creates the one Super Admin login.
+- `scripts/bootstrap-institutions.mjs` — creates the real institutions from `scripts/institutions.initial.json` (dry run by default, `--confirm` to apply, idempotent, same audited `create_institution` path as the app). It never creates students, payments or admins.
+
+Screens are reviewed with dev-only static sample pages under `/dev/*` (`page.dev.tsx`, not compiled into production).
 
 ## 5. Phases — work in this order, one at a time
 
-After EACH phase: run `npx tsc --noEmit`, `npx next lint`, `cd supabase/tests && npm run test:db`, `npx next build`; commit with a clear message; give me a short Bengali summary + screenshots; **wait for my approval before the next phase.**
+After EACH phase: run `npx tsc --noEmit`, `npx next lint`, `cd supabase/tests && npm run test:db`, `npm run test:unit`, `npx next build`; commit with a clear message; open a **Pull Request into `main`** (never a direct merge) with a short Bengali description, screenshots, test results and the exact SQL files to run in Supabase before merging; **wait for my approval.** The next phase branch is created from the updated `main` after the PR is merged. Every new migration also regenerates `docs/ALL-MIGRATIONS.sql` (`npm run migrations:bundle`).
 
 - **Phase 0 — Audit (read-only, no code changes).** Report: what works (with paths), gap list vs every artboard, bugs/security/spec violations, and the phase plan with risks. Ask me only for decisions that truly need me.
 - **Phase 1 — Design foundation.** Tokens, light+dark, font loading, component library, `/dev/ui` gallery, both app shells, mobile nav. No feature work.
 - **Phase 2 — Auth completion.** Invite-accept + set-password, forgot/reset password, change password, expired-link handling, validated Supabase URL (http/https, trailing slash trimmed) with a friendly error. Per `design/Flows.dc.html`. Institution Admin must be able to log in end to end.
-- **Phase 3 — Dev seed** (section 4) so every later screen is reviewed with realistic data.
+- ~~Phase 3 — Dev seed~~ **cancelled** (see section 4: no dummy data in any database).
 - **Phase 4 — Super Admin screens.** Overview (pending-review banner, KPIs, 6-month chart, collection/dues bars, institution table with totals), Institutions (list, create + admin invite, detail with financials and status), Payment Submissions review (approve/reject with note, confirm modal), Reports with filters and CSV/XLSX/PDF export, Audit log.
 - **Phase 5 — Institution Admin screens.** Dashboard (quick actions + two KPI rows), Students (list/search/filter/add/edit/detail), Fees and obligations, Collect (design/IA-Collect), Income & Expense, Submit to HQ (design/IA-Submit), Statements, Audit; void flows with confirm modals per `design/Modals.dc.html`; PDF receipt with Bengali text.
 - **Phase 6 — Settings & profile.** Only settings that actually do something (profile, password, theme, institution info). Hide the rest.
@@ -65,8 +75,8 @@ After EACH phase: run `npx tsc --noEmit`, `npx next lint`, `cd supabase/tests &&
 
 ## 6. Open decisions — ask me before changing
 
-- Remittance cap = Available − Pending; expenses also capped at Available − Pending; a void is blocked when it would leave committed funds uncovered. Confirm with me whether any of these should be relaxed.
-- Names of the 5 remaining placeholder institutions.
+- Remittance cap = Available − Pending; expenses also capped at Available − Pending; a void is blocked when it would leave committed funds uncovered. (Decided: keep. Ask before changing.)
+- New institutions are added from the app by the Super Admin; do not hard-code a list or a count.
 
 ## 7. How to work with me
 
