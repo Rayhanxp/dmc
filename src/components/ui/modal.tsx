@@ -11,9 +11,11 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:n
  * Dialog: focus moves in and is trapped, Esc and the scrim close it (unless `busy`), focus returns to the opener,
  * page scroll is locked. On phones it becomes a bottom sheet.
  */
-export function Modal({ open, onClose, title, description, icon, tone, children, footer, wide, busy, initialFocus }: {
+export function Modal({ open, onClose, title, description, icon, tone, children, footer, wide, drawer, busy, initialFocus }: {
   open: boolean; onClose: () => void; title: ReactNode; description?: ReactNode; icon?: IconName; tone?: "ok" | "er" | "wn" | "pr";
   children?: ReactNode; footer?: ReactNode; wide?: boolean; busy?: boolean; initialFocus?: string;
+  /** Side drawer from the right on wide screens (long forms); still a bottom sheet on phones. */
+  drawer?: boolean;
 }) {
   const tc = useTranslations("common");
   const ref = useRef<HTMLDivElement>(null);
@@ -47,8 +49,8 @@ export function Modal({ open, onClose, title, description, icon, tone, children,
 
   if (!open || typeof document === "undefined") return null;
   return createPortal(
-    <div className="scrim" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-      <div ref={ref} className={`md ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descId : undefined} tabIndex={-1}>
+    <div className={`scrim ${drawer ? "dr" : ""}`} onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+      <div ref={ref} className={`md ${wide ? "wide" : ""} ${drawer ? "drawer" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descId : undefined} tabIndex={-1}>
         <div className="mh">
           {icon && <div className={`mi ${tone ?? ""}`}><Icon name={icon} /></div>}
           <div style={{ flex: 1, minWidth: 0 }}>

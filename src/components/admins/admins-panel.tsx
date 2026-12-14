@@ -64,8 +64,8 @@ export function AdminsPanel({ institutionId, institutionName, admins, emailMode 
           <Button variant="primary" type="submit" form="add-admin" loading={addPending}>{emailMode === "smtp" ? t("addAndEmail") : t("addAndLink")}</Button></>}>
         <form id="add-admin" action={addRun} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <input type="hidden" name="institutionId" value={institutionId} />
-          <Field label={t("fullName")} required><Input name="fullName" autoComplete="off" maxLength={100} /></Field>
-          <Field label={t("email")} required><Input name="email" type="email" autoComplete="off" /></Field>
+          <Field label={t("fullName")} required><Input name="fullName" autoComplete="off" maxLength={100} defaultValue={addState.values?.fullName} /></Field>
+          <Field label={t("email")} required><Input name="email" type="email" autoComplete="off" defaultValue={addState.values?.email} /></Field>
           {addState.error && <Notice tone="er">{addState.error}</Notice>}
         </form>
       </Modal>

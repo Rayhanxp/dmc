@@ -95,3 +95,16 @@ export async function loadYearMonths(sb: SupabaseClient, year: number, instituti
     month, collections: sumMoney(v.c as string[]), expenses: sumMoney(v.e as string[]), approved: sumMoney(v.a as string[]),
   }));
 }
+
+/** Names of each institution's active admins, by institution id (for lists and search). */
+export async function loadAdminNames(sb: SupabaseClient): Promise<Record<string, string[]>> {
+  const rows = must<{ institution_id: string; profiles: { full_name: string; is_active: boolean } | null }[]>(
+    await sb.from("institution_admins").select("institution_id, profiles(full_name, is_active)"), "institution_admins");
+  const out: Record<string, string[]> = {};
+  for (const r of rows) {
+    if (!r.profiles?.is_active) continue;
+    (out[r.institution_id] ??= []).push(r.profiles.full_name);
+  }
+  for (const k of Object.keys(out)) out[k].sort((a, b) => a.localeCompare(b));
+  return out;
+}
