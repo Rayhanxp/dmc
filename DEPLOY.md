@@ -6,16 +6,26 @@
    - **খালি ডেটাবেস:** SQL Editor-এ `docs/ALL-MIGRATIONS.sql` পুরোটা paste করে একবারে চালান (001 → সর্বশেষ, ক্রমে)।
    - **আগে থেকে কিছু migration চালানো আছে:** শুধু নতুন ফাইলগুলো (`supabase/migrations/` থেকে, নম্বর অনুযায়ী) একটি একটি করে চালান। একই ফাইল দুবার চালাবেন না।
    - Migration যোগ হলে `npm run migrations:bundle` দিয়ে `docs/ALL-MIGRATIONS.sql` আবার বানানো হয়।
-3. **Database → Extensions** থেকে `pg_cron` চালু করুন, তারপর **004 ফাইলের শেষ অংশ (`do $$ ... cron.schedule`)** আবার চালান।
-   (না চালালে মাসিক obligation শুধু `/collect` খোলার সময় তৈরি হবে। কাজ চলবে, কিন্তু রাতের স্বয়ংক্রিয় তৈরি হবে না।)
-4. **Authentication → URL Configuration:** `Site URL` = আপনার অ্যাপের ঠিকানা (production: `https://dmc-rust.vercel.app`, লোকালে `http://localhost:3000`)।
-   ⚠️ জানা সমস্যা: Admin invite-এর পর পাসওয়ার্ড সেট করার পেজ এখনো নেই (Phase 2-এ ঠিক হবে)।
-5. **Authentication → Providers → Email:** "Confirm email" চালু রাখুন। Public signup বন্ধ করুন (**Allow new users to sign up = off**), কারণ ব্যবহারকারী শুধু invite বা seed দিয়ে তৈরি হবে।
+3. **pg_cron** (রাতে মাসিক obligation তৈরি): Database → Extensions থেকে `pg_cron` চালু করুন, তারপর SQL Editor-এ:
+   ```sql
+   create extension if not exists pg_cron;
+   select cron.schedule('kosh-generate-obligations', '5 18 * * *',
+     $$select public._generate_obligations((date_trunc('month', now() at time zone 'Asia/Dhaka'))::date)$$);
+   select jobname, schedule, active from cron.job;   -- যাচাই
+   ```
+   (UTC 18:05 = ঢাকা রাত 00:05। না চালালে obligation শুধু `/collect` খোলার সময় তৈরি হবে। বন্ধ করতে: `select cron.unschedule('kosh-generate-obligations');`)
+4. **Authentication → URL Configuration:**
+   - `Site URL` = `https://dmc-rust.vercel.app`
+   - `Redirect URLs` = `http://localhost:3000/**` এবং `https://dmc-rust.vercel.app/**` (Preview URL যোগ করা হয়নি — সিদ্ধান্ত অনুযায়ী Preview-তে auth flow চলবে না)
+5. **Authentication → Sign In / Providers → Email:**
+   - "Confirm email" চালু রাখুন। Public signup বন্ধ (**Allow new users to sign up = off**) — ব্যবহারকারী শুধু অ্যাপের লিংক বা seed দিয়ে তৈরি হন।
+   - **Email OTP Expiration = `86400`** (২৪ ঘণ্টা, সর্বোচ্চ)। Invite আর reset দুই লিংকই এই এক setting মানে।
+   - **Minimum password length = `8`** (অ্যাপের নিয়মের সাথে মিল)।
 6. **Project Settings → API** থেকে URL, anon key ও service_role key নিন।
 
 ## ২. লোকাল সেটআপ
 ```bash
-cp .env.example .env.local        # তিনটি মান বসান
+cp .env.example .env.local        # মানগুলো বসান (NEXT_PUBLIC_SITE_URL=http://localhost:3000)
 npm install
 npm run dev
 node --env-file=.env.local scripts/seed-super-admin.mjs you@example.com "আপনার নাম"
@@ -31,7 +41,22 @@ SUPER_ADMIN_EMAIL=you@example.com winpty node --env-file=.env.local scripts/boot
 # ২) ঠিক থাকলে প্রয়োগ
 SUPER_ADMIN_EMAIL=you@example.com winpty node --env-file=.env.local scripts/bootstrap-institutions.mjs --confirm
 ```
-(`winpty` দরকার যাতে Git Bash-এ পাসওয়ার্ড লুকিয়ে টাইপ করা যায়।) Institution Admin-দের invite অ্যাপ থেকে হবে (Phase 2)।
+(`winpty` দরকার যাতে Git Bash-এ পাসওয়ার্ড লুকিয়ে টাইপ করা যায়।)
+
+### Admin যোগ, invite আর password reset (Option A — email ছাড়া)
+- **Admin যোগ:** Super Admin → প্রতিষ্ঠানের পাতা → "অ্যাডমিন যোগ করুন" → নাম + ইমেইল → একটি **এক-বারের লিংক** একবারই দেখায়। কপি করে সরাসরি admin-কে পাঠান (যেমন WhatsApp)। লিংক ২৪ ঘণ্টা কাজ করে; কোথাও সংরক্ষিত হয় না, audit log-এ শুধু "লিংক তৈরি" লেখা থাকে।
+- **Admin লিংক হারালে / password ভুললে:** একই পাতায় "নতুন আমন্ত্রণ লিংক" (এখনো password ঠিক করেননি) বা "রিসেট লিংক"। নতুন লিংক তৈরি হলে আগেরটা আর কাজ করে না।
+- **Admin প্রথম লগইনে** নিজের password ঠিক না করা পর্যন্ত অ্যাপের আর কিছু খোলে না। Seed করা Super Admin-ও তাই।
+- **Super Admin নিজের password ভুললে** (আপনার কম্পিউটারে, `.env.local`-এ service role key থাকতে হবে):
+  ```bash
+  npm run auth:recovery-link -- you@example.com
+  ```
+  ইমেইল আবার টাইপ করে নিশ্চিত করলে লিংক print হয়; ব্রাউজারে খুলে "চালিয়ে যান"।
+
+### পরে SMTP চালু করা (কোড বদলাতে হবে না)
+1. Supabase → Authentication → SMTP Settings-এ provider বসান (Gmail App Password, বা Resend + নিজের domain)।
+2. `npm run email:templates` → `docs/auth-email-templates/invite.html` ও `recovery.html` Supabase → Authentication → Emails-এ "Invite user" ও "Reset password" template-এ paste করুন; subject `subjects.txt` থেকে। (এক email-এ দুই ভাষা।)
+3. Vercel env-এ `AUTH_EMAIL_MODE=smtp` → redeploy। তখন "অ্যাডমিন যোগ" email পাঠাবে আর `/forgot-password`-এ email form আসবে। লিংক তৈরির বোতাম আগের মতোই থাকবে।
 
 > ⛔ **কোনো ডেটাবেসে কখনো ভুয়া/ডেমো শিক্ষার্থী বা পেমেন্ট ঢোকানো হবে না।** Demo seed নেই। UI যাচাই হয় শুধু `/dev/*` স্ট্যাটিক নমুনা পেজে (production build-এ থাকে না)।
 `SUPABASE_SERVICE_ROLE_KEY` কখনো `NEXT_PUBLIC_` দিয়ে শুরু করবেন না, GitHub-এ তুলবেন না (`.env.local` ইতিমধ্যে `.gitignore`-এ)।
@@ -52,17 +77,18 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5499/kosh_test npm run test:conc
 
 ## ৪. Production (যেমন Vercel)
 - Vercel `main` branch থেকে auto-deploy করে। Phase branch অনুমোদনের আগে `main`-এ merge হয় না।
-- Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (শুধু Server)।
+- Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (শুধু Server), **`NEXT_PUBLIC_SITE_URL=https://dmc-rust.vercel.app`** (এটা ছাড়া লিংক তৈরি হবে না), আর ঐচ্ছিক `AUTH_EMAIL_MODE` (`link` default; SMTP চালু হলে `smtp`)।
 - PDF receipt-এর ফন্ট `next.config.ts`-এর `outputFileTracingIncludes` দিয়ে সঙ্গে যায়। Deploy-এর পর একটি receipt PDF খুলে বাংলা ঠিক আছে কি না দেখুন।
 - Supabase Pro প্ল্যানে daily backup পাওয়া যায়। আর্থিক ডেটার জন্য এটা চালু রাখা উচিত।
 
 ## ৫. Go-live checklist
-- [ ] সব migration (001 → সর্বশেষ, বর্তমানে 011) ক্রমে চলেছে, কোনো error নেই
+- [ ] সব migration (001 → সর্বশেষ, বর্তমানে 013) ক্রমে চলেছে, কোনো error নেই
 - [ ] SQL Editor-এ `select has_table_privilege('service_role','public.payments','TRUNCATE');` → `false`
-- [ ] Public signup বন্ধ, Site URL ঠিক
-- [ ] Seed দিয়ে Super Admin তৈরি ও লগইন হয়েছে; অস্থায়ী পাসওয়ার্ড বদলানো হয়েছে
+- [ ] Public signup বন্ধ, Site URL + Redirect URLs ঠিক, Email OTP Expiration = 86400, password minimum = 8
+- [ ] Vercel-এ `NEXT_PUBLIC_SITE_URL` বসানো
+- [ ] Seed দিয়ে Super Admin তৈরি; প্রথম লগইনে নিজের পাসওয়ার্ড ঠিক করেছেন
 - [ ] `bootstrap-institutions.mjs` dry run → --confirm; ৫টি প্রতিষ্ঠান তৈরি, audit log-এ দেখা যাচ্ছে
-- [ ] একটি প্রতিষ্ঠান তৈরি → Admin invite → Admin লগইন
+- [ ] প্রতিষ্ঠানের পাতায় Admin যোগ → লিংক → Admin password ঠিক করে লগইন
 - [ ] Admin A লগইন করে Admin B-এর প্রতিষ্ঠানের কোনো ডেটা দেখতে পায় না (দুটি অ্যাকাউন্টে নিজে দেখুন)
 - [ ] একটি ফি আদায় → PDF receipt → void → বকেয়া ফেরত
 - [ ] একটি remittance জমা → Super Admin approve → Available কমেছে
@@ -119,4 +145,4 @@ node --env-file=.env.local scripts/seed-super-admin.mjs you@example.com "আপ�
 
 **৭. প্রতিষ্ঠান তৈরি করুন:** উপরের "প্রতিষ্ঠান তৈরি" অংশের dry run → `--confirm`।
 
-**৮. পরের ধাপ:** অ্যাপ থেকে প্রতিটি প্রতিষ্ঠানের Admin invite (Phase 2 শেষ হলে)। এরপর থেকে শুধু আসল ডেটা।
+**৮. পরের ধাপ:** অ্যাপ থেকে প্রতিটি প্রতিষ্ঠানের Admin যোগ করে লিংক পাঠান। এরপর থেকে শুধু আসল ডেটা।
