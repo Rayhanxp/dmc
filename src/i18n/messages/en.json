@@ -288,5 +288,36 @@
     "auditFailed": "The link was made but could not be written to the audit log, so it is not shown. Try “new link” again.",
     "notAnAdmin": "This person is not an institution admin.",
     "inactiveAdmin": "Links are not made for inactive admins."
+  },
+  "forgot": {
+    "title": "Forgot your password",
+    "smtpSubtitle": "Enter your email. If an account exists, a reset link will be sent.",
+    "email": "Email",
+    "send": "Send reset link",
+    "sending": "Sending…",
+    "sent": "If an account exists for this email, a reset link will arrive within a few minutes. Check the spam folder too.",
+    "rateLimited": "Too many attempts. Try again in a few minutes.",
+    "notAvailable": "Email reset is not enabled right now.",
+    "linkModeBody": "Reset links are not sent by email at the moment. Ask your institution’s Super Admin — they will create a reset link and send it to you directly.",
+    "linkModeSuperAdmin": "If you are the Super Admin: create a link with scripts/recovery-link.mjs on your own computer (see DEPLOY.md).",
+    "backToLogin": "Back to sign in"
+  },
+  "security": {
+    "pageTitle": "Settings · Security",
+    "pageSub": "{email} — password and sign-in sessions. Other settings come later.",
+    "title": "Security",
+    "password": "Password",
+    "lastChanged": "Last changed: {when}",
+    "neverChanged": "Not changed yet",
+    "changePassword": "Change password",
+    "alsoSignOut": "Sign out of all other devices",
+    "cancel": "Cancel",
+    "sessions": "Other devices",
+    "sessionsHint": "Sign out any other phone or computer where you are signed in. This device stays signed in.",
+    "signOutOthers": "Sign out others",
+    "signOutOthersTitle": "Sign out of all other devices?",
+    "signOutOthersBody": "You will need to sign in again everywhere except this device.",
+    "signedOutOthers": "Signed out of all other devices.",
+    "signOutFailed": "Could not sign out. Try again."
   }
 }

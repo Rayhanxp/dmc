@@ -15,3 +15,5 @@ export const changePasswordSchema = z.object({
   signOutOthers: z.string().optional(),
 }).refine((v) => v.password === v.confirm, { message: "validation.passwordMismatch", path: ["confirm"] })
   .refine((v) => v.password !== v.current, { message: "validation.passwordSame", path: ["password"] });
+
+export const emailOnlySchema = z.object({ email: z.string().trim().toLowerCase().email("validation.email") });
