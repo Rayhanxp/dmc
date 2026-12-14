@@ -66,7 +66,9 @@ export function OverviewView({ period, today, locale, rows, prevCollections, pen
 
       {pending.count > 0 && (
         <Banner icon="send" title={t("pending.title", { n: String(pending.count), count: pending.count })}
-          action={<ButtonLink href="/payments" variant="primary">{t("pending.review")}<Icon name="arrowright" /></ButtonLink>}>
+          shortTitle={t("pending.titleShort", { n: String(pending.count), count: pending.count })}
+          short={t("pending.bodyShort", { amount: formatBDTFixed(pending.total) })}
+          action={<ButtonLink href="/payments" variant="primary"><span className="b-full">{t("pending.review")}</span><span className="b-short">{t("pending.reviewShort")}</span><Icon name="arrowright" /></ButtonLink>}>
           {t("pending.body", { amount: formatBDTFixed(pending.total), names: listFmt.format(shownNames),
             age: age <= 0 ? t("pending.ageToday") : t("pending.ageDays", { n: String(age), count: age }) })}
         </Banner>

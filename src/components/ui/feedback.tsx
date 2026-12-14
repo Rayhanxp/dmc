@@ -29,11 +29,15 @@ export function Notice({ tone, children, action }: { tone: "ok" | "er" | "wn"; c
 }
 
 /** Page-level warning banner (e.g. "3 remittances waiting"). */
-export function Banner({ title, children, action, icon = "warn" }: { title: ReactNode; children?: ReactNode; action?: ReactNode; icon?: IconName }) {
+/** `shortTitle` / `short`: the compact text phones show instead (Mobile.dc.html); wider screens show the full text. */
+export function Banner({ title, children, action, icon = "warn", shortTitle, short }: {
+  title: ReactNode; children?: ReactNode; action?: ReactNode; icon?: IconName; shortTitle?: ReactNode; short?: ReactNode;
+}) {
+  const both = (full: ReactNode, compact: ReactNode) => compact ? <><span className="b-full">{full}</span><span className="b-short">{compact}</span></> : full;
   return (
     <div className="alert" role="status">
       <Icon name={icon} />
-      <div className="body"><b>{title}</b>{children && <div>{children}</div>}</div>
+      <div className="body"><b>{both(title, shortTitle)}</b>{children && <div>{both(children, short)}</div>}</div>
       {action}
     </div>
   );

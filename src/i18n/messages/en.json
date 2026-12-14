@@ -434,7 +434,10 @@
       "ageToday": "today",
       "ageDays": "{count, plural, one {{n} day ago} other {{n} days ago}}",
       "more": "{n} more",
-      "review": "Review submissions"
+      "review": "Review submissions",
+      "titleShort": "{count, plural, one {{n} submission waiting} other {{n} submissions waiting}}",
+      "bodyShort": "{amount} to review",
+      "reviewShort": "Review"
     },
     "kpi": {
       "institutions": "Total institutions",

@@ -299,6 +299,7 @@ select.in { appearance: none; padding-right: 34px; background-image: url("data:i
 .alert .body { flex: 1; min-width: 220px; }
 .alert .body b { color: var(--wn); }
 .alert .body div { font-size: 12.5px; color: var(--tx); }
+.alert .b-short { display: none; }
 .msg { border-radius: 10px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; font-size: 13.5px; }
 .msg.er { border: 1px solid var(--er); background: var(--ers); color: var(--er); }
 .msg.ok { border: 1px solid var(--ok); background: var(--oks); color: var(--ok); }
@@ -481,6 +482,10 @@ a.li:hover { background: var(--sf2); }
   .alert .body { min-width: 0; font-size: 13px; }
   .alert .body div { font-size: 12px; }
   .sa .ph-hd:not(.keep) > div:first-child .h1 { display: none; }
+  .alert .b-full { display: none; }
+  .alert .b-short { display: inline; }
+  .seg:not(.full) { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+  .seg > a, .seg > button { white-space: nowrap; flex: none; }
   .ph-hd.keep .h1 { font-size: 19px; }
   .ph-hd .acts:empty { display: none; }
 }

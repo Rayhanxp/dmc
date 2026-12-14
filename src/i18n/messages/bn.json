@@ -434,7 +434,10 @@
       "ageToday": "আজ",
       "ageDays": "{count, plural, other {{n} দিন আগে}}",
       "more": "আরও {n}টি",
-      "review": "রিভিউ করুন"
+      "review": "রিভিউ করুন",
+      "titleShort": "{count, plural, other {{n}টি জমা অপেক্ষায়}}",
+      "bodyShort": "রিভিউয়ের জন্য {amount}",
+      "reviewShort": "রিভিউ"
     },
     "kpi": {
       "institutions": "মোট প্রতিষ্ঠান",
