@@ -29,10 +29,10 @@ export function Notice({ tone, children, action }: { tone: "ok" | "er" | "wn"; c
 }
 
 /** Page-level warning banner (e.g. "3 remittances waiting"). */
-export function Banner({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+export function Banner({ title, children, action, icon = "warn" }: { title: ReactNode; children?: ReactNode; action?: ReactNode; icon?: IconName }) {
   return (
     <div className="alert" role="status">
-      <Icon name="warn" />
+      <Icon name={icon} />
       <div className="body"><b>{title}</b>{children && <div>{children}</div>}</div>
       {action}
     </div>

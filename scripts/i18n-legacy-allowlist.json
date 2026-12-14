@@ -4,7 +4,6 @@
     "phase4": [
       "src/app/(super-admin)/institutions/new/page.tsx",
       "src/app/(super-admin)/institutions/page.tsx",
-      "src/app/(super-admin)/overview/page.tsx",
       "src/app/(super-admin)/payments/page.tsx",
       "src/app/(super-admin)/payments/review-actions.tsx",
       "src/lib/reports.ts"
@@ -47,7 +46,6 @@
     "src/app/(institution)/submissions/page.tsx",
     "src/app/(super-admin)/institutions/new/page.tsx",
     "src/app/(super-admin)/institutions/page.tsx",
-    "src/app/(super-admin)/overview/page.tsx",
     "src/app/(super-admin)/payments/page.tsx",
     "src/app/(super-admin)/payments/review-actions.tsx",
     "src/lib/pdf/receipt.ts",
