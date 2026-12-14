@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -11,19 +12,28 @@ export type SessionProfile = {
   institutionId: string | null;
 };
 
-export async function getSessionProfile(): Promise<SessionProfile | null> {
+type Session = { kind: "none" } | { kind: "inactive" } | { kind: "ok"; profile: SessionProfile };
+
+/** One auth round-trip per request: layout and page share the result (React cache). */
+const loadSession = cache(async (): Promise<Session> => {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user) return { kind: "none" };
   const { data: profile } = await supabase
     .from("profiles").select("full_name, role, is_active").eq("id", user.id).single();
-  if (!profile || !profile.is_active) return null;
+  if (!profile || !profile.is_active) return { kind: "inactive" };
   let institutionId: string | null = null;
   if (profile.role === "institution_admin") {
+    // my_institution_id() is null when the admin's institution is inactive.
     const { data } = await supabase.rpc("my_institution_id");
     institutionId = (data as string | null) ?? null;
   }
-  return { id: user.id, email: user.email, fullName: profile.full_name, role: profile.role as Role, institutionId };
+  return { kind: "ok", profile: { id: user.id, email: user.email, fullName: profile.full_name, role: profile.role as Role, institutionId } };
+});
+
+export async function getSessionProfile(): Promise<SessionProfile | null> {
+  const s = await loadSession();
+  return s.kind === "ok" ? s.profile : null;
 }
 
 export function homeFor(role: Role) {
@@ -32,9 +42,12 @@ export function homeFor(role: Role) {
 
 /** Server-side role guard. Layouts call this; RLS is still the real wall. */
 export async function requireRole(role: Role): Promise<SessionProfile> {
-  const p = await getSessionProfile();
-  if (!p) redirect("/login");
+  const s = await loadSession();
+  if (s.kind === "none") redirect("/login");
+  // Signed in but deactivated, or institution switched off: end the session instead of leaving it half-open.
+  if (s.kind === "inactive") redirect("/auth/signout?reason=inactive");
+  const p = s.profile;
   if (p.role !== role) redirect(homeFor(p.role));
-  if (role === "institution_admin" && !p.institutionId) redirect("/login?error=no_institution");
+  if (role === "institution_admin" && !p.institutionId) redirect("/auth/signout?reason=no_institution");
   return p;
 }
