@@ -92,7 +92,11 @@
   "validation": {
     "invalid": "Invalid input",
     "email": "Enter a valid email address",
-    "passwordMin": "Password must be at least {min} characters"
+    "passwordMin": "Password must be at least {min} characters",
+    "passwordMax": "Password can be at most {max} characters",
+    "passwordMismatch": "The two passwords don’t match",
+    "passwordSame": "The new password must be different from the current one",
+    "currentRequired": "Enter your current password"
   },
   "ui": {
     "pagination": "Pagination",
@@ -191,5 +195,28 @@
     "askSuperAdmin": "Ask your institution’s Super Admin for a new link.",
     "tryLater": "Please try again in a few minutes.",
     "backToLogin": "Back to sign in"
+  },
+  "password": {
+    "setTitle": "Choose your password",
+    "setSubtitle": "{email} — choose a password for this account. You will sign in with it from now on.",
+    "setSubmit": "Save password",
+    "resetTitle": "New password",
+    "resetSubtitle": "{email} — choose a new password. All other devices will be signed out.",
+    "resetSubmit": "Change password",
+    "newPassword": "New password",
+    "confirmPassword": "Type it again",
+    "currentPassword": "Current password",
+    "rule": "At least {min} characters",
+    "saving": "Saving…",
+    "notYou": "Not you? Sign out",
+    "sessionMissing": "Your session has ended. Please sign in again.",
+    "recoveryExpired": "The reset window has closed. Ask the Super Admin for a new reset link.",
+    "backHome": "Back to sign in",
+    "statusFailed": "Your password changed, but its status could not be saved. Try again; if it keeps failing, tell the Super Admin.",
+    "reauthNeeded": "For security, sign in again and then change your password.",
+    "wrongCurrent": "Current password is wrong",
+    "tooManyAttempts": "Too many attempts. Try again in a few minutes.",
+    "changed": "Password changed.",
+    "changedOthersFailed": "Password changed, but other devices could not be signed out."
   }
 }
