@@ -415,3 +415,25 @@ a.li:hover { background: var(--sf2); }
 .gal-sec { display: flex; flex-direction: column; gap: 12px; }
 .gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 .frame { border: 1px dashed var(--bd); border-radius: var(--r-lg); overflow: hidden; }
+
+/* shell helpers */
+.tb .desk { display: contents; }
+@media (max-width: 759px) { .tb .desk { display: none; } .tb .mob .mob-t { font-size: 16px; font-weight: 600; } }
+
+/* phone refinements (Mobile.dc.html) */
+.kv .short { display: none; }
+@media (max-width: 759px) {
+  .row.qas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .row.qas .qa { flex-direction: column; gap: 6px; padding: 6px 2px; background: transparent; border: 0; box-shadow: none; font-size: 12px; text-align: center; justify-content: flex-start; }
+  .row.qas .qa .i { width: 40px; height: 40px; border-radius: 10px; }
+  .kv.has-short .full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+  .kv.has-short .short { display: inline; }
+  .alert { padding: 10px 12px; gap: 10px; flex-wrap: nowrap; }
+  .alert > .ic { display: none; }
+  .alert .body { min-width: 0; font-size: 13px; }
+  .alert .body div { font-size: 12px; }
+  .sa .ph-hd > div:first-child .h1 { display: none; }
+  .ph-hd .acts:empty { display: none; }
+}
+.sheet .chk { margin-left: auto; color: var(--pr); display: inline-flex; }
+@media (min-width: 760px) and (max-width: 1199px) { .row.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }

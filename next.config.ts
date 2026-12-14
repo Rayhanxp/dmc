@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   serverExternalPackages: ["pdf-lib", "@pdf-lib/fontkit"],
   // fonts are read from node_modules at runtime; make sure deployments ship them
   outputFileTracingIncludes: {

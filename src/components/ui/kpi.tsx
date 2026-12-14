@@ -1,17 +1,21 @@
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
-import { formatBDT } from "@/lib/money";
+import { formatBDT, formatBDTShort } from "@/lib/money";
 
 export { Chip } from "./chip";
 
 /** KPI card. Money values go through formatBDT (never float maths here: pass the NUMERIC string from SQL). */
-export function Kpi({ label, value, sub, icon, tone, money = true }: {
-  label: string; value: number | string; sub?: ReactNode; icon?: IconName; tone?: "er" | "ok" | "wn" | "pr"; money?: boolean;
+/** `short`: on phones the card shows lakh shorthand (৳ 43.5L); the full figure stays for screen readers and wider screens. */
+export function Kpi({ label, value, sub, icon, tone, money = true, short }: {
+  label: string; value: number | string; sub?: ReactNode; icon?: IconName; tone?: "er" | "ok" | "wn" | "pr"; money?: boolean; short?: boolean;
 }) {
+  const shortOn = money && short;
   return (
     <div className={`cd kp ${tone ? `t-${tone}` : ""}`}>
       <div className="kl">{icon && <Icon name={icon} />}{label}</div>
-      <div className="kv num">{money ? formatBDT(value) : value}</div>
+      <div className={`kv num ${shortOn ? "has-short" : ""}`}>
+        {shortOn ? <><span className="full">{formatBDT(value)}</span><span className="short" aria-hidden>{formatBDTShort(value)}</span></> : money ? formatBDT(value) : value}
+      </div>
       {sub && <div className="ks">{sub}</div>}
     </div>
   );
