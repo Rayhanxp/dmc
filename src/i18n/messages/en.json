@@ -155,5 +155,24 @@
     "loadError": "Could not load the report.",
     "empty": "No data",
     "truncated": "Showing the first {count} on screen. Download CSV or Excel for all rows."
+  },
+  "email": {
+    "_note": "Supabase email templates cannot call t(); Phase 2's npm run email:templates builds the bilingual HTML from these. The template inserts the link itself.",
+    "invite": {
+      "subject": "Your Kosh account",
+      "heading": "You're invited to Kosh",
+      "body": "An admin account has been created for you on Kosh to view and manage your institution's finances. Use the button below to set your password.",
+      "button": "Set your password",
+      "expiry": "The link works for {hours} hours and can be used only once.",
+      "ignore": "If you weren't expecting this invitation, you can ignore this email."
+    },
+    "reset": {
+      "subject": "Reset your Kosh password",
+      "heading": "Password reset",
+      "body": "We received a request to reset the password for your Kosh account. Use the button below to choose a new password.",
+      "button": "Choose a new password",
+      "expiry": "The link works for {hours} hours and can be used only once.",
+      "ignore": "If you didn't ask for this, ignore this email; your password won't change."
+    }
   }
 }
