@@ -1,175 +1,159 @@
-# Phase 2 — Auth: PLAN (অনুমোদনের অপেক্ষায়)
+# Phase 2 — Auth: PLAN v2 (অনুমোদনের অপেক্ষায়)
 
-> Status: **শুধু plan।** অনুমোদনের আগে কোনো কোড, migration বা Supabase setting বদলানো হবে না।
-> Branch: `claude/phase-2-auth` (base: `main` @ `dd872b1`).
+> Status: **শুধু plan।** আপনার OK-এর আগে কোনো কোড, migration বা Supabase setting বদলানো হবে না।
+> Branch: `claude/phase-2-auth` (base: `main` @ `2f58a8a`, i18n PR #6 merge-এর পরে)।
+> v1 থেকে যা বদলেছে: আপনার সিদ্ধান্ত (email Option A, 24 ঘণ্টা মেয়াদ, MFA আলাদা Phase 2b, preview URL নয়, migration 013) আর দ্বিভাষিক নিয়ম (hard rule 11)।
 
-## 0. এখনকার অবস্থা (audit)
+## আপনার সিদ্ধান্ত (লক করা)
 
-| বিষয় | এখন কী আছে | সমস্যা |
+| বিষয় | সিদ্ধান্ত |
+|---|---|
+| Email | **Option A:** Super Admin app-এর ভেতরে invite/reset link তৈরি করেন। Link **একবারই** দেখানো হয়, সাথে "কপি" বোতাম; "নতুন link তৈরি করুন" আগেরটা বাতিল করে। Link একবারই ব্যবহার করা যায়। এখন কোনো SMTP নেই। পরে SMTP চালু করা যাবে **শুধু config দিয়ে**, কোড বদলাতে হবে না (§৭)। |
+| মেয়াদ | ২৪ ঘণ্টা: Dashboard → Authentication → Sign In / Providers → Email → **Email OTP Expiration = 86400** (সর্বোচ্চ)। Invite আর reset দুটোই এই এক setting থেকে। |
+| MFA | আলাদা **Phase 2b** PR। |
+| URL | Site URL `https://dmc-rust.vercel.app`; Redirect URLs `http://localhost:3000/**` আর `https://dmc-rust.vercel.app/**`। **Preview URL যোগ হবে না।** |
+| Migration | `013_auth_password_state.sql` (012 হলো `preferred_language`)। |
+
+## 0. এখনকার অবস্থা
+
+| বিষয় | এখন | সমস্যা |
 |---|---|---|
-| Login | `signInWithPassword`, role অনুযায়ী redirect | ঠিক আছে |
-| Admin invite | `inviteUserByEmail(email, { data })`, তারপর `link_institution_admin` | **`redirectTo` দেওয়া নেই, invite link ধরার মতো কোনো page-ও নেই।** তাই invite পাওয়া admin এখন password set করতে পারেন না। |
-| Forgot / reset password | নেই | — |
-| Change password | নেই (design-এ আছে: SA-Settings, IA-Settings) | — |
-| Super Admin প্রথম login | seed script temporary password print করে | পরে password বদলাতে বাধ্য করা হয় না |
-| Email পাঠানো | Supabase-এর built-in SMTP | শুধু org team member-দের কাছে যায়; আসল admin-রা invite পাবেন না (§৭ দেখুন) |
+| Login | `signInWithPassword`, role অনুযায়ী redirect; দ্বিভাষিক (PR #6) | ঠিক আছে |
+| Admin invite | `inviteUserByEmail` → `link_institution_admin` | `redirectTo` নেই, link ধরার page নেই, আর built-in SMTP আসল admin-দের email পাঠায় না। **ফলে invite পাওয়া admin এখন ঢুকতেই পারেন না।** |
+| Forgot / reset / change password | নেই | — |
+| Super Admin প্রথম login | seed script temporary password print করে | পরে বদলাতে বাধ্য করা হয় না |
+| ভাষা | `actions/institutions.ts`, `validators/institution.ts`, institutions page legacy (শুধু বাংলা) | এই phase-এ যেটুকু ছুঁবো, সেটুকু `t()`-তে আনব (§৮) |
 
-## 1. মূল নকশা: `token_hash` + server-side verify (PKCE-এর ঝামেলা ছাড়া)
+## 1. মূল নকশা: `token_hash` + server-side verify
 
-`inviteUserByEmail` আর `resetPasswordForEmail` server থেকে ডাকা হয়। তাই default implicit link (`#access_token=…`) server দেখতে পায় না। Supabase-এর SSR নির্দেশনা অনুযায়ী এভাবে করব:
+1. Link তৈরি হয় server-এ, `auth.admin.generateLink()` দিয়ে (service role, **শুধু server action-এ**, hard rule 1)। ফেরত আসা `properties.hashed_token` দিয়ে আমরা নিজের link বানাই:
+   `${NEXT_PUBLIC_SITE_URL}/auth/confirm?token_hash=…&type=invite|recovery`
+   Supabase-এর নিজের `action_link` ব্যবহার করব না, তাই Redirect URL allowlist-এর উপর নির্ভরতাও নেই।
+2. **`/auth/confirm`:**
+   - GET-এ **verify করে না।** শুধু "চালিয়ে যান / Continue" বোতাম দেখায়। কারণ WhatsApp/Outlook-এর link preview আর mail scanner link আগেই GET করে ফেলে; তাতে এক-বারের link নষ্ট হয়।
+   - বোতাম চাপলে (POST, server action) `verifyOtp({ token_hash, type })`।
+3. কোথায় যাবে তা ঠিক হয় **`type` থেকে**, URL-এর কোনো `next` param থেকে নয় (open redirect নেই):
+   `invite` → `/set-password` · `recovery` → `/reset-password`।
+4. Link-টা চাবির মতো: যার হাতে থাকবে সে ঢুকতে পারবে। তাই
+   - **DB-তে বা log-এ link সংরক্ষণ হয় না।** শুধু একবার Super Admin-এর screen-এ দেখানো হয়।
+   - Audit log-এ শুধু ঘটনা যায় ("link তৈরি হয়েছে", কার জন্য, কে), link নয়।
 
-1. **Email template** (Dashboard → Auth → Email Templates)। Link হবে
-   `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=invite`। Reset-এর জন্য `type=recovery`। টেমপ্লেট বাংলা আর English দুই ভাষায় থাকবে; HTML `docs/auth-email-templates.md`-এ দেব।
-2. `redirectTo` সবসময় হবে `${NEXT_PUBLIC_SITE_URL}/auth/confirm`। এটা নতুন env var।
-3. **`/auth/confirm`** page:
-   - GET-এ **verify করবে না।** শুধু একটা "চালিয়ে যান / Continue" বোতাম দেখাবে।
-   - বোতাম চাপলে (POST, server action) `verifyOtp({ token_hash, type })` চলবে।
-   - কারণ: Outlook বা অফিসের mail scanner email-এর link আগেই GET করে ফেলে। এক-বারের link তাতে নষ্ট হয়ে যায়, ইউজার পান "expired"। Supabase docs ঠিক এটাই সুপারিশ করে।
-4. Verify হলে কোথায় যাবে তা ঠিক হয় **`type` থেকে**, URL-এর কোনো `next` param থেকে নয়। তাই open redirect-এর কোনো সুযোগ নেই।
-   - `invite` → `/set-password`
-   - `recovery` → `/reset-password`
-5. Fallback: `RedirectTo` allowlist-এ না থাকলে Supabase Site URL-এ পাঠায় (`/?token_hash=…`)। Middleware তখন সেই query `/auth/confirm`-এ forward করবে।
+## 2. Pages / routes (সব দ্বিভাষিক, `t()` দিয়ে)
 
-## 2. Pages / routes
-
-| Route | কে দেখবে | কাজ |
+| Route | কে | কাজ |
 |---|---|---|
-| `/login` (বদল) | সবাই | "পাসওয়ার্ড ভুলে গেছেন?" link যোগ হবে |
-| `/auth/confirm` | public | উপরের §১ |
-| `/auth/link-error?reason=expired\|used\|invalid` | public | পরিষ্কার বাংলা বার্তা আর পরের ধাপ। Recovery হলে → `/forgot-password`। Invite হলে → "Super Admin-কে নতুন invite পাঠাতে বলুন"। |
-| `/forgot-password` | public | Email দিলে `resetPasswordForEmail`। **Account থাকুক বা না থাকুক, একই বার্তা দেখাবে** (account enumeration বন্ধ)। 429 এলে বলবে "একটু পরে চেষ্টা করুন"। |
-| `/set-password` | invite session | নতুন password আর confirm। তারপর `updateUser({ password })`, `mark_password_set('set')` আর home-এ redirect। |
-| `/reset-password` | recovery session | একই form। তারপর `signOut({ scope: 'others' })` (অন্য device-গুলো বের হয়ে যাবে), `mark_password_set('reset')` আর home। |
-| Settings → Security → "পাসওয়ার্ড বদলান" (SA আর IA দুজনেরই) | logged in | বর্তমান password, নতুন password আর confirm। বর্তমান password যাচাই হবে `signInWithPassword` দিয়ে। তারপর `updateUser`, `mark_password_set('changed')` আর "অন্য device থেকে sign out" (ঐচ্ছিক checkbox)। "শেষ বদল: N দিন আগে" দেখাবে, design অনুযায়ী। |
+| `/auth/confirm` | public | §১ |
+| `/auth/link-error?reason=expired\|used\|invalid` | public | পরিষ্কার বার্তা আর পরের ধাপ: "Super Admin-এর কাছে নতুন link চান"। |
+| `/set-password` | invite session | নতুন password + confirm → `updateUser({ password })` → `mark_password_set('set')` → home। |
+| `/reset-password` | recovery session | একই form → `signOut({ scope: 'others' })` → `mark_password_set('reset')` → home। |
+| `/forgot-password` | public | **SMTP বন্ধ থাকলে** (এখন): email form নয়, বার্তা দেখাবে — "আপনার প্রতিষ্ঠানের Super Admin-এর কাছে reset link চান।" **SMTP চালু হলে** (config): email form → `resetPasswordForEmail`; account থাকুক বা না থাকুক একই বার্তা (enumeration বন্ধ); 429 → "একটু পরে চেষ্টা করুন"। |
+| `/login` (বদল) | সবাই | "পাসওয়ার্ড ভুলে গেছেন?" link |
+| Settings → Security → "পাসওয়ার্ড বদলান" (SA আর IA) | logged in | বর্তমান password যাচাই (`signInWithPassword`) → `updateUser` → `mark_password_set('changed')`; "অন্য device থেকে sign out" checkbox; "শেষ বদল: …" (design অনুযায়ী)। |
 
-**জোর করে password set করানো:**
-- `profiles.password_set_at` null হলে `requireRole()` সোজা `/set-password`-এ পাঠাবে, app-এর অন্য কিছু খুলবে না।
-- এটা invite-এ আসা admin-দের ক্ষেত্রে খাটবে।
-- **Seed করা Super Admin-এর ক্ষেত্রেও খাটবে।** তাই temporary password বদলাতেই হবে।
+**জোর করে password set:** `profiles.password_set_at` null হলে `requireRole()` সোজা `/set-password`-এ পাঠায়; app-এর আর কিছু খোলে না। Invite-এ আসা admin আর seed করা Super Admin — দুজনের ক্ষেত্রেই।
 
-**Password নিয়ম:**
-- কমপক্ষে ৮ অক্ষর, Zod দিয়ে যাচাই।
-- Supabase Dashboard-এও minimum ৮ সেট করা হবে, যাতে server-ও একই নিয়ম মানে।
-- Leaked-password check Supabase-এর Pro plan-এ পাওয়া যায়। তাই এটা ঐচ্ছিক।
+**Password নিয়ম:** কমপক্ষে ৮ অক্ষর (Zod key `validation.passwordMin`); Dashboard-এও minimum 8। Confirm না মিললে `validation.passwordMismatch`।
 
-## 3. Invite flow (Super Admin)
+## 3. Super Admin-এর link তৈরি (Option A)
 
-1. প্রতিষ্ঠানের page থেকে Invite দেওয়া হবে: নাম আর email।
-2. Server action:
-   - `requireRole('super_admin')` (আগের মতোই)
-   - `inviteUserByEmail(email, { redirectTo, data })`
-   - `link_institution_admin`। এটা ব্যর্থ হলে আগের মতোই user মুছে ফেলা হবে।
-3. প্রতিষ্ঠানের page-এ admin তালিকায় status দেখাবে:
-   - "Invite pending" (`password_set_at` null)
-   - "Active"
-   - "Inactive"
-4. **Invite আবার পাঠান**: শুধু pending admin-এর জন্য।
-5. **Invite link কপি করুন** (§৭-এর Option A বেছে নিলে):
-   - `auth.admin.generateLink({ type: 'invite' | 'magiclink' })` থেকে `hashed_token` নিয়ে আমাদের নিজের `/auth/confirm?token_hash=…&type=invite` link বানানো হবে।
-   - এতে কোনো email যায় না, email limit-ও লাগে না। Super Admin link-টা WhatsApp-এ পাঠাবেন।
-   - Link-টা একটা চাবির মতো: যার হাতে থাকবে সে ঢুকতে পারবে। তাই শুধু Super Admin দেখতে পাবেন, আর মেয়াদ থাকবে OTP expiry পর্যন্ত।
-6. সব ঘটনা audit log-এ যাবে: `invite_admin`, `invite_resent`, `invite_link_copied`।
+প্রতিষ্ঠানের page-এ admin তালিকা, প্রতিটি admin-এর status: **Invite pending** (`password_set_at` null) / **Active** / **Inactive**।
 
-## 4. DB: migration `012_auth_password_state.sql`
+| কাজ | কখন | ভেতরে |
+|---|---|---|
+| **Admin যোগ করুন** (নাম, email) | নতুন admin | `generateLink({ type: 'invite', email, options: { data } })` → user তৈরি হয় → `link_institution_admin` (ব্যর্থ হলে আগের মতো user মুছে ফেলা) → link modal-এ দেখানো |
+| **নতুন invite link** | pending admin | আবার `generateLink({ type: 'invite' })` → নতুন token আগেরটার জায়গা নেয় |
+| **Reset link তৈরি করুন** | active admin (password ভুলে গেলে) | `generateLink({ type: 'recovery' })` → নতুন token আগের recovery token-এর জায়গা নেয় |
 
-- `profiles.password_set_at timestamptz`।
-  - Backfill: যাঁরা আগে login করেছেন (`auth.users.last_sign_in_at` আছে), তাঁদের জন্য `now()`। ফলে আপনার বর্তমান Super Admin আটকাবেন না।
-- `mark_password_set(p_kind text)`: SECURITY DEFINER।
-  - শুধু `auth.uid()`-এর নিজের row বদলায়।
-  - `p_kind` হতে পারে শুধু `set`, `reset` বা `changed`।
-  - Audit log লেখে।
-  - Client-কে `profiles`-এ সরাসরি UPDATE grant **দেওয়া হবে না**, আগের মতোই।
-- `log_invite_event(p_user, p_action)`: SECURITY DEFINER, শুধু Super Admin ডাকতে পারবেন।
-- PGlite test:
-  - backfill
-  - নিজেরটা ছাড়া অন্য কারো row বদলানো যায় না
-  - অজানা `p_kind` প্রত্যাখ্যাত হয়
-  - anon ডাকতে পারে না
-  - audit row তৈরি হয়
-- `docs/ALL-MIGRATIONS.sql` আবার তৈরি করা হবে।
+**Link modal:** link একবার দেখায়, "কপি" বোতাম (কপি হলে toast), মেয়াদ ("২৪ ঘণ্টা, একবারই ব্যবহারযোগ্য"), আর সতর্কতা "যার হাতে link থাকবে সে এই account-এ ঢুকতে পারবে — শুধু admin-কে সরাসরি পাঠান।" Modal বন্ধ করলে link আর দেখা যায় না; দরকারে "নতুন link" — তাতে আগেরটা বাতিল।
 
-## 5. Redirect URLs আর env
+**"নতুন link আগেরটা বাতিল করে" — কেন, আর কী যাচাই করতে হবে:** Supabase প্রতি user-এর প্রতি ধরনের (invite/recovery) একটাই token রাখে; নতুন link তৈরি করলে পুরনো token মুছে যায়। এটা Supabase-এর ভেতরের আচরণ, তাই আমি শুধু docs-এর উপর ভরসা করব না: PR-এর manual checklist-এ থাকবে "পুরনো link খুললে 'used/invalid' আসে কিনা"। না মিললে আমি রিপোর্ট করব, workaround দিয়ে ঢাকব না (rule 7)।
+
+**Super Admin নিজের password ভুলে গেলে:** app-এ কাউকে বলার নেই, তাই local script `scripts/recovery-link.mjs <email>` — আপনার PC-তে `.env.local`-এর service role key দিয়ে চলে, একই `/auth/confirm` recovery link print করে। কোনো data লেখে না (শুধু recovery token বদলায়); তবু চালানোর আগে email নিশ্চিত করতে বলবে।
+
+**Audit** (`audit.actions.*` দুই ভাষায়): `invite_admin` (আছে), `invite_link_created`, `reset_link_created`, `password_set`, `password_reset`, `password_changed`।
+
+## 4. DB: migration `013_auth_password_state.sql`
+
+- `profiles.password_set_at timestamptz`। Backfill: যাঁরা আগে login করেছেন (`auth.users.last_sign_in_at` আছে) তাঁদের `now()` — ফলে আপনার বর্তমান Super Admin আটকাবেন না।
+- `mark_password_set(p_kind text)`: SECURITY DEFINER; শুধু `auth.uid()`-এর নিজের row; `p_kind` ∈ `set` / `reset` / `changed`; audit লেখে। Client-কে `profiles`-এ সরাসরি UPDATE grant দেওয়া হবে না।
+- `log_auth_link(p_user uuid, p_kind text)`: SECURITY DEFINER, শুধু Super Admin; `p_kind` ∈ `invite` / `recovery`; শুধু ঘটনা লেখে, link নয়।
+- PGlite test (`supabase/tests/auth-password.test.mjs`): backfill; অন্যের row বদলানো যায় না; অজানা `p_kind` প্রত্যাখ্যাত; anon ডাকতে পারে না; IA `log_auth_link` ডাকতে পারে না; audit row তৈরি হয়।
+- `docs/ALL-MIGRATIONS.sql` regenerate।
+
+## 5. URL আর env
 
 | জায়গা | মান |
 |---|---|
-| Supabase → Auth → URL Configuration → **Site URL** | `https://dmc-rust.vercel.app` |
-| **Redirect URLs** (allowlist) | `http://localhost:3000/**`<br>`https://dmc-rust.vercel.app/**` |
+| Supabase → Auth → URL Configuration → Site URL | `https://dmc-rust.vercel.app` |
+| Redirect URLs | `http://localhost:3000/**`, `https://dmc-rust.vercel.app/**` |
+| Email OTP Expiration | `86400` |
 | `.env.local` | `NEXT_PUBLIC_SITE_URL=http://localhost:3000` |
 | Vercel → Production env | `NEXT_PUBLIC_SITE_URL=https://dmc-rust.vercel.app` |
+| `AUTH_EMAIL_MODE` (server-only) | `link` (default, এখন) অথবা `smtp` (পরে) |
 
-- Vercel preview deploy-এর URL এই allowlist-এ নেই। Preview-এ invite বা reset পরীক্ষা করতে হলে `https://*-<team>.vercel.app/**` যোগ করতে হবে। এটা ঐচ্ছিক; আপনি ঠিক করবেন।
-- Email OTP expiry (Auth → Providers → Email) default 3600 সেকেন্ড, অর্থাৎ ১ ঘণ্টা। Supabase-ও এটাই সুপারিশ করে।
-- Invite আর reset দুটোর expiry **একই setting** থেকে আসে। তাই "আবার পাঠান" বোতাম রাখছি।
+`NEXT_PUBLIC_SITE_URL` যাচাই: http/https হতে হবে, শেষের `/` বাদ; ভুল হলে link তৈরি না করে Super Admin-কে স্পষ্ট বার্তা।
+Preview deploy-এ link কাজ করবে না (allowlist-এ নেই) — আপনার সিদ্ধান্ত অনুযায়ী; Preview-তে auth flow পরীক্ষা হবে না।
 
-## 6. Error handling
+## 6. Error handling (সব বার্তা `t()` থেকে)
 
-| ঘটনা | ইউজার কী দেখবেন |
+| ঘটনা | ইউজার কী দেখেন |
 |---|---|
-| Link-এর মেয়াদ শেষ (`otp_expired`) | "Link-এর মেয়াদ শেষ।" সাথে নতুন link পাওয়ার পথ। |
-| Link আগেই ব্যবহার হয়েছে বা ভুল | "Link আর কাজ করছে না।" সাথে একই পথ। |
-| `token_hash` বা `type` নেই, অথবা অজানা `type` | invalid |
-| Verify হয়েছে কিন্তু profile inactive, বা প্রতিষ্ঠান inactive | Sign out করে বার্তা দেখাবে (এখনকার `/auth/signout?reason=` ব্যবস্থা) |
-| Session ছাড়া `/set-password` বা `/reset-password` খোলা | `/login`-এ পাঠাবে |
+| মেয়াদ শেষ (`otp_expired`) | "Link-এর মেয়াদ শেষ। Super Admin-এর কাছে নতুন link চান।" |
+| আগেই ব্যবহার হয়েছে / ভুল / নতুন link তৈরি হয়ে গেছে | "Link আর কাজ করছে না।" + একই পথ |
+| `token_hash`/`type` নেই বা অজানা `type` | invalid |
+| Verify হলো কিন্তু profile বা প্রতিষ্ঠান inactive | sign out + বার্তা (`/auth/signout?reason=`) |
+| Session ছাড়া `/set-password` বা `/reset-password` | `/login` |
 | Rate limit (429) | "অনেকবার চেষ্টা হয়েছে, কয়েক মিনিট পর আবার করুন" |
-| SMTP ব্যর্থ বা `email_address_not_authorized` | Super Admin-কে স্পষ্ট বার্তা: "Email যায়নি: SMTP সেট করা নেই।" সাথে "Link কপি করুন" বোতাম। চুপচাপ কোনো workaround করা হবে না। |
+| `generateLink` ব্যর্থ / site URL ভুল | Super Admin-কে আসল কারণসহ বার্তা; চুপচাপ কিছু নয় |
+| `smtp` mode-এ email ব্যর্থ | "Email যায়নি" + "Link তৈরি করুন" বিকল্প |
 
-## 7. Email পাঠানো: সীমা আর বিকল্প (**আপনার সিদ্ধান্ত লাগবে**)
+## 7. পরে SMTP চালু করা — শুধু config
 
-**Supabase built-in SMTP:** (docs যাচাই করা হয়েছে, Dec 2026)
-- **শুধু আপনার Supabase organization-এর team member-দের email-এ পাঠায়।** অন্য ঠিকানায় পাঠালে `email_address_not_authorized` আসে।
-- তাই **আসল institution admin-রা invite বা reset email পাবেন না।**
-- সীমা পুরো project মিলিয়ে ঘণ্টায় মাত্র কয়েকটা email (এখন ২টা; Supabase না জানিয়ে বদলাতে পারে)। চলতি মান Dashboard → Auth → Rate Limits-এ দেখা যায়।
-- Supabase নিজেই বলে এটা production-এর জন্য নয়।
+1. Supabase → Auth → SMTP Settings-এ provider বসান (তখন B: Gmail, বা C: Resend + domain)।
+2. Email template বসান: `npm run email:templates` `src/i18n/messages/{bn,en}.json`-এর `email.*` থেকে **এক email-এ দুই ভাষার** HTML বানায় (`docs/auth-email-templates/invite.html`, `recovery.html`), link হবে `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite|recovery`। Supabase template প্রতি-user ভাষা বোঝে না, তাই দুই ভাষা একসাথে।
+3. Vercel env-এ `AUTH_EMAIL_MODE=smtp`।
 
-**নিজের SMTP দিলে:** default সীমা ঘণ্টায় ৩০টা, Dashboard থেকে বাড়ানো যায়। আমাদের পরিমাণ খুবই কম (কয়েক ডজন admin)।
+তখন: "Admin যোগ করুন" email-ও পাঠাবে (link modal-ও থাকবে fallback হিসেবে), আর `/forgot-password` email form দেখাবে। কোড একই।
 
-| Option | খরচ | Setup-এর কষ্ট | ভালো দিক | খারাপ দিক |
-|---|---|---|---|---|
-| **A. Email ছাড়াই "Link কপি" + WhatsApp** | ৳০ | নেই (কোডেই থাকবে) | আজই কাজ করে; spam folder-এর ঝামেলা নেই | Admin নিজে "forgot password" করতে পারবেন না, Super Admin-কে নতুন link দিতে হবে। Super Admin নিজের password ভুলে গেলে লাগবে local script `scripts/recovery-link.mjs` (service role key, শুধু আপনার PC-তে)। |
-| **B. Gmail SMTP + App Password** | ৳০ | কম (~১০ মিনিট; Gmail-এ 2FA চালু থাকতে হবে) | Domain লাগে না | Sender একটা ব্যক্তিগত Gmail; দিনে কয়েকশো email-এর সীমা; কখনো spam-এ যেতে পারে; account-টা আপনার ব্যক্তিগত অ্যাকাউন্টের সাথে বাঁধা |
-| **C. Resend (নিজের domain সহ)** | Free tier প্রায় ৩,০০০/মাস (১০০/দিন), domain প্রায় $১০–১৫/বছর | মাঝারি (domain কেনা, DNS-এ SPF/DKIM) | Supabase-এর সাথে সরাসরি integration; email যায় `no-reply@আপনার-domain` থেকে, তাই পেশাদার দেখায় আর inbox-এ পৌঁছানোর সম্ভাবনা ভালো | Domain লাগবেই। Domain verify না করলে শুধু নিজের ঠিকানায় পাঠানো যায়। |
-| **D. Brevo** | Free প্রায় ৩০০/দিন | মাঝারি | Domain ছাড়াও একজন verified sender দিয়ে শুরু করা যায় | Domain ছাড়া spam-এ যাওয়ার ঝুঁকি |
-| **E. Amazon SES** | প্রায় $০.১০ প্রতি ১,০০০টা | বেশি (AWS account, domain, sandbox থেকে বের হওয়ার আবেদন) | সবচেয়ে সস্তা, বড় হলেও চলবে | আমাদের ছোট পরিমাণের জন্য অনেক বেশি ঝামেলা |
+## 8. দ্বিভাষিক (hard rule 11)
 
-দাম আর free tier আমার জানা তথ্য থেকে লেখা। Signup-এর আগে provider-এর site-এ একবার মিলিয়ে নিন।
+- নতুন সব page, form, modal, toast, error, audit label → `t()`; নতুন namespace `auth.*` (বাড়বে), `password.*`, `links.*`, `settings.security.*`; Zod schema-তে key।
+- Server action → `ActionResult` (`Msg`), raw string compile হবে না।
+- এই phase-এ যে legacy ফাইল ছুঁবো সেটা পুরো migrate করে allowlist থেকে সরাব: `actions/institutions.ts`, `validators/institution.ts`, `(super-admin)/institutions/[id]/page.tsx` (admin তালিকা এখানে)। বাকি institutions পাতা Phase 4-এ।
+- Email template text আগেই catalog-এ আছে (`email.invite.*`, `email.reset.*`, PR #6); generator এই phase-এ।
+- Screenshot: bn/en × light/dark × 1440/390।
 
-**আমার সুপারিশ:**
-- **A সবসময় রাখব।** এটা fallback, SMTP নষ্ট হলেও কাজ চলবে।
-- পাশাপাশি **C (Resend + সস্তা domain)**, যখন domain নেবেন।
-- এখনই self-service "forgot password" লাগলে C-এর আগে অস্থায়ীভাবে **B** চালানো যায়।
+## 9. যা এই phase-এ নেই
 
-Phase 2-এর কোড সব option-এই চলবে; বদলায় শুধু Supabase-এর SMTP setting।
+- **TOTP MFA** → Phase 2b (আলাদা PR): Super Admin-এর জন্য payment approve/reject-এর আগে বাধ্যতামূলক।
+- "Active sessions" তালিকা: Supabase client API-তে নেই; শুধু "অন্য device থেকে sign out"।
+- Admin deactivate/মুছে ফেলা: Admin Management phase-এ।
+- SMTP চালু করা: আপনার সময়মতো, §৭।
 
-## 8. যা Phase 2-এ **নেই** (আলাদা সিদ্ধান্ত)
+## 10. Test আর যাচাই
 
-- **Two-step verification (TOTP MFA):** design অনুযায়ী Super Admin-এর জন্য "payment approve বা reject করার আগে বাধ্যতামূলক"। প্রস্তাব: Phase 2b হিসেবে আলাদা PR।
-- "Active sessions" তালিকা: Supabase client API-তে device তালিকা পাওয়া যায় না। তাই শুধু "Sign out others" বোতাম থাকবে।
-- Admin deactivate বা মুছে ফেলা (Admin Management): পরের phase-এ।
+- `tsc`, `lint`, `test:db` (+`auth-password`), `test:unit` (type → destination, error code → message key, password schema, site URL validator, email template generator output-এ দুই ভাষা + placeholder), `i18n:check`, `next build`।
+- Playwright (dev, DB ছাড়া): প্রতিটি page দুই ভাষায় render; validation; `/auth/confirm` GET-এ verify call হয় না; link modal-এ কপি; 390px + dark।
+- **Live পরীক্ষা আমি করব না** (DB-তে user তৈরি হয়)। PR-এ আপনার জন্য manual checklist:
+  1. Admin যোগ → link কপি → incognito-তে খুলে Continue → password set → dashboard
+  2. Logout → login
+  3. Super Admin "Reset link" → **পুরনো link আর কাজ করে না** + নতুনটা দিয়ে reset
+  4. "নতুন invite link" দিয়ে একই যাচাই
+  5. Settings থেকে password বদল
+  6. ২৪ ঘণ্টা পার হওয়া link → "মেয়াদ শেষ" (ঐচ্ছিক, সময় লাগে)
 
-## 9. Test আর যাচাই
+## 11. ধাপ (প্রতিটির পরে commit)
 
-- `tsc`, `lint`, `test:db` (নতুন `auth-password.test.mjs`), `test:unit` (link-type → destination mapping, error-code mapping, password schema), `next build`।
-- Playwright (dev, real DB ছাড়া):
-  - প্রতিটি page render হয়
-  - validation কাজ করে
-  - `/auth/confirm` GET-এ কোনো verify call হয় না
-  - 390px আর dark mode-এ screenshot
-- **Live পরীক্ষা আমি করব না।** এতে আপনার DB-তে user তৈরি হয়। PR-এ আপনার জন্য ধাপে ধাপে manual checklist থাকবে: invite → set password → logout → forgot → reset → change।
+1. Migration 013 + test + bundle
+2. `/auth/confirm`, `/auth/link-error`, middleware public paths
+3. `/set-password`, `/reset-password`, `requireRole`-এ জোর করে password set
+4. Super Admin link তৈরি (add admin, নতুন invite link, reset link, modal) + legacy institutions ফাইল migrate
+5. `/forgot-password` (link/smtp mode) + login link
+6. Settings → Security → change password (SA, IA)
+7. `scripts/recovery-link.mjs`, `npm run email:templates`
+8. Docs: `DEPLOY.md` (URL config, 86400, env, SMTP ধাপ, pg_cron), `.env.example`
+9. Screenshot, সব check, PR into `main` (চালানোর SQL: `013_auth_password_state.sql`)
 
-## 10. ধাপ (প্রতিটির পরে commit)
+## আপনার OK চাই
 
-1. Migration 012 আর তার test।
-2. `/auth/confirm`, `/auth/link-error`, middleware public paths আর token forward।
-3. `/set-password`, `/reset-password`, `requireRole`-এ জোর করে password set করানো।
-4. `/forgot-password` আর login-এ link।
-5. Settings → Security → change password (SA আর IA)।
-6. Invite-এ `redirectTo`, pending status, resend আর (A বেছে নিলে) copy link।
-7. Docs: `DEPLOY.md`-এ URL config, email template, SMTP ধাপ আর pg_cron; `.env.example`-এ `NEXT_PUBLIC_SITE_URL`।
-8. Screenshot, সব check, তারপর PR into `main`।
-
-## আপনার কাছে যে সিদ্ধান্তগুলো চাই
-
-1. **SMTP:** A, B, C, D বা E, অথবা মিলিয়ে কোনোটা। (সুপারিশ: A আর পরে C)
-2. **OTP expiry:** ১ ঘণ্টা (সুপারিশ) নাকি বেশি, যেমন ২৪ ঘণ্টা?
-3. **MFA:** Phase 2b আলাদা PR-এ (সুপারিশ), নাকি এই phase-এই?
-4. **Preview deploy URL** allowlist-এ যোগ হবে কি?
+এই plan অনুযায়ী Phase 2 শুরু করব কি? খেয়াল করবেন: **Settings → Security** এখন nav-এ "শীঘ্রই"; এই phase-এ শুধু Security অংশ চালু হবে, বাকি Settings Phase 6-এ।
