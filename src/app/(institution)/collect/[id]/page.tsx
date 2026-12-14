@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { formatDateTime } from "@/i18n/format";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +15,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
   const { data: allocs } = await supabase.from("payment_allocations")
     .select("amount, fee_obligations(period, fee_assignments(fee_types(name)))").eq("payment_id", id);
   const st = p.students as unknown as { student_code: string; full_name: string };
-  const when = new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date(p.paid_at));
+  const when = formatDateTime(p.paid_at, await getLocale());
   return (
     <div className="max-w-lg space-y-6">
       <div className="rounded-2xl border border-slate-200 bg-white p-6">

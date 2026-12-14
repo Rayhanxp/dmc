@@ -444,3 +444,14 @@ a.li:hover { background: var(--sf2); }
 .tw::-webkit-scrollbar, .tabs::-webkit-scrollbar, .sheet::-webkit-scrollbar, .md .mb::-webkit-scrollbar, .sb::-webkit-scrollbar { width: 8px; height: 8px; }
 .tw::-webkit-scrollbar-thumb, .tabs::-webkit-scrollbar-thumb, .sheet::-webkit-scrollbar-thumb, .md .mb::-webkit-scrollbar-thumb, .sb::-webkit-scrollbar-thumb { background: var(--bd); border-radius: 8px; }
 .tw::-webkit-scrollbar-track, .tabs::-webkit-scrollbar-track, .sheet::-webkit-scrollbar-track, .md .mb::-webkit-scrollbar-track, .sb::-webkit-scrollbar-track { background: transparent; }
+
+/* Login (no artboard: card + fields from the design system) */
+.auth { min-height: 100vh; display: grid; place-items: center; padding: 56px 16px 24px; background: var(--bg); position: relative; }
+.auth-tb { position: absolute; top: 14px; right: 16px; display: flex; gap: 8px; align-items: center; }
+.auth-cd { width: 100%; max-width: 380px; padding: 28px; }
+.auth-hd { margin-bottom: 20px; }
+.auth-hd .lo { width: 40px; height: 40px; border-radius: 11px; background: linear-gradient(135deg,#6366F1,#3B2FC9); color: #fff; font-weight: 600; display: grid; place-items: center; margin-bottom: 12px; }
+.auth-hd h1 { font-size: 20px; font-weight: 600; color: var(--tx); }
+.auth-hd p { font-size: 13.5px; color: var(--mu); margin-top: 2px; }
+.auth-f { display: flex; flex-direction: column; gap: 14px; }
+.auth-err { padding: 9px 12px; border-radius: 9px; background: var(--ers); color: var(--er); font-size: 13px; }

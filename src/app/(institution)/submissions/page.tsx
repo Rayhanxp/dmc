@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { formatDateTime } from "@/i18n/format";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
@@ -16,7 +18,7 @@ export default async function Submissions() {
     supabase.from("v_institution_financials").select("*").eq("institution_id", me.institutionId!).single(),
     supabase.from("remittance_submissions").select("id, amount, note, status, submitted_at, review_note").order("submitted_at", { ascending: false }),
   ]);
-  const fmt = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
+  const locale = await getLocale();
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-semibold text-slate-900">Super Admin-এর কাছে টাকা জমা</h1>
@@ -37,7 +39,7 @@ export default async function Submissions() {
             {rows?.map((r) => (
               <li key={r.id} className="px-4 py-3">
                 <div className="flex items-center justify-between"><span className="font-medium">{formatBDTFixed(r.amount)}</span><span className={`rounded-full px-2 py-0.5 text-xs ${BADGE[r.status]}`}>{LABEL[r.status]}</span></div>
-                <div className="text-xs text-slate-500">{fmt.format(new Date(r.submitted_at))}{r.note ? ` · ${r.note}` : ""}</div>
+                <div className="text-xs text-slate-500">{formatDateTime(r.submitted_at, locale)}{r.note ? ` · ${r.note}` : ""}</div>
                 {r.status === "rejected" && r.review_note && <div className="mt-1 text-xs text-rose-700">কারণ: {r.review_note}</div>}
               </li>
             ))}

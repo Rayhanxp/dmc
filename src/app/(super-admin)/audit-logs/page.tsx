@@ -1,5 +1,7 @@
+import { getTranslations } from "next-intl/server";
 import { AuditTable } from "@/components/shared/audit-table";
 
-export default function AuditLogs() {
-  return (<><h1 className="mb-6 text-2xl font-semibold text-slate-900">Audit log</h1><AuditTable showInstitution /></>);
+export default async function AuditLogs() {
+  const t = await getTranslations("audit");
+  return (<><h1 className="mb-6 text-2xl font-semibold text-slate-900">{t("title")}</h1><AuditTable showInstitution /></>);
 }

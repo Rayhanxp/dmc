@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { formatDateTime } from "@/i18n/format";
 import { createClient } from "@/lib/supabase/server";
 import { formatBDT, formatBDTFixed } from "@/lib/money";
 import { Chip } from "@/components/ui/kpi";
@@ -12,7 +14,7 @@ export default async function Payments() {
   const rows = (data ?? []) as unknown as Row[];
   const pending = rows.filter((r) => r.status === "pending");
   const done = rows.filter((r) => r.status !== "pending");
-  const fmt = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
+  const locale = await getLocale();
   return (
     <>
       <div><h1 className="h1">Payment Submissions</h1><div className="sub">প্রতিষ্ঠানের remittance আবেদন রিভিউ করুন</div></div>
@@ -21,7 +23,7 @@ export default async function Payments() {
         {pending.length === 0 ? <p className="empty">কোনো অপেক্ষমাণ আবেদন নেই</p> : pending.map((r) => (
           <div key={r.id} style={{ padding: "14px 18px", borderTop: "1px solid var(--bd)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-              <span className="nm"><span className="av">{r.institutions.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("")}</span><span><b>{r.institutions.name}</b><small>{r.institutions.code} · {fmt.format(new Date(r.submitted_at))}{r.note ? ` · ${r.note}` : ""}</small></span></span>
+              <span className="nm"><span className="av">{r.institutions.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("")}</span><span><b>{r.institutions.name}</b><small>{r.institutions.code} · {formatDateTime(r.submitted_at, locale)}{r.note ? ` · ${r.note}` : ""}</small></span></span>
               <span style={{ fontSize: 20, fontWeight: 600 }}>{formatBDT(r.amount)}</span>
             </div>
             <ReviewActions id={r.id} />
@@ -34,7 +36,7 @@ export default async function Payments() {
           <thead><tr><th>প্রতিষ্ঠান</th><th>তারিখ</th><th>নোট</th><th className="r">পরিমাণ</th><th>অবস্থা</th></tr></thead>
           <tbody>
             {done.map((r) => (
-              <tr key={r.id}><td>{r.institutions.name}</td><td>{fmt.format(new Date(r.submitted_at))}</td><td>{r.review_note ?? "—"}</td><td className="r">{formatBDTFixed(r.amount)}</td>
+              <tr key={r.id}><td>{r.institutions.name}</td><td>{formatDateTime(r.submitted_at, locale)}</td><td>{r.review_note ?? "—"}</td><td className="r">{formatBDTFixed(r.amount)}</td>
                 <td><Chip tone={r.status === "approved" ? "ok" : "er"}>{r.status === "approved" ? "Approved" : "Rejected"}</Chip></td></tr>
             ))}
             {!done.length && <tr><td colSpan={5} className="empty">এখনো কিছু নেই</td></tr>}

@@ -10,6 +10,8 @@ export type SessionProfile = {
   fullName: string;
   role: Role;
   institutionId: string | null;
+  /** 'bn' | 'en', or null when the user has not chosen yet (then the cookie decides). */
+  preferredLanguage: string | null;
 };
 
 type Session = { kind: "none" } | { kind: "inactive" } | { kind: "ok"; profile: SessionProfile };
@@ -19,8 +21,10 @@ const loadSession = cache(async (): Promise<Session> => {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { kind: "none" };
-  const { data: profile } = await supabase
-    .from("profiles").select("full_name, role, is_active").eq("id", user.id).single();
+  const { data: profile, error } = await supabase
+    .from("profiles").select("full_name, role, is_active, preferred_language").eq("id", user.id).maybeSingle();
+  // A failed query (e.g. migration 012 not applied yet) must surface, not quietly sign the user out as "inactive".
+  if (error) throw new Error(`profile lookup failed: ${error.message}`);
   if (!profile || !profile.is_active) return { kind: "inactive" };
   let institutionId: string | null = null;
   if (profile.role === "institution_admin") {
@@ -28,12 +32,20 @@ const loadSession = cache(async (): Promise<Session> => {
     const { data } = await supabase.rpc("my_institution_id");
     institutionId = (data as string | null) ?? null;
   }
-  return { kind: "ok", profile: { id: user.id, email: user.email, fullName: profile.full_name, role: profile.role as Role, institutionId } };
+  return { kind: "ok", profile: { id: user.id, email: user.email, fullName: profile.full_name, role: profile.role as Role, institutionId, preferredLanguage: profile.preferred_language ?? null } };
 });
 
 export async function getSessionProfile(): Promise<SessionProfile | null> {
   const s = await loadSession();
   return s.kind === "ok" ? s.profile : null;
+}
+
+/** The signed-in user's saved language, or null (signed out, inactive, or not chosen yet). Cached per request. */
+export async function getSessionLanguage(): Promise<string | null> {
+  // Supabase not configured (fresh checkout, dev gallery): there is no session to read; the cookie decides.
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return null;
+  const s = await loadSession();
+  return s.kind === "ok" ? s.profile.preferredLanguage : null;
 }
 
 export function homeFor(role: Role) {

@@ -16,12 +16,13 @@ Approved UI design (source of truth for look & layout): `design/*.dc.html` (open
 8. Timezone for month/day boundaries: Asia/Dhaka.
 9. Never insert fake students, payments or any dummy/demo data into a database (production or any owner project). Visual checks use dev-only static sample pages (`/dev/*`, `page.dev.tsx`), which are compiled out of production. There is no demo seed.
 10. Institution code is immutable (DB trigger); receipt numbers carry it.
+11. Bilingual app (bn default + en): every user-facing string goes through `t()` (`src/i18n/messages/{bn,en}.json`) — UI, aria-labels, Zod messages (keys), server-action results (`ActionResult`/`Msg`), toasts, audit labels, email templates. Latin digits, `formatBDT`, dates via `src/i18n/format.ts`. Institution name via `institutionName()`. PDFs always bilingual. Run `npm run i18n:check`; `scripts/i18n-legacy-allowlist.json` only shrinks.
 
 ## Working style
 - Developer is Bengali-speaking, on Windows + Git Bash (MINGW64). Reply in Bengali with English technical terms. Commands must work in Git Bash.
 - Explain WHY before big decisions; give options with tradeoffs when a real choice exists; the developer decides.
 - Ask only for decisions that truly need him. Otherwise choose the sensible default and state it.
-- Work in small steps. After each step run: `npx tsc --noEmit`, `npx next lint`, `cd supabase/tests && npm run test:db`, `npm run test:unit`, and `npx next build` before declaring done.
+- Work in small steps. After each step run: `npx tsc --noEmit`, `npx next lint`, `cd supabase/tests && npm run test:db`, `npm run test:unit`, `npm run i18n:check`, and `npx next build` before declaring done. CI (`.github/workflows/ci.yml`) runs tsc, lint, unit and i18n check — no DB, no secrets.
 - One branch per phase, created from the latest `main`. Each finished phase goes to `main` only through a Pull Request the developer approves (Bengali description, screenshots, test results, SQL to run first). Never merge directly.
 - Every new migration: regenerate `docs/ALL-MIGRATIONS.sql` (`npm run migrations:bundle`) and say which new files to run on the existing database.
 - UI: use the design classes (`.cd .bt .chip .in .fl .t .kp .qa .hd .ch1 ...`) and `components/ui/*`; match `design/` artboards. Bengali + English, tabular numbers, lakh grouping.

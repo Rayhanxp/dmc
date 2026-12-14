@@ -1,25 +1,24 @@
 "use client";
 import { useActionState } from "react";
+import { useTranslations } from "next-intl";
 import { login, type LoginState } from "@/actions/auth";
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/field";
 
 export function LoginForm({ notice }: { notice?: string }) {
+  const t = useTranslations("auth");
   const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
   const msg = state.error ?? notice;
   return (
-    <form action={action} className="space-y-4">
-      <label className="block text-sm font-medium text-slate-700">ইমেইল
-        <input name="email" type="email" required autoComplete="email"
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" />
-      </label>
-      <label className="block text-sm font-medium text-slate-700">পাসওয়ার্ড
-        <input name="password" type="password" required autoComplete="current-password"
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" />
-      </label>
-      {msg && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{msg}</p>}
-      <button disabled={pending}
-        className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
-        {pending ? "প্রবেশ হচ্ছে…" : "লগইন"}
-      </button>
+    <form action={action} className="auth-f">
+      <Field label={t("email")} required>
+        <Input name="email" type="email" autoComplete="email" />
+      </Field>
+      <Field label={t("password")} required>
+        <Input name="password" type="password" autoComplete="current-password" />
+      </Field>
+      {msg && <p role="alert" className="auth-err">{msg}</p>}
+      <Button type="submit" variant="primary" block loading={pending}>{pending ? t("submitting") : t("submit")}</Button>
     </form>
   );
 }

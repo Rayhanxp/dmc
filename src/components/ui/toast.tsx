@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { IconButton } from "./button";
 import { Icon } from "./icons";
@@ -27,6 +28,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 function ToastItem({ t, onClose }: { t: T; onClose: () => void }) {
+  const tc = useTranslations("common");
   useEffect(() => {
     if (t.tone === "er") return;
     const h = setTimeout(onClose, 5000);
@@ -36,9 +38,14 @@ function ToastItem({ t, onClose }: { t: T; onClose: () => void }) {
     <div className={`toast ${t.tone}`} role={t.tone === "er" ? "alert" : "status"}>
       <Icon name={t.tone === "ok" ? "ok" : t.tone === "wn" ? "warn" : "alert"} />
       <div className="body"><b>{t.title}</b>{t.body && <div className="hint">{t.body}</div>}</div>
-      <IconButton icon="x" label="বন্ধ করুন" small onClick={onClose} />
+      <IconButton icon="x" label={tc("close")} small onClick={onClose} />
     </div>
   );
+}
+
+/** Like useToast, but returns null outside a ToastProvider (e.g. the login page). */
+export function useOptionalToast(): Api | null {
+  return useContext(Ctx);
 }
 
 export function useToast(): Api {

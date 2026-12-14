@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { createContext, forwardRef, useContext, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 type Ctx = { id: string; describedBy?: string; invalid: boolean; required?: boolean };
@@ -11,6 +12,7 @@ const FieldCtx = createContext<Ctx | null>(null);
 export function Field({ label, hint, error, optional, required, id: idProp, children, className }: {
   label: ReactNode; hint?: ReactNode; error?: ReactNode; optional?: boolean; required?: boolean; id?: string; children: ReactNode; className?: string;
 }) {
+  const tc = useTranslations("common");
   const auto = useId();
   const id = idProp ?? auto;
   const hintId = hint ? `${id}-hint` : undefined;
@@ -19,7 +21,7 @@ export function Field({ label, hint, error, optional, required, id: idProp, chil
   return (
     <FieldCtx.Provider value={{ id, describedBy, invalid: !!error, required }}>
       <div className={`fl ${className ?? ""}`}>
-        <label htmlFor={id}>{label}{optional && <span className="opt"> (ঐচ্ছিক)</span>}{required && <span aria-hidden style={{ color: "var(--er)" }}> *</span>}</label>
+        <label htmlFor={id}>{label}{optional && <span className="opt"> {tc("optional")}</span>}{required && <span aria-hidden style={{ color: "var(--er)" }}> *</span>}</label>
         {children}
         {error ? <span id={errId} className="hint bad" role="alert">{error}</span> : null}
         {hint ? <span id={hintId} className="hint">{hint}</span> : null}

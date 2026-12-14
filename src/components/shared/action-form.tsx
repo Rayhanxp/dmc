@@ -1,10 +1,12 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import type { FormState } from "@/actions/institutions";
 
 export function ActionForm({ action, submitLabel, children }: {
   action: (s: FormState, fd: FormData) => Promise<FormState>; submitLabel: string; children: ReactNode;
 }) {
+  const tc = useTranslations("common");
   const [state, run, pending] = useActionState(action, {} as FormState);
   const ref = useRef<HTMLFormElement>(null);
   // clear fields after a successful save so the same values are not submitted twice by accident
@@ -15,7 +17,7 @@ export function ActionForm({ action, submitLabel, children }: {
       {state.error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{state.error}</p>}
       {state.ok && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{state.ok}</p>}
       <button disabled={pending} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
-        {pending ? "অপেক্ষা করুন…" : submitLabel}
+        {pending ? tc("pleaseWait") : submitLabel}
       </button>
     </form>
   );

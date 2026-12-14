@@ -1,0 +1,178 @@
+{
+  "common": {
+    "appName": "Kosh",
+    "pleaseWait": "Please wait…",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "optional": "(optional)",
+    "soon": "Soon",
+    "genericError": "Something went wrong",
+    "nothingFound": "Nothing found",
+    "noDataYet": "No data yet",
+    "all": "All",
+    "show": "Show",
+    "appDescription": "Multi-institution financial management"
+  },
+  "language": {
+    "label": "Language",
+    "bn": "বাংলা",
+    "en": "English",
+    "change": "Change language",
+    "enShort": "EN",
+    "saveError": "Could not save the language. Please try again."
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "Match system",
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode"
+  },
+  "shell": {
+    "ownerConsole": "Owner console",
+    "adminConsole": "{code} · Admin console",
+    "allInstitutions": "All institutions",
+    "moneyRuleTitle": "Money rule",
+    "moneyRuleBody": "Only approved remittances count as received. Money sent to you is never added to combined income.",
+    "yourDataTitle": "Your data only",
+    "yourDataBody": "You can only see and change {name}'s data. Other institutions are invisible to you.",
+    "admin": "Admin",
+    "roleSuperAdmin": "Super Admin",
+    "roleInstitutionAdmin": "Institution Admin",
+    "institutionFallback": "Institution",
+    "mainMenu": "Main menu",
+    "mobileMenu": "Mobile menu",
+    "moreMenu": "More menu",
+    "more": "More",
+    "openMenu": "Open menu",
+    "accountMenu": "Account menu: {name}",
+    "logout": "Log out",
+    "pendingBadge": "{label} ({count} pending)",
+    "soonTitle": "{label} — coming soon"
+  },
+  "nav": {
+    "overview": "Overview",
+    "institutions": "Institutions",
+    "students": "Students",
+    "financialOverview": "Financial Overview",
+    "paymentSubmissions": "Payment Submissions",
+    "incomeExpenses": "Income & Expenses",
+    "reports": "Reports",
+    "manage": "Manage",
+    "adminManagement": "Admin Management",
+    "auditLog": "Audit log",
+    "settings": "Settings",
+    "payments": "Payments",
+    "collectFee": "Collect fee",
+    "dashboard": "Dashboard",
+    "feeManagement": "Fee Management",
+    "studentDues": "Student Dues",
+    "money": "Money",
+    "submitPayment": "Submit Payment",
+    "account": "Account",
+    "home": "Home",
+    "collect": "Collect"
+  },
+  "auth": {
+    "loginTitle": "Sign in to Kosh",
+    "loginSubtitle": "Financial management for your institution",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "notConfigured": "Supabase is not configured. Copy .env.example to .env.local and fill in the values.",
+    "invalidCredentials": "Wrong email or password",
+    "noProfile": "This account has no active profile",
+    "noInstitution": "No active institution is linked to your account. Contact the Super Admin.",
+    "inactive": "Your account has been deactivated. Contact the Super Admin."
+  },
+  "validation": {
+    "invalid": "Invalid input",
+    "email": "Enter a valid email address",
+    "passwordMin": "Password must be at least {min} characters"
+  },
+  "ui": {
+    "pagination": "Pagination",
+    "pageOf": "Page {page} of {count}",
+    "totalCount": "{total} total",
+    "prevPage": "Previous page",
+    "nextPage": "Next page",
+    "void": "Void",
+    "reason": "Reason"
+  },
+  "balance": {
+    "available": "Available balance",
+    "pendingRemittance": "Pending remittance",
+    "remittable": "Can remit (pending excluded)",
+    "collections": "Fee collections (total)",
+    "otherIncome": "Other income",
+    "expenses": "Total expenses",
+    "approvedRemittance": "Approved remittance"
+  },
+  "audit": {
+    "title": "Audit log",
+    "time": "Time",
+    "action": "Action",
+    "who": "By",
+    "institution": "Institution",
+    "details": "Details",
+    "loadError": "Could not load the log.",
+    "empty": "No activity yet.",
+    "actions": {
+      "create": "Institution created",
+      "status_change": "Status changed",
+      "invite_admin": "Admin invited",
+      "record_payment": "Payment received",
+      "void_payment": "Payment voided",
+      "record_income": "Income recorded",
+      "void_income": "Income voided",
+      "record_expense": "Expense recorded",
+      "void_expense": "Expense voided",
+      "submit_remittance": "Remittance submitted",
+      "approve_remittance": "Remittance approved",
+      "reject_remittance": "Remittance rejected"
+    }
+  },
+  "charts": {
+    "monthlyAria": "Bar chart of monthly income and expenses",
+    "income": "Income (fees + other)",
+    "expenses": "Expenses",
+    "noTransactions": "No transactions in this period"
+  },
+  "reports": {
+    "title": "Reports",
+    "names": {
+      "monthly": "Monthly income & expenses",
+      "payments": "Collections",
+      "dues": "Dues",
+      "institutions": "Institution comparison"
+    },
+    "from": "From",
+    "to": "To",
+    "institution": "Institution",
+    "loadError": "Could not load the report.",
+    "empty": "No data",
+    "truncated": "Showing the first {count} on screen. Download CSV or Excel for all rows."
+  },
+  "email": {
+    "_note": "Supabase email templates cannot call t(); Phase 2's npm run email:templates builds the bilingual HTML from these. The template inserts the link itself.",
+    "invite": {
+      "subject": "Your Kosh account",
+      "heading": "You're invited to Kosh",
+      "body": "An admin account has been created for you on Kosh to view and manage your institution's finances. Use the button below to set your password.",
+      "button": "Set your password",
+      "expiry": "The link works for {hours} hours and can be used only once.",
+      "ignore": "If you weren't expecting this invitation, you can ignore this email."
+    },
+    "reset": {
+      "subject": "Reset your Kosh password",
+      "heading": "Password reset",
+      "body": "We received a request to reset the password for your Kosh account. Use the button below to choose a new password.",
+      "button": "Choose a new password",
+      "expiry": "The link works for {hours} hours and can be used only once.",
+      "ignore": "If you didn't ask for this, ignore this email; your password won't change."
+    }
+  }
+}

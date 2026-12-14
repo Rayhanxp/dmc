@@ -1,23 +1,34 @@
+import { getTranslations } from "next-intl/server";
+import { LanguageToggle } from "@/components/ui/language-toggle";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { ToastProvider } from "@/components/ui/toast";
 import { LoginForm } from "./login-form";
 
-const NOTICES: Record<string, string> = {
-  not_configured: "Supabase কনফিগার করা নেই। .env.example থেকে .env.local বানিয়ে মান বসান।",
-  inactive: "আপনার অ্যাকাউন্ট নিষ্ক্রিয় করা হয়েছে। Super Admin-এর সাথে যোগাযোগ করুন।",
-  no_institution: "আপনার অ্যাকাউন্টে কোনো সক্রিয় প্রতিষ্ঠান যুক্ত নেই। Super Admin-এর সাথে যোগাযোগ করুন।",
-};
+// Reasons the signout route / guards may pass in ?error= — each maps to an auth.* message.
+const NOTICES = { not_configured: "notConfigured", inactive: "inactive", no_institution: "noInstitution" } as const;
+
+export async function generateMetadata() {
+  const t = await getTranslations("auth");
+  return { title: `Kosh · ${t("submit")}` };
+}
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
+  const t = await getTranslations("auth");
+  const notice = error && error in NOTICES ? t(NOTICES[error as keyof typeof NOTICES]) : undefined;
   return (
-    <main className="grid min-h-screen place-items-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6">
-          <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-indigo-600 font-bold text-white">K</div>
-          <h1 className="text-xl font-semibold text-slate-900">Kosh-এ লগইন</h1>
-          <p className="text-sm text-slate-500">আপনার প্রতিষ্ঠানের আর্থিক ব্যবস্থাপনা</p>
+    <ToastProvider>
+      <main className="auth">
+        <div className="auth-tb"><LanguageToggle /><ThemeToggle /></div>
+        <div className="cd pad auth-cd">
+          <div className="auth-hd">
+            <div className="lo" aria-hidden>K</div>
+            <h1>{t("loginTitle")}</h1>
+            <p>{t("loginSubtitle")}</p>
+          </div>
+          <LoginForm notice={notice} />
         </div>
-        <LoginForm notice={error ? NOTICES[error] : undefined} />
-      </div>
-    </main>
+      </main>
+    </ToastProvider>
   );
 }
