@@ -13,6 +13,50 @@ export function toPaisa(value: number | string | null | undefined): bigint | nul
   return m[1] === "-" ? -p : p;
 }
 
+/** Paisa (BigInt) → NUMERIC-style decimal string with two decimals: 123450n → "1234.50", -5n → "-0.05". Exact. */
+export function fromPaisa(p: bigint): string {
+  const neg = p < 0n;
+  const abs = neg ? -p : p;
+  return `${neg ? "-" : ""}${abs / 100n}.${(abs % 100n).toString().padStart(2, "0")}`;
+}
+
+/** Like toPaisa, but null/undefined/"" mean 0 and anything unparseable throws: money is never silently dropped. */
+function paisaOrThrow(value: number | string | null | undefined): bigint {
+  if (value === null || value === undefined || value === "") return 0n;
+  const p = toPaisa(value);
+  if (p === null) throw new Error(`invalid money value: ${JSON.stringify(value)}`);
+  return p;
+}
+
+/**
+ * Exact sum of money values (NUMERIC strings from Postgres) via BigInt paisa. Never use Number()/+ on money:
+ * 0.1 + 0.2 !== 0.3 in floating point. Returns a decimal string, e.g. sumMoney(["0.1", "0.2"]) === "0.30".
+ */
+export function sumMoney(values: Iterable<number | string | null | undefined>): string {
+  let total = 0n;
+  for (const v of values) total += paisaOrThrow(v);
+  return fromPaisa(total);
+}
+
+/** Exact a − b. */
+export function subMoney(a: number | string | null | undefined, b: number | string | null | undefined): string {
+  return fromPaisa(paisaOrThrow(a) - paisaOrThrow(b));
+}
+
+/** Exact comparison for sorting: negative, 0 or positive (like a - b, without floats). */
+export function compareMoney(a: number | string | null | undefined, b: number | string | null | undefined): number {
+  const d = paisaOrThrow(a) - paisaOrThrow(b);
+  return d < 0n ? -1 : d > 0n ? 1 : 0;
+}
+
+/**
+ * Display-only number for chart geometry (bar heights, axis ticks). Never feed the result back into money maths
+ * or totals; amounts shown as text still go through formatBDT on the exact string.
+ */
+export function moneyToChartNumber(value: number | string | null | undefined): number {
+  return Number(fromPaisa(paisaOrThrow(value)));
+}
+
 function group(intDigits: string): string {
   // Indian grouping: last 3, then pairs.
   if (intDigits.length <= 3) return intDigits;

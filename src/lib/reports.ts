@@ -1,6 +1,9 @@
 import "server-only";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { compareMoney, sumMoney } from "@/lib/money";
+import { nextMonth, sumMonthly } from "@/lib/report-math";
+export type { MonthlyRow } from "@/lib/report-math";
 
 export const REPORTS = ["monthly", "payments", "dues", "institutions"] as const;
 export type ReportId = (typeof REPORTS)[number];
@@ -20,7 +23,6 @@ export function dhakaMonth(offset = 0): string {
   const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
-const nextMonth = (m: string) => { const [y, mo] = m.split("-").map(Number); const d = new Date(Date.UTC(y, mo, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
 
 export function resolveRange(p: { from?: string; to?: string }) {
   let from = p.from ?? dhakaMonth(-5), to = p.to ?? dhakaMonth(0);
@@ -41,19 +43,16 @@ async function all<T>(page: (a: number, b: number) => Q): Promise<T[]> {
 
 type Row = Record<string, string | number | null>;
 
+/** One NUMERIC value from Postgres → canonical "1234.50" string (exact; null → "0.00"; garbage throws). */
+const money = (v: unknown): string => sumMoney([v as string | number | null | undefined]);
+
 export async function monthlySeries(sb: SupabaseClient, from: string, to: string, inst?: string) {
-  const rows = await all<{ month: string; collections: string; other_income: string; expenses: string }>((a, b) => {
+  const rows = await all<{ month: string; collections: string | null; other_income: string | null; expenses: string | null }>((a, b) => {
     let q = sb.from("v_monthly_summary").select("month, collections, other_income, expenses").gte("month", `${from}-01`).lte("month", `${to}-01`).order("month");
     if (inst) q = q.eq("institution_id", inst);
     return q.range(a, b);
   });
-  const map = new Map<string, { collections: number; other_income: number; expenses: number }>();
-  for (let m = from; m <= to; m = nextMonth(m)) map.set(m, { collections: 0, other_income: 0, expenses: 0 });
-  for (const r of rows) {
-    const e = map.get(r.month.slice(0, 7));
-    if (e) { e.collections += Number(r.collections); e.other_income += Number(r.other_income); e.expenses += Number(r.expenses); }
-  }
-  return [...map.entries()].map(([m, v]) => ({ month: m, ...v, net: v.collections + v.other_income - v.expenses }));
+  return sumMonthly(rows, from, to);
 }
 
 export async function institutionComparison(sb: SupabaseClient) {
@@ -67,8 +66,8 @@ export async function institutionComparison(sb: SupabaseClient) {
   const byId = new Map((inst.data ?? []).map((i) => [i.id as string, i as { name: string; code: string }]));
   return (fin.data ?? []).map((r: Record<string, unknown>) => {
     const i = byId.get(r.institution_id as string);
-    return { id: r.institution_id as string, name: i?.name ?? "—", code: i?.code ?? "", collections: Number(r.collections), other_income: Number(r.other_income), expenses: Number(r.expenses), approved: Number(r.approved_remittance), pending: Number(r.pending_remittance), available: Number(r.available) };
-  }).sort((a, b) => b.collections - a.collections);
+    return { id: r.institution_id as string, name: i?.name ?? "—", code: i?.code ?? "", collections: money(r.collections), other_income: money(r.other_income), expenses: money(r.expenses), approved: money(r.approved_remittance), pending: money(r.pending_remittance), available: money(r.available) };
+  }).sort((a, b) => compareMoney(b.collections, a.collections));
 }
 
 export async function runReport(sb: SupabaseClient, p: z.infer<typeof paramsSchema>, isSuper: boolean): Promise<ReportResult & { range: { from: string; to: string } }> {
@@ -95,7 +94,7 @@ export async function runReport(sb: SupabaseClient, p: z.infer<typeof paramsSche
         { key: "student_code", label: "Student ID", type: "text" }, { key: "student", label: "শিক্ষার্থী", type: "text" }, { key: "method", label: "মাধ্যম", type: "text" }, { key: "amount", label: "পরিমাণ", type: "money" }, { key: "status", label: "অবস্থা", type: "text" }],
       rows: rows.map((r) => ({ receipt_no: r.receipt_no as string, date: fmt.format(new Date(r.paid_at as string)), institution: (r.institutions as { name: string }).name,
         student_code: (r.students as { student_code: string }).student_code, student: (r.students as { full_name: string }).full_name,
-        method: r.method as string, amount: Number(r.amount), status: r.status === "voided" ? "বাতিল" : "নিশ্চিত" })) };
+        method: r.method as string, amount: money(r.amount), status: r.status === "voided" ? "বাতিল" : "নিশ্চিত" })) };
   }
   if (p.report === "dues") {
     const rows = await all<Record<string, unknown>>((a, b) => {
@@ -110,7 +109,7 @@ export async function runReport(sb: SupabaseClient, p: z.infer<typeof paramsSche
       rows: rows.map((r) => {
         const s = r.students as { student_code: string; full_name: string; classes: { name: string } | null };
         return { institution: (r.institutions as { name: string }).name, student_code: s.student_code, student: s.full_name, class: s.classes?.name ?? "",
-          total_due: Number(r.total_due), total_paid: Number(r.total_paid), outstanding: Number(r.outstanding), oldest: r.oldest_unpaid_month ? String(r.oldest_unpaid_month).slice(0, 7) : "" };
+          total_due: money(r.total_due), total_paid: money(r.total_paid), outstanding: money(r.outstanding), oldest: r.oldest_unpaid_month ? String(r.oldest_unpaid_month).slice(0, 7) : "" };
       }) };
   }
   // institutions (super admin only; RLS would return just one row for an admin anyway)
