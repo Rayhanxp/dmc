@@ -7,8 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:db": "node supabase/tests/rls.test.mjs && node supabase/tests/collection.test.mjs && node supabase/tests/remittance.test.mjs && node supabase/tests/reports.test.mjs",
-    "test:concurrency": "node supabase/tests/concurrency.test.mjs"
+    "test:db": "node supabase/tests/rls.test.mjs && node supabase/tests/collection.test.mjs && node supabase/tests/remittance.test.mjs && node supabase/tests/reports.test.mjs && node supabase/tests/ledger-guard.test.mjs",
+    "test:concurrency": "node supabase/tests/concurrency.test.mjs",
+    "migrations:bundle": "node scripts/build-all-migrations.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.1",
