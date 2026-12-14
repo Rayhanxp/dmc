@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Icon } from "./icons";
 
@@ -8,6 +9,7 @@ import { Icon } from "./icons";
 export function Pagination({ page, pageCount, total, basePath, params = {} }: {
   page: number; pageCount: number; total?: number; basePath: string; params?: Record<string, string | undefined>;
 }) {
+  const t = useTranslations("ui");
   if (pageCount <= 1) return null;
   const href = (p: number) => {
     const q = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => !!e[1] && e[0] !== "page"));
@@ -17,10 +19,10 @@ export function Pagination({ page, pageCount, total, basePath, params = {} }: {
   };
   const pages = Array.from(new Set([1, page - 1, page, page + 1, pageCount])).filter((p) => p >= 1 && p <= pageCount).sort((a, b) => a - b);
   return (
-    <nav className="pgn" aria-label="Pagination">
-      <span className="hint">পৃষ্ঠা {page} / {pageCount}{total !== undefined && ` · মোট ${total}`}</span>
+    <nav className="pgn" aria-label={t("pagination")}>
+      <span className="hint">{t("pageOf", { page, count: pageCount })}{total !== undefined && ` · ${t("totalCount", { total })}`}</span>
       <div className="pages">
-        {page > 1 ? <Link className="bt n" href={href(page - 1)} aria-label="আগের পৃষ্ঠা"><Icon name="chevleft" /></Link>
+        {page > 1 ? <Link className="bt n" href={href(page - 1)} aria-label={t("prevPage")}><Icon name="chevleft" /></Link>
           : <span className="bt n" aria-disabled="true"><Icon name="chevleft" /></span>}
         {pages.map((p, i) => (
           <span key={p} style={{ display: "contents" }}>
@@ -28,7 +30,7 @@ export function Pagination({ page, pageCount, total, basePath, params = {} }: {
             <Link className={`bt n ${p === page ? "p" : ""}`} href={href(p)} aria-current={p === page ? "page" : undefined}>{p}</Link>
           </span>
         ))}
-        {page < pageCount ? <Link className="bt n" href={href(page + 1)} aria-label="পরের পৃষ্ঠা"><Icon name="chevright" /></Link>
+        {page < pageCount ? <Link className="bt n" href={href(page + 1)} aria-label={t("nextPage")}><Icon name="chevright" /></Link>
           : <span className="bt n" aria-disabled="true"><Icon name="chevright" /></span>}
       </div>
     </nav>

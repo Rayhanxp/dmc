@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button, IconButton, type ButtonVariant } from "./button";
@@ -14,6 +15,7 @@ export function Modal({ open, onClose, title, description, icon, tone, children,
   open: boolean; onClose: () => void; title: ReactNode; description?: ReactNode; icon?: IconName; tone?: "ok" | "er" | "wn" | "pr";
   children?: ReactNode; footer?: ReactNode; wide?: boolean; busy?: boolean; initialFocus?: string;
 }) {
+  const tc = useTranslations("common");
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descId = useId();
@@ -53,7 +55,7 @@ export function Modal({ open, onClose, title, description, icon, tone, children,
             <div id={titleId} className="t1">{title}</div>
             {description && <div id={descId} className="sub" style={{ marginTop: 4 }}>{description}</div>}
           </div>
-          <IconButton icon="x" label="বন্ধ করুন" small onClick={onClose} disabled={busy} />
+          <IconButton icon="x" label={tc("close")} small onClick={onClose} disabled={busy} />
         </div>
         {children && <div className="mb">{children}</div>}
         {!children && <div style={{ height: 18 }} />}
@@ -68,11 +70,12 @@ export function Modal({ open, onClose, title, description, icon, tone, children,
  * Confirm before a consequential action (approve, void, deactivate). `onConfirm` may be async;
  * the dialog stays open and shows a spinner until it settles, and shows the error if it throws/returns one.
  */
-export function ConfirmDialog({ open, onClose, onConfirm, title, description, children, confirmLabel, cancelLabel = "বাতিল", tone = "pr", icon, confirmVariant }: {
+export function ConfirmDialog({ open, onClose, onConfirm, title, description, children, confirmLabel, cancelLabel, tone = "pr", icon, confirmVariant }: {
   open: boolean; onClose: () => void; onConfirm: () => Promise<string | void> | string | void;
   title: ReactNode; description?: ReactNode; children?: ReactNode; confirmLabel: string; cancelLabel?: string;
   tone?: "ok" | "er" | "wn" | "pr"; icon?: IconName; confirmVariant?: ButtonVariant;
 }) {
+  const tc = useTranslations("common");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { if (open) setErr(null); }, [open]);
@@ -81,15 +84,20 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, description, ch
     try {
       const r = await onConfirm();
       if (typeof r === "string" && r) setErr(r); else onClose();
-    } catch (e) { setErr(e instanceof Error ? e.message : "কিছু একটা ভুল হয়েছে"); }
+    } catch (e) {
+      // A thrown error is technical (network, bug), not a translated message: log it, show generic text.
+      // Expected failures come back from onConfirm as a translated string instead.
+      console.error(e);
+      setErr(tc("genericError"));
+    }
     finally { setBusy(false); }
-  }, [onConfirm, onClose]);
+  }, [onConfirm, onClose, tc]);
   const variant = confirmVariant ?? (tone === "er" ? "danger-solid" : tone === "ok" ? "success" : "primary");
   return (
     <Modal open={open} onClose={onClose} title={title} description={description} tone={tone} busy={busy}
       icon={icon ?? (tone === "er" ? "warn" : tone === "ok" ? "ok" : tone === "wn" ? "warn" : "info")}
       initialFocus=".mf .bt:first-child"
-      footer={<><Button onClick={onClose} disabled={busy}>{cancelLabel}</Button><Button variant={variant} loading={busy} onClick={run}>{confirmLabel}</Button></>}>
+      footer={<><Button onClick={onClose} disabled={busy}>{cancelLabel ?? tc("cancel")}</Button><Button variant={variant} loading={busy} onClick={run}>{confirmLabel}</Button></>}>
       {(children || err) ? <>{children}{err && <div className="msg er" role="alert"><Icon name="alert" /><div className="grow">{err}</div></div>}</> : null}
     </Modal>
   );

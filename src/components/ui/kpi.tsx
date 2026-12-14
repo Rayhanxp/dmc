@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
 import { formatBDT, formatBDTShort } from "@/lib/money";
@@ -33,9 +34,10 @@ export function KpiSkeleton() {
 
 export function BarList({ rows, color }: { rows: { name: string; value: number | string }[]; color: string }) {
   // Widths only (display); amounts are formatted from the original values.
+  const tc = useTranslations("common");
   const nums = rows.map((r) => Number(r.value));
   const max = Math.max(1, ...nums);
-  if (!nums.some((v) => v > 0)) return <p className="empty">এখনো কোনো তথ্য নেই</p>;
+  if (!nums.some((v) => v > 0)) return <p className="empty">{tc("noDataYet")}</p>;
   return (
     <div>{rows.map((r, i) => (
       <div key={r.name} className="hb"><span title={r.name}>{r.name}</span><div><i style={{ width: `${(nums[i] / max) * 100}%`, background: color }} /></div><b className="num">{formatBDT(r.value)}</b></div>

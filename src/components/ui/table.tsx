@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { CSSProperties, ReactNode } from "react";
 import { EmptyState, Notice, Skeleton } from "./feedback";
 import type { IconName } from "./icons";
@@ -34,10 +35,11 @@ export function DataTable<T>({ caption, columns, rows, rowKey, footer, state = {
   maxHeight?: number;
   rowClass?: (row: T) => string | undefined;
 }) {
+  const tc = useTranslations("common");
   const st = state.kind === "ready" && rows.length === 0 ? null : state;
   if (st?.kind === "error") return <div style={{ padding: 16 }}><Notice tone="er" action={st.action}>{st.message}</Notice></div>;
   if (st?.kind === "empty") return <EmptyState icon={st.icon} title={st.title} hint={st.hint} action={st.action} />;
-  if (state.kind === "ready" && rows.length === 0) return <EmptyState title="কিছু পাওয়া যায়নি" />;
+  if (state.kind === "ready" && rows.length === 0) return <EmptyState title={tc("nothingFound")} />;
 
   const loading = st?.kind === "loading";
   const al = (c: Column<T>) => (c.align === "right" ? "r" : c.align === "center" ? "c" : undefined);

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { formatBDT } from "@/lib/money";
 
 export type Fin = {
@@ -6,14 +7,15 @@ export type Fin = {
 };
 
 export function BalanceCards({ f }: { f: Fin }) {
+  const t = useTranslations("balance");
   const cards: [string, number | string, string?][] = [
-    ["Available balance", f.available, "text-indigo-700"],
-    ["Pending remittance", f.pending_remittance],
-    ["Remit করা যাবে (Pending বাদে)", f.available_to_remit, "text-emerald-700"],
-    ["ফি আদায় (মোট)", f.collections],
-    ["অন্যান্য আয়", f.other_income],
-    ["মোট ব্যয়", f.expenses],
-    ["অনুমোদিত remittance", f.approved_remittance],
+    [t("available"), f.available, "text-indigo-700"],
+    [t("pendingRemittance"), f.pending_remittance],
+    [t("remittable"), f.available_to_remit, "text-emerald-700"],
+    [t("collections"), f.collections],
+    [t("otherIncome"), f.other_income],
+    [t("expenses"), f.expenses],
+    [t("approvedRemittance"), f.approved_remittance],
   ];
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

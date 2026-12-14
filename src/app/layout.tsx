@@ -1,11 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { bengali, inter } from "./fonts";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { getThemePref } from "@/lib/theme/server";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "Kosh", description: "Multi-institution financial management" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("common");
+  return { title: t("appName"), description: t("appDescription") };
+}
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
