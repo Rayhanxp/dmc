@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { formatBDT } from "@/lib/money";
+import { formatBDT, formatBDTFixed } from "@/lib/money";
 import { Chip } from "@/components/ui/kpi";
 import { ReviewActions } from "./review-actions";
 
@@ -34,7 +34,7 @@ export default async function Payments() {
           <thead><tr><th>প্রতিষ্ঠান</th><th>তারিখ</th><th>নোট</th><th className="r">পরিমাণ</th><th>অবস্থা</th></tr></thead>
           <tbody>
             {done.map((r) => (
-              <tr key={r.id}><td>{r.institutions.name}</td><td>{fmt.format(new Date(r.submitted_at))}</td><td>{r.review_note ?? "—"}</td><td className="r">{formatBDT(r.amount)}</td>
+              <tr key={r.id}><td>{r.institutions.name}</td><td>{fmt.format(new Date(r.submitted_at))}</td><td>{r.review_note ?? "—"}</td><td className="r">{formatBDTFixed(r.amount)}</td>
                 <td><Chip tone={r.status === "approved" ? "ok" : "er"}>{r.status === "approved" ? "Approved" : "Rejected"}</Chip></td></tr>
             ))}
             {!done.length && <tr><td colSpan={5} className="empty">এখনো কিছু নেই</td></tr>}

@@ -7,7 +7,7 @@ import { Chip } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icons";
 import { Kpi } from "@/components/ui/kpi";
 import { DataTable, ListRow } from "@/components/ui/table";
-import { formatBDT } from "@/lib/money";
+import { formatBDT, formatBDTFixed } from "@/lib/money";
 import { SAMPLE_PAYMENTS } from "../sample";
 
 export const metadata = { title: "Kosh · Institution shell preview (dev)" };
@@ -39,9 +39,9 @@ export default function Page() {
             { key: "r", header: "Receipt", cell: (r) => <span className="num">{r.receipt}</span> },
             { key: "m", header: "Method", cell: (r) => <Chip tone="nt">{r.method}</Chip> },
             { key: "t", header: "When", cell: (r) => r.at },
-            { key: "a", header: "Amount", align: "right", cell: (r) => formatBDT(r.amount) },
+            { key: "a", header: "Amount", align: "right", cell: (r) => formatBDTFixed(r.amount) },
           ]}
-          mobile={(r) => <ListRow title={r.student} meta={`${r.receipt} · ${r.at}`} end={formatBDT(r.amount)} />} />
+          mobile={(r) => <ListRow title={r.student} meta={`${r.receipt} · ${r.at}`} end={formatBDTFixed(r.amount)} />} />
       </Card>
     </InstitutionShell>
   );

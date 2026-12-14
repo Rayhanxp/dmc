@@ -15,7 +15,7 @@ const S1 = "10000000-0000-0000-0000-000000000001";
 await db.exec(`
  insert into auth.users(id,email) values ('${A}','a'),('${B}','b'),('${SA}','s');
  insert into profiles values ('${A}','A','institution_admin',true,now()),('${B}','B','institution_admin',true,now()),('${SA}','S','super_admin',true,now());
- insert into institutions(id,name,code) values ('${IA}','Inst A','DMC-001'),('${IB}','Inst B','MTI-002');
+ insert into institutions(id,name,code) values ('${IA}','Inst A','DMC-001'),('${IB}','Inst B','WTI-002');
  insert into institution_admins values ('${A}','${IA}'),('${B}','${IB}');
  insert into students(id,institution_id,student_code,full_name) values ('${S1}','${IA}','S1','Rahim');
  insert into fee_types(id,institution_id,name,frequency,default_amount) values ('f0000000-0000-0000-0000-00000000000a','${IA}','Tuition','monthly',1000);

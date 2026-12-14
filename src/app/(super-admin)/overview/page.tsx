@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { MonthlyChart } from "@/components/charts/monthly-chart";
 import { BarList, Kpi } from "@/components/ui/kpi";
 import { Icon } from "@/components/ui/icons";
-import { formatBDT } from "@/lib/money";
+import { formatBDT, formatBDTFixed } from "@/lib/money";
 import { dhakaMonth, institutionComparison, monthlySeries } from "@/lib/reports";
 
 const initials = (s: string) => s.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
@@ -81,13 +81,13 @@ export default async function Overview() {
               <tr key={r.id}>
                 <td><Link href={`/institutions/${r.id}`} className="nm"><span className="av">{initials(r.name)}</span><span><b>{r.name}</b><small>{r.code}</small></span></Link></td>
                 <td className="r">{num(st.get(r.id)?.students_total)}</td>
-                <td className="r">{formatBDT(r.collections)}</td>
-                <td className="r">{formatBDT(r.expenses)}</td>
-                <td className="r" style={{ color: num(st.get(r.id)?.outstanding_dues) > 0 ? "var(--er)" : undefined }}>{formatBDT(num(st.get(r.id)?.outstanding_dues))}</td>
-                <td className="r">{formatBDT(r.approved)}{r.pending > 0 && <span className="pn">+ {formatBDT(r.pending)} pending</span>}</td>
-                <td className="r"><b>{formatBDT(r.available)}</b></td>
+                <td className="r">{formatBDTFixed(r.collections)}</td>
+                <td className="r">{formatBDTFixed(r.expenses)}</td>
+                <td className="r" style={{ color: num(st.get(r.id)?.outstanding_dues) > 0 ? "var(--er)" : undefined }}>{formatBDTFixed(num(st.get(r.id)?.outstanding_dues))}</td>
+                <td className="r">{formatBDTFixed(r.approved)}{r.pending > 0 && <span className="pn">+ {formatBDTFixed(r.pending)} pending</span>}</td>
+                <td className="r"><b>{formatBDTFixed(r.available)}</b></td>
               </tr>))}</tbody>
-            <tfoot><tr><td>মোট</td><td className="r">{sumS("students_total")}</td><td className="r">{formatBDT(sumC("collections"))}</td><td className="r">{formatBDT(sumC("expenses"))}</td><td className="r">{formatBDT(sumS("outstanding_dues"))}</td><td className="r">{formatBDT(sumC("approved"))}</td><td className="r">{formatBDT(sumC("available"))}</td></tr></tfoot>
+            <tfoot><tr><td>মোট</td><td className="r">{sumS("students_total")}</td><td className="r">{formatBDTFixed(sumC("collections"))}</td><td className="r">{formatBDTFixed(sumC("expenses"))}</td><td className="r">{formatBDTFixed(sumS("outstanding_dues"))}</td><td className="r">{formatBDTFixed(sumC("approved"))}</td><td className="r">{formatBDTFixed(sumC("available"))}</td></tr></tfoot>
           </table></div>
         )}
       </section>

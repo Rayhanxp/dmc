@@ -14,9 +14,13 @@ export async function createInstitution(_: FormState, fd: FormData): Promise<For
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_institution", {
-    p_name: parsed.data.name, p_code: parsed.data.code, p_location: parsed.data.location ?? "",
+    p_name: parsed.data.name, p_code: parsed.data.code, p_address: parsed.data.address,
+    p_name_bn: parsed.data.nameBn ?? null, p_phone: parsed.data.phone ?? null, p_eiin: parsed.data.eiin ?? null,
+    p_board_college_code: parsed.data.boardCollegeCode ?? null, p_established_year: parsed.data.establishedYear ?? null,
   });
-  if (error) return { error: error.code === "23505" ? "এই কোড আগেই ব্যবহৃত" : "প্রতিষ্ঠান তৈরি করা যায়নি" };
+  if (error) return { error: error.code === "23505"
+    ? (/eiin/.test(error.message) ? "এই EIIN আগেই ব্যবহৃত" : /board_code/.test(error.message) ? "এই বোর্ড কোড আগেই ব্যবহৃত" : "এই কোড আগেই ব্যবহৃত")
+    : "প্রতিষ্ঠান তৈরি করা যায়নি" };
   revalidatePath("/institutions");
   redirect(`/institutions/${data}`);
 }

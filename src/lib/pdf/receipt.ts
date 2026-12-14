@@ -7,8 +7,17 @@ import fontkit from "@pdf-lib/fontkit";
 
 const fontFile = (pkg: string, file: string) => readFileSync(join(/* turbopackIgnore: true */ process.cwd(), "node_modules", pkg, "files", file));
 
+/** Letterhead fields. Optional ones are printed only when the institution has filled them in (Settings). */
+export type InstitutionHeader = { name: string; nameBn?: string | null; address?: string | null; phone?: string | null; eiin?: string | null };
+
+/** The lines printed under the institution name, in order. Shared by every PDF (receipts now, reports later). */
+export function headerLines(h: InstitutionHeader): { bn: string | null; details: string[] } {
+  const contact = [h.phone ? `Phone: ${h.phone}` : null, h.eiin ? `EIIN: ${h.eiin}` : null].filter(Boolean).join("   ·   ");
+  return { bn: h.nameBn?.trim() || null, details: [h.address?.trim() || null, contact || null].filter((x): x is string => !!x) };
+}
+
 export type ReceiptData = {
-  institutionName: string; receiptNo: string; studentCode: string; studentName: string;
+  institution: InstitutionHeader; reference?: string | null; receiptNo: string; studentCode: string; studentName: string;
   paidAtText: string; method: string; note: string | null; total: string;
   lines: { label: string; amount: string }[];
   voided: boolean; voidReason: string | null;
@@ -55,8 +64,22 @@ export async function buildReceiptPdf(d: ReceiptData): Promise<Uint8Array> {
   };
 
   const L = 36, R = 384;
+  // Greedy word wrap so a long address never runs off the page.
+  const wrap = (t: string, size: number, max: number) => {
+    const out: string[] = []; let cur = "";
+    for (const w of t.split(/\s+/)) {
+      const next = cur ? `${cur} ${w}` : w;
+      if (cur && width(next, size, false) > max) { out.push(cur); cur = w; } else cur = next;
+    }
+    if (cur) out.push(cur);
+    return out;
+  };
   let y = 548;
-  draw(page, d.institutionName, L, y, 15, true); y -= 16;
+  const head = headerLines(d.institution);
+  draw(page, d.institution.name, L, y, 15, true); y -= 16;
+  if (head.bn) { draw(page, head.bn, L, y, 11, true); y -= 14; }
+  for (const line of head.details) for (const part of wrap(line, 8.5, R - L)) { draw(page, part, L, y, 8.5, false, mute); y -= 11; }
+  y -= 4;
   draw(page, "Fee Receipt / ফি রসিদ", L, y, 9, false, mute); y -= 26;
   draw(page, d.receiptNo, L, y, 13, true);
   draw(page, d.paidAtText, R, y, 9, false, mute, true); y -= 12;
@@ -65,6 +88,7 @@ export async function buildReceiptPdf(d: ReceiptData): Promise<Uint8Array> {
   const row = (k: string, v: string) => { draw(page, k, L, y, 9, false, mute); draw(page, v, R, y, 10, false, ink, true); y -= 16; };
   row("Student / শিক্ষার্থী", `${d.studentCode} · ${d.studentName}`);
   row("Method / মাধ্যম", d.method);
+  if (d.reference) row("Reference / রেফারেন্স", d.reference);
   if (d.note) row("Note / নোট", d.note);
   y -= 6;
   page.drawLine({ start: { x: L, y: y + 8 }, end: { x: R, y: y + 8 }, thickness: 0.6, color: line });

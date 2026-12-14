@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { ActionForm, Field } from "@/components/shared/action-form";
 import { BalanceCards } from "@/components/shared/balance-cards";
 import { submitRemittance } from "@/actions/finance";
-import { formatBDT } from "@/lib/money";
+import { formatBDT, formatBDTFixed } from "@/lib/money";
 
 const BADGE: Record<string, string> = { pending: "bg-amber-50 text-amber-700", approved: "bg-emerald-50 text-emerald-700", rejected: "bg-rose-50 text-rose-700" };
 const LABEL: Record<string, string> = { pending: "Pending", approved: "Approved", rejected: "Rejected" };
@@ -36,7 +36,7 @@ export default async function Submissions() {
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-sm">
             {rows?.map((r) => (
               <li key={r.id} className="px-4 py-3">
-                <div className="flex items-center justify-between"><span className="font-medium">{formatBDT(r.amount)}</span><span className={`rounded-full px-2 py-0.5 text-xs ${BADGE[r.status]}`}>{LABEL[r.status]}</span></div>
+                <div className="flex items-center justify-between"><span className="font-medium">{formatBDTFixed(r.amount)}</span><span className={`rounded-full px-2 py-0.5 text-xs ${BADGE[r.status]}`}>{LABEL[r.status]}</span></div>
                 <div className="text-xs text-slate-500">{fmt.format(new Date(r.submitted_at))}{r.note ? ` · ${r.note}` : ""}</div>
                 {r.status === "rejected" && r.review_note && <div className="mt-1 text-xs text-rose-700">কারণ: {r.review_note}</div>}
               </li>

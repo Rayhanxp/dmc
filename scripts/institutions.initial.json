@@ -1,0 +1,10 @@
+{
+  "_comment": "Real institutions to create once. Phones are intentionally left out: admins add them in Settings. Existing institutions are never changed by the bootstrap script.",
+  "institutions": [
+    { "code": "DMC-001", "name": "Dhaka Management College", "name_bn": "ঢাকা ম্যানেজমেন্ট কলেজ", "address": "Mirpur-10, Dhaka", "board_college_code": "50138" },
+    { "code": "WTI-002", "name": "Western Technical Institute", "name_bn": "ওয়েস্টার্ন টেকনিক্যাল ইনস্টিটিউট", "address": "College Gate, Tongi, Gazipur", "board_college_code": "53215" },
+    { "code": "VTC-003", "name": "Victoria Technical College", "name_bn": "ভিক্টোরিয়া টেকনিক্যাল কলেজ", "address": "Gazipur Chourasta, Gazipur", "board_college_code": "53236" },
+    { "code": "VBM-004", "name": "Valuka Business Management College", "name_bn": "ভালুকা বিজনেস ম্যানেজমেন্ট কলেজ", "address": "Square Masterbari, Valuka, Mymensingh (Care Aid Hospital building, 2nd floor)", "board_college_code": "57146", "eiin": "136124" },
+    { "code": "UMC-005", "name": "Uttara Management College", "name_bn": "উত্তরা ম্যানেজমেন্ট কলেজ", "address": "House 14, Road 08, Sector 06, Uttara, Dhaka-1230", "board_college_code": "50137", "eiin": "132509", "established_year": 2005 }
+  ]
+}

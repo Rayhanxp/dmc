@@ -1,6 +1,6 @@
 # Kosh — project rules (Claude Code reads this automatically every session)
 
-Multi-institution financial management SaaS. Owner ("Super Admin") controls ~10 institutions; each Institution Admin sees only their own.
+Multi-institution financial management SaaS. Owner ("Super Admin") controls several institutions (more are added from the app — never assume a fixed count); each Institution Admin sees only their own.
 Stack: Next.js App Router, React, TypeScript, Tailwind v4, Supabase (Postgres, Auth, RLS), Zod, Recharts.
 Architecture doc: https://claude.ai/artifact/K7pnJnfTfE4omC52ebGT1g
 Approved UI design (source of truth for look & layout): `design/*.dc.html` (open in a browser; read the CSS inside). Tokens/classes already ported to `src/app/globals.css`.
@@ -14,15 +14,19 @@ Approved UI design (source of truth for look & layout): `design/*.dc.html` (open
 6. No hardcoded/dummy financial data in production pages. No buttons that do nothing (use `ready: false` "শীঘ্রই" for unbuilt nav items).
 7. Never hide a technical problem with a workaround; report it.
 8. Timezone for month/day boundaries: Asia/Dhaka.
+9. Never insert fake students, payments or any dummy/demo data into a database (production or any owner project). Visual checks use dev-only static sample pages (`/dev/*`, `page.dev.tsx`), which are compiled out of production. There is no demo seed.
+10. Institution code is immutable (DB trigger); receipt numbers carry it.
 
 ## Working style
 - Developer is Bengali-speaking, on Windows + Git Bash (MINGW64). Reply in Bengali with English technical terms. Commands must work in Git Bash.
 - Explain WHY before big decisions; give options with tradeoffs when a real choice exists; the developer decides.
 - Ask only for decisions that truly need him. Otherwise choose the sensible default and state it.
-- Work in small steps. After each step run: `npx tsc --noEmit`, `npx next lint`, `cd supabase/tests && npm run test:db`, and `npx next build` before declaring done.
+- Work in small steps. After each step run: `npx tsc --noEmit`, `npx next lint`, `cd supabase/tests && npm run test:db`, `npm run test:unit`, and `npx next build` before declaring done.
+- One branch per phase, created from the latest `main`. Each finished phase goes to `main` only through a Pull Request the developer approves (Bengali description, screenshots, test results, SQL to run first). Never merge directly.
+- Every new migration: regenerate `docs/ALL-MIGRATIONS.sql` (`npm run migrations:bundle`) and say which new files to run on the existing database.
 - UI: use the design classes (`.cd .bt .chip .in .fl .t .kp .qa .hd .ch1 ...`) and `components/ui/*`; match `design/` artboards. Bengali + English, tabular numbers, lakh grouping.
 - Commit per finished step with a clear message. Never commit `.env*` (except `.env.example`).
 
 ## Open decisions (ask before changing)
-- Remittance cap = Available − Pending; expenses also capped at Available − Pending; void blocked if funds committed.
-- 5 institution names are still placeholders (only DMC-001, MTI-002, UTC-003, WTI-006, VBM-004 are real).
+- Remittance cap = Available − Pending; expenses also capped at Available − Pending; void blocked if funds committed. (Decided: keep.)
+- Real institutions: DMC-001, WTI-002, VTC-003, VBM-004, UMC-005 (details in `scripts/institutions.initial.json`). Old names (Mirpur Technical Institute, Uttara Technical College, Valuka BM College) no longer exist.

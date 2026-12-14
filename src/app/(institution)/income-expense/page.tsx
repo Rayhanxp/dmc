@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { ActionForm, Field } from "@/components/shared/action-form";
 import { VoidEntry } from "@/components/shared/void-button";
 import { recordExpense, recordIncome } from "@/actions/finance";
-import { formatBDT } from "@/lib/money";
+import { formatBDT, formatBDTFixed } from "@/lib/money";
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
 
@@ -21,7 +21,7 @@ export default async function IncomeExpense() {
       {rows.map((r) => (
         <li key={r.id} className="flex items-start justify-between gap-3 px-4 py-3">
           <div><div className={r.status === "voided" ? "text-slate-400 line-through" : ""}>{r.label}</div><div className="text-xs text-slate-500">{r.date}{r.status === "voided" ? " · বাতিল" : ""}</div></div>
-          <div className="text-right"><div className={r.status === "voided" ? "text-slate-400 line-through" : "font-medium"}>{formatBDT(r.amount)}</div>{r.status === "confirmed" && <VoidEntry kind={kind} id={r.id} />}</div>
+          <div className="text-right"><div className={r.status === "voided" ? "text-slate-400 line-through" : "font-medium"}>{formatBDTFixed(r.amount)}</div>{r.status === "confirmed" && <VoidEntry kind={kind} id={r.id} />}</div>
         </li>
       ))}
       {!rows.length && <li className="px-4 py-6 text-center text-slate-500">কিছু নেই</li>}

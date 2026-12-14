@@ -25,15 +25,23 @@ function group(intDigits: string): string {
  * "৳ 12,45,000" for whole taka, "৳ 1,500.50" when there are paisa (always two decimals then, never "1,500.5").
  * Negative: "−৳ 500".
  */
-export function formatBDT(value: number | string | null | undefined): string {
+export function formatBDT(value: number | string | null | undefined, opts?: { fixed?: boolean }): string {
   const p = toPaisa(value);
   if (p === null) return "৳ —";
   const neg = p < 0n;
   const abs = neg ? -p : p;
   const taka = (abs / 100n).toString();
   const paisa = abs % 100n;
-  const body = `৳ ${group(taka)}${paisa ? `.${paisa.toString().padStart(2, "0")}` : ""}`;
+  const body = `৳ ${group(taka)}${paisa || opts?.fixed ? `.${paisa.toString().padStart(2, "0")}` : ""}`;
   return neg ? `−${body}` : body;
+}
+
+/**
+ * Tables, totals (tfoot), receipts and statements: always two decimals ("৳ 12,45,000.00"), so columns line up
+ * and paisa are never hidden. KPI cards and running text keep formatBDT.
+ */
+export function formatBDTFixed(value: number | string | null | undefined): string {
+  return formatBDT(value, { fixed: true });
 }
 
 /** Shorthand for small cards on phones only: ৳ 43.5L, ৳ 1.2Cr, ৳ 85,000 (below a lakh stays exact). */
