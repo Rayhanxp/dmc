@@ -462,3 +462,4 @@ a.li:hover { background: var(--sf2); }
 .auth-ok { padding: 9px 12px; border-radius: 9px; background: var(--oks); color: var(--ok); font-size: 13px; }
 .lnk { background: none; border: 0; padding: 0; color: var(--pr); font: inherit; font-weight: 500; cursor: pointer; }
 .lnk:hover { text-decoration: underline; }
+.in.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
