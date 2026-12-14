@@ -13,4 +13,4 @@ const { data, error } = await sb.auth.admin.createUser({ email, password, email_
 if (error) { console.error(error.message); process.exit(1); }
 const { error: e2 } = await sb.from("profiles").insert({ id: data.user.id, full_name: fullName, role: "super_admin" });
 if (e2) { console.error(e2.message); process.exit(1); }
-console.log(`Super Admin created.\nEmail: ${email}\nTemporary password: ${password}\nChange it after first login.`);
+console.log(`Super Admin created.\nEmail: ${email}\nTemporary password: ${password}\nYou will be asked to choose your own password at first sign-in.`);
