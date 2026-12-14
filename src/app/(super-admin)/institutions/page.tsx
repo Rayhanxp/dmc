@@ -1,44 +1,18 @@
-import Link from "next/link";
+import { getLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
-import { Chip } from "@/components/ui/kpi";
-import { formatBDTFixed } from "@/lib/money";
+import { InstitutionsView, parseInstitutionsQuery } from "@/components/institutions/institutions-view";
+import { loadAdminNames, loadInstitutionRows } from "@/lib/institution-data";
+import { dhakaToday } from "@/lib/period";
+import type { Locale } from "@/i18n/config";
 
-const initials = (s: string) => s.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
+export const dynamic = "force-dynamic";
 
-export default async function Institutions() {
-  const supabase = await createClient();
-  const [{ data: rows, error }, { data: stats }, { data: fin }] = await Promise.all([
-    supabase.from("institutions").select("id, name, code, address, status").order("name"),
-    supabase.from("v_institution_stats").select("institution_id, students_active, outstanding_dues"),
-    supabase.from("v_institution_financials").select("institution_id, available"),
-  ]);
-  const st = new Map((stats ?? []).map((s) => [s.institution_id as string, s]));
-  const fn = new Map((fin ?? []).map((s) => [s.institution_id as string, s]));
-  return (
-    <>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-        <div><h1 className="h1">Institutions</h1><div className="sub">{rows?.length ?? 0}টি প্রতিষ্ঠান</div></div>
-        <Link href="/institutions/new" className="bt p">+ প্রতিষ্ঠান যোগ করুন</Link>
-      </div>
-      {error && <p className="msg er">তালিকা লোড করা যায়নি।</p>}
-      <div className="cd tw">
-        <table className="t">
-          <thead><tr><th>প্রতিষ্ঠান</th><th>ঠিকানা</th><th className="r">সক্রিয় শিক্ষার্থী</th><th className="r">বকেয়া</th><th className="r">Available</th><th>স্ট্যাটাস</th></tr></thead>
-          <tbody>
-            {rows?.map((r) => (
-              <tr key={r.id}>
-                <td><Link href={`/institutions/${r.id}`} className="nm"><span className="av">{initials(r.name)}</span><span><b>{r.name}</b><small>{r.code}</small></span></Link></td>
-                <td>{r.address ?? "—"}</td>
-                <td className="r">{Number(st.get(r.id)?.students_active ?? 0)}</td>
-                <td className="r">{formatBDTFixed(st.get(r.id)?.outstanding_dues ?? 0)}</td>
-                <td className="r">{formatBDTFixed(fn.get(r.id)?.available ?? 0)}</td>
-                <td><Chip tone={r.status === "active" ? "ok" : "nt"}>{r.status === "active" ? "Active" : "Inactive"}</Chip></td>
-              </tr>
-            ))}
-            {rows?.length === 0 && <tr><td colSpan={6} className="empty">এখনো কোনো প্রতিষ্ঠান নেই। প্রথমটি যোগ করুন।</td></tr>}
-          </tbody>
-        </table>
-      </div>
-    </>
-  );
+// Collections = this calendar year (Asia/Dhaka, 1 Jan → today). Dues = all unpaid fees as of today.
+export default async function Institutions({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sp = await searchParams;
+  const today = dhakaToday();
+  const year = +today.slice(0, 4);
+  const sb = await createClient();
+  const [rows, admins, locale] = await Promise.all([loadInstitutionRows(sb, `${year}-01-01`, today), loadAdminNames(sb), getLocale()]);
+  return <InstitutionsView rows={rows} admins={admins} locale={locale as Locale} year={year} query={parseInstitutionsQuery(sp)} showAdd={sp.add === "1"} />;
 }

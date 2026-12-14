@@ -23,3 +23,10 @@ export const inviteAdminSchema = z.object({
 });
 
 export const adminTargetSchema = z.object({ userId: z.string().uuid("validation.invalid") });
+
+/** Activate / deactivate. The reason is optional and kept on the institution and in the audit log. */
+export const institutionStatusSchema = z.object({
+  id: z.string().uuid("validation.invalid"),
+  status: z.enum(["active", "inactive"]),
+  reason: opt(z.string().trim().max(300, "validation.tooLong")),
+});

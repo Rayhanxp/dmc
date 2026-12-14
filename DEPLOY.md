@@ -82,7 +82,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5499/kosh_test npm run test:conc
 - Supabase Pro প্ল্যানে daily backup পাওয়া যায়। আর্থিক ডেটার জন্য এটা চালু রাখা উচিত।
 
 ## ৫. Go-live checklist
-- [ ] সব migration (001 → সর্বশেষ, বর্তমানে 013) ক্রমে চলেছে, কোনো error নেই
+- [ ] সব migration (001 → সর্বশেষ, বর্তমানে 014) ক্রমে চলেছে, কোনো error নেই
 - [ ] SQL Editor-এ `select has_table_privilege('service_role','public.payments','TRUNCATE');` → `false`
 - [ ] Public signup বন্ধ, Site URL + Redirect URLs ঠিক, Email OTP Expiration = 86400, password minimum = 8
 - [ ] Vercel-এ `NEXT_PUBLIC_SITE_URL` বসানো
@@ -91,6 +91,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5499/kosh_test npm run test:conc
 - [ ] প্রতিষ্ঠানের পাতায় Admin যোগ → লিংক → Admin password ঠিক করে লগইন
 - [ ] Admin A লগইন করে Admin B-এর প্রতিষ্ঠানের কোনো ডেটা দেখতে পায় না (দুটি অ্যাকাউন্টে নিজে দেখুন)
 - [ ] একটি ফি আদায় → PDF receipt → void → বকেয়া ফেরত
+- [ ] **Phase 2b MFA must be done before any real remittance is approved.** (Super Admin-এর two-step verification চালু ও approve/reject-এর আগে বাধ্যতামূলক — না হলে আসল টাকার কোনো remittance approve করবেন না।)
 - [ ] একটি remittance জমা → Super Admin approve → Available কমেছে
 - [ ] `service_role` key ব্রাউজারের Network ট্যাব বা সোর্সে কোথাও নেই (DevTools-এ `service_role` খুঁজে দেখুন)
 

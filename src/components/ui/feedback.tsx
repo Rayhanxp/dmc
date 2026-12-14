@@ -29,20 +29,26 @@ export function Notice({ tone, children, action }: { tone: "ok" | "er" | "wn"; c
 }
 
 /** Page-level warning banner (e.g. "3 remittances waiting"). */
-export function Banner({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+/** `shortTitle` / `short`: the compact text phones show instead (Mobile.dc.html); wider screens show the full text. */
+export function Banner({ title, children, action, icon = "warn", shortTitle, short }: {
+  title: ReactNode; children?: ReactNode; action?: ReactNode; icon?: IconName; shortTitle?: ReactNode; short?: ReactNode;
+}) {
+  const both = (full: ReactNode, compact: ReactNode) => compact ? <><span className="b-full">{full}</span><span className="b-short">{compact}</span></> : full;
   return (
     <div className="alert" role="status">
-      <Icon name="warn" />
-      <div className="body"><b>{title}</b>{children && <div>{children}</div>}</div>
+      <Icon name={icon} />
+      <div className="body"><b>{both(title, shortTitle)}</b>{children && <div>{both(children, short)}</div>}</div>
       {action}
     </div>
   );
 }
 
 /** Title block at the top of a page. */
-export function PageHeader({ title, sub, actions }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode }) {
+/** On phones the Super Admin topbar already shows the section name, so the h1 hides there, unless `keepTitle`
+ *  (a detail page whose title is the record's own name, e.g. one institution). */
+export function PageHeader({ title, sub, actions, keepTitle }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; keepTitle?: boolean }) {
   return (
-    <div className="ph-hd">
+    <div className={`ph-hd ${keepTitle ? "keep" : ""}`}>
       <div><h1 className="h1">{title}</h1>{sub && <div className="sub">{sub}</div>}</div>
       {actions && <div className="acts">{actions}</div>}
     </div>

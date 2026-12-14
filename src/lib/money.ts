@@ -104,3 +104,26 @@ export function formatBDTShort(value: number | string | null | undefined): strin
   if (abs >= 1_00_000_00n) return one(abs, 1_00_000_00n, "L");
   return sign + formatBDT(abs.toString().replace(/(\d{2})$/, ".$1"));
 }
+
+/** a × 1000 / b rounded half away from zero, as tenths of a percent (BigInt, exact). */
+function tenthsOfPercent(a: bigint, b: bigint): bigint {
+  const n = a * 1000n, neg = (n < 0n) !== (b < 0n);
+  const an = n < 0n ? -n : n, ab = b < 0n ? -b : b;
+  const q = (an * 2n + ab) / (ab * 2n);
+  return neg ? -q : q;
+}
+const pctText = (t: bigint) => { const a = t < 0n ? -t : t; return `${t < 0n ? "-" : ""}${a / 10n}.${a % 10n}`; };
+
+/** part as a share of whole: percentOf("378", "1000") === "37.8". Null when whole is 0 (no meaningful share). Exact. */
+export function percentOf(part: number | string | null | undefined, whole: number | string | null | undefined): string | null {
+  const w = paisaOrThrow(whole);
+  return w === 0n ? null : pctText(tenthsOfPercent(paisaOrThrow(part), w));
+}
+
+/** Change from prev to cur: percentChange("1124", "1000") === "+12.4". Null when prev is 0 (no base to compare with). */
+export function percentChange(cur: number | string | null | undefined, prev: number | string | null | undefined): string | null {
+  const p = paisaOrThrow(prev);
+  if (p === 0n) return null;
+  const t = tenthsOfPercent(paisaOrThrow(cur) - p, p);
+  return t > 0n ? `+${pctText(t)}` : pctText(t);
+}

@@ -16,3 +16,18 @@ export async function zodMessage(err: ZodError): Promise<Msg> {
   if (!key || !raw.has(key as never)) return t("invalid");
   return t(key as never, { min: Number(issue?.minimum ?? 0), max: Number(issue?.maximum ?? 0) } as never);
 }
+
+/** Like zodMessage, but one message per field (the first issue of each top-level path), for forms that show errors inline. */
+export async function zodFieldMessages(err: ZodError): Promise<Record<string, Msg>> {
+  const raw = await getTranslations("validation");
+  const t = branded(raw);
+  const out: Record<string, Msg> = {};
+  for (const issue of err.issues as (ZodError["issues"][number] & { minimum?: unknown; maximum?: unknown })[]) {
+    const field = String(issue.path[0] ?? "");
+    if (!field || out[field]) continue;
+    const key = issue.message.startsWith("validation.") ? issue.message.slice("validation.".length) : "";
+    out[field] = !key || !raw.has(key as never) ? t("invalid")
+      : t(key as never, { min: Number(issue.minimum ?? 0), max: Number(issue.maximum ?? 0) } as never);
+  }
+  return out;
+}
