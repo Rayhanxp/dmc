@@ -19,7 +19,8 @@ function Head({ title, sub, legend }: { title: string; sub: string; legend: { la
  * Student collections vs expenses, Jan–Dec of `year`. Bars are CSS (no chart library); geometry uses display-only
  * numbers, every amount shown or read out is the exact NUMERIC string. The current month is marked month-to-date.
  */
-export function CollectionExpenseChart({ points, year, today }: { points: MonthPoint[]; year: number; today: string }) {
+/** `sub` replaces the default "All institutions · year" subtitle (e.g. on one institution's page). */
+export function CollectionExpenseChart({ points, year, today, sub }: { points: MonthPoint[]; year: number; today: string; sub?: string }) {
   const t = useTranslations("overview.chart");
   const tm = useTranslations("months");
   const cur = today.slice(0, 7), isCurYear = +today.slice(0, 4) === year;
@@ -29,7 +30,7 @@ export function CollectionExpenseChart({ points, year, today }: { points: MonthP
   const mtdDays = +today.slice(8, 10);
   return (
     <section className="cd ch-card">
-      <Head title={t("colExp")} sub={t("colExpSub", { year: String(year) })}
+      <Head title={t("colExp")} sub={sub ?? t("colExpSub", { year: String(year) })}
         legend={[{ label: t("collection"), color: "var(--pr)" }, { label: t("expense"), color: "var(--mu)", dim: true }]} />
       {empty ? <p className="empty">{t("empty", { year: String(year) })}</p> : (
         <>

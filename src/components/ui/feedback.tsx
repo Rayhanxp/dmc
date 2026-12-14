@@ -40,9 +40,11 @@ export function Banner({ title, children, action, icon = "warn" }: { title: Reac
 }
 
 /** Title block at the top of a page. */
-export function PageHeader({ title, sub, actions }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode }) {
+/** On phones the Super Admin topbar already shows the section name, so the h1 hides there, unless `keepTitle`
+ *  (a detail page whose title is the record's own name, e.g. one institution). */
+export function PageHeader({ title, sub, actions, keepTitle }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; keepTitle?: boolean }) {
   return (
-    <div className="ph-hd">
+    <div className={`ph-hd ${keepTitle ? "keep" : ""}`}>
       <div><h1 className="h1">{title}</h1>{sub && <div className="sub">{sub}</div>}</div>
       {actions && <div className="acts">{actions}</div>}
     </div>

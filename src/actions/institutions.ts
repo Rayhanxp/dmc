@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
 import { currentEmailMode, generateAuthLink, type LinkResult } from "@/lib/auth-link-server";
 import type { LinkType } from "@/lib/auth-links";
-import { adminTargetSchema, institutionSchema, inviteAdminSchema } from "@/lib/validators/institution";
+import { adminTargetSchema, institutionSchema, institutionStatusSchema, inviteAdminSchema } from "@/lib/validators/institution";
 import { branded, type ActionResult, type Msg } from "@/i18n/msg";
 import { zodFieldMessages, zodMessage } from "@/i18n/zod";
 
@@ -45,13 +45,24 @@ export async function createInstitution(_: InstitutionFormResult, fd: FormData):
   redirect(`/institutions/${data}?created=1`);
 }
 
-export async function setStatus(id: string, status: "active" | "inactive") {
+/** Activate or deactivate an institution, with an optional reason (audited by set_institution_status). */
+export async function changeInstitutionStatus(input: { id: string; status: "active" | "inactive"; reason?: string }): Promise<ActionResult> {
   await requireRole("super_admin");
+  const t = branded(await getTranslations("institution"));
+  const parsed = institutionStatusSchema.safeParse(input);
+  if (!parsed.success) return { error: await zodMessage(parsed.error) };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("set_institution_status", { p_id: id, p_status: status });
-  if (error) throw new Error(`set_institution_status failed: ${error.message}`);
-  revalidatePath(`/institutions/${id}`);
+  const { error } = await supabase.rpc("set_institution_status", {
+    p_id: parsed.data.id, p_status: parsed.data.status, p_reason: parsed.data.reason ?? null,
+  });
+  if (error) {
+    console.error("set_institution_status failed:", error.code, error.message);
+    return { error: t("statusFailed") };
+  }
+  revalidatePath(`/institutions/${parsed.data.id}`);
   revalidatePath("/institutions");
+  revalidatePath("/overview");
+  return { ok: parsed.data.status === "active" ? t("activated") : t("deactivated") };
 }
 
 /** Result of an admin-link action. `link` is shown once and never stored. */

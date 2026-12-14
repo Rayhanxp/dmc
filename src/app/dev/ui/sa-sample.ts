@@ -2,10 +2,10 @@
 // The institutions are the real five (scripts/institutions.initial.json); every money figure below is invented
 // so the screens can be compared with the design artboards. "real" variants use zeros: what production shows today.
 import initial from "../../../../scripts/institutions.initial.json";
-import type { InstitutionRow, MonthPoint, PendingSummary } from "@/lib/institution-data";
+import type { InstitutionProfile, InstitutionRow, MonthPoint, PendingSummary } from "@/lib/institution-data";
 import { nextMonth } from "@/lib/report-math";
 
-type Inst = { code: string; name: string; name_bn: string; address: string };
+type Inst = { code: string; name: string; name_bn: string; address: string; board_college_code?: string };
 const REAL = (initial.institutions as Inst[]);
 
 const zero = {
@@ -20,11 +20,11 @@ export const REAL_EMPTY_ROWS: InstitutionRow[] = REAL.map((i, n) => ({
 }));
 
 const ACTIVITY: Partial<InstitutionRow>[] = [
-  { studentsTotal: 412, studentsActive: 405, owing: 96, newStudents: 31, collections: "1864500.00", otherIncome: "45000.00", expenses: "692000.00", outstanding: "310000.00", billedTotal: "2174500.00", approved: "950000.00", pending: "100000.00", pendingCount: 1 },
-  { studentsTotal: 245, studentsActive: 240, owing: 71, newStudents: 12, collections: "998000.00", otherIncome: "0.00", expenses: "385500.00", outstanding: "264000.00", billedTotal: "1262000.00", approved: "500000.00", pending: "200000.00", pendingCount: 1 },
-  { studentsTotal: 358, studentsActive: 352, owing: 64, newStudents: 22, collections: "1520000.00", otherIncome: "12500.50", expenses: "548000.00", outstanding: "235500.00", billedTotal: "1755500.00", approved: "800000.00", pending: "180000.00", pendingCount: 1 },
-  { studentsTotal: 214, studentsActive: 209, owing: 40, newStudents: 9, collections: "876000.00", otherIncome: "0.00", expenses: "312000.00", outstanding: "142000.00", billedTotal: "1018000.00", approved: "450000.00", pending: "140000.00", pendingCount: 1 },
-  { studentsTotal: 296, studentsActive: 290, owing: 52, newStudents: 12, collections: "1205000.50", otherIncome: "8000.00", expenses: "471200.00", outstanding: "198000.00", billedTotal: "1403000.50", approved: "640000.00", pending: "0.00", pendingCount: 0 },
+  { studentsTotal: 412, studentsActive: 405, owing: 96, newStudents: 31, paymentsCount: 1184, collections: "1864500.00", otherIncome: "45000.00", expenses: "692000.00", outstanding: "310000.00", billedTotal: "2174500.00", approved: "950000.00", pending: "100000.00", pendingCount: 1 },
+  { studentsTotal: 245, studentsActive: 240, owing: 71, newStudents: 12, paymentsCount: 702, collections: "998000.00", otherIncome: "0.00", expenses: "385500.00", outstanding: "264000.00", billedTotal: "1262000.00", approved: "500000.00", pending: "200000.00", pendingCount: 1 },
+  { studentsTotal: 358, studentsActive: 352, owing: 64, newStudents: 22, paymentsCount: 951, collections: "1520000.00", otherIncome: "12500.50", expenses: "548000.00", outstanding: "235500.00", billedTotal: "1755500.00", approved: "800000.00", pending: "180000.00", pendingCount: 1 },
+  { studentsTotal: 214, studentsActive: 209, owing: 40, newStudents: 9, paymentsCount: 583, collections: "876000.00", otherIncome: "0.00", expenses: "312000.00", outstanding: "142000.00", billedTotal: "1018000.00", approved: "450000.00", pending: "140000.00", pendingCount: 1 },
+  { studentsTotal: 296, studentsActive: 290, owing: 52, newStudents: 12, paymentsCount: 760, collections: "1205000.50", otherIncome: "8000.00", expenses: "471200.00", outstanding: "198000.00", billedTotal: "1403000.50", approved: "640000.00", pending: "0.00", pendingCount: 0 },
 ];
 
 /** The same five with invented activity (sample only). */
@@ -47,4 +47,14 @@ export function sampleMonths(year: number, filled: boolean): MonthPoint[] {
     out.push({ month: m, collections: filled ? COL[i].toFixed(2) : "0.00", expenses: filled ? EXP[i].toFixed(2) : "0.00", approved: filled ? APR[i].toFixed(2) : "0.00" });
   }
   return out;
+}
+
+/** Profile of one of the real institutions as created by the bootstrap script (phone/EIIN/year are not set there). */
+export function realProfile(n: number, inactive = false): InstitutionProfile {
+  const i = REAL[n], r = REAL_EMPTY_ROWS[n];
+  return {
+    id: r.id, name: i.name, name_bn: i.name_bn, code: i.code, address: i.address, phone: null, eiin: null,
+    board_college_code: i.board_college_code ?? null, established_year: null, created_at: r.createdAt,
+    status: inactive ? "inactive" : "active", status_reason: inactive ? "Session closed for renovation (sample)" : null,
+  };
 }

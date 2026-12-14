@@ -108,3 +108,25 @@ export async function loadAdminNames(sb: SupabaseClient): Promise<Record<string,
   for (const k of Object.keys(out)) out[k].sort((a, b) => a.localeCompare(b));
   return out;
 }
+
+export type InstitutionProfile = {
+  id: string; name: string; name_bn: string | null; code: string; address: string | null; phone: string | null;
+  eiin: string | null; board_college_code: string | null; established_year: number | null;
+  status: "active" | "inactive"; status_reason: string | null; created_at: string;
+};
+
+/** One institution's profile, or null when it does not exist (or RLS hides it). */
+export async function loadInstitutionProfile(sb: SupabaseClient, id: string): Promise<InstitutionProfile | null> {
+  const r = await sb.from("institutions")
+    .select("id, name, name_bn, code, address, phone, eiin, board_college_code, established_year, status, status_reason, created_at")
+    .eq("id", id).maybeSingle();
+  if (r.error) throw new Error(`institutions: ${r.error.message}`);
+  return (r.data as InstitutionProfile | null) ?? null;
+}
+
+/** Money held at the institution right now, all time: collections + other income − expenses − approved remittance. */
+export async function loadAvailable(sb: SupabaseClient, id: string): Promise<string> {
+  const r = await sb.from("v_institution_financials").select("available").eq("institution_id", id).maybeSingle();
+  if (r.error) throw new Error(`v_institution_financials: ${r.error.message}`);
+  return money(r.data?.available);
+}
