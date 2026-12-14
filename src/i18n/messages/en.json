@@ -112,6 +112,7 @@
     "approvedRemittance": "Approved remittance"
   },
   "audit": {
+    "title": "Audit log",
     "time": "Time",
     "action": "Action",
     "who": "By",

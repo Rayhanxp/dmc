@@ -112,6 +112,7 @@
     "approvedRemittance": "অনুমোদিত রেমিট্যান্স"
   },
   "audit": {
+    "title": "অডিট লগ",
     "time": "সময়",
     "action": "কাজ",
     "who": "কে",
