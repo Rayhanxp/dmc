@@ -1,5 +1,5 @@
 // Unit test: overview periods (src/lib/period.ts) and exact percentages (src/lib/money.ts). Run: npm run test:unit.
-import { daysInclusive, dhakaToday, isIsoDate, minusYear, resolvePeriod, weekStart } from "../src/lib/period.ts";
+import { daysInclusive, daysSince, dhakaToday, isIsoDate, minusYear, resolvePeriod, weekStart } from "../src/lib/period.ts";
 import { percentChange, percentOf } from "../src/lib/money.ts";
 import { axisLabel, barPx, chartScale } from "../src/lib/chart-scale.ts";
 
@@ -8,6 +8,15 @@ const eq = (name, got, want) => {
   if (JSON.stringify(got) === JSON.stringify(want)) passed++;
   else { failed++; console.log(`FAIL ${name}\n  got:  ${JSON.stringify(got)}\n  want: ${JSON.stringify(want)}`); }
 };
+
+// daysSince (30-day reversal warning): calendar days in Asia/Dhaka.
+eq("daysSince same Dhaka day", daysSince("2026-12-14T03:00:00Z", "2026-12-14"), 0);
+eq("daysSince 18:00Z counts as next Dhaka day", daysSince("2026-12-13T18:00:00Z", "2026-12-14"), 0);
+eq("daysSince 17:59Z is the day before", daysSince("2026-12-13T17:59:00Z", "2026-12-14"), 1);
+eq("daysSince 31 days", daysSince("2026-11-13T06:00:00Z", "2026-12-14"), 31);
+eq("daysSince across a year", daysSince("2025-12-14T06:00:00+06:00", "2026-12-14"), 365);
+eq("daysSince null", daysSince(null, "2026-12-14"), null);
+eq("daysSince bad", daysSince("nope", "2026-12-14"), null);
 
 // Dhaka day boundary: 17:59Z is 23:59 in Dhaka (same day), 18:00Z is the next day.
 eq("dhakaToday 17:59Z", dhakaToday(Date.UTC(2026, 11, 31, 17, 59)), "2026-12-31");

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { ReverseButton } from "@/components/payments/reverse-button";
 import { ReviewButtons } from "@/components/payments/review-buttons";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState, PageHeader } from "@/components/ui/feedback";
@@ -13,6 +14,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { PAGE_SIZE, TABS, type RemittanceOverview, type ReviewInfo, type SubmissionRow, type SubmissionsQuery } from "@/lib/remittance-data";
 import { compareMoney, formatBDTFixed, subMoney, sumMoney } from "@/lib/money";
 import { formatDate, formatDayMonth, formatMonth, institutionName } from "@/i18n/format";
+import { daysSince } from "@/lib/period";
 import type { Locale } from "@/i18n/config";
 
 export type PaymentsData = {
@@ -20,13 +22,15 @@ export type PaymentsData = {
   overview: RemittanceOverview; rows: SubmissionRow[]; total: number;
   institutions: { id: string; name: string; name_bn: string | null; code: string }[];
   selected: SubmissionRow | null; info: ReviewInfo | null;
+  /** One fresh id per render for a reversal (idempotent retry, migration 018b). */
+  requestId: string;
 };
 
 /**
  * Payment submissions (design/SA-Payments.dc.html). The list is paginated in the database; header numbers and the
  * review checks come from SQL (migration 015). Pure view: the page loads the data; the dev preview passes samples.
  */
-export function PaymentsView({ query, locale, today, overview, rows, total, institutions, selected, info }: PaymentsData) {
+export function PaymentsView({ query, locale, today, overview, rows, total, institutions, selected, info, requestId }: PaymentsData) {
   const t = useTranslations("payments");
   const tm = useTranslations("months");
   const instLabel = (r: { name: string; name_bn: string | null }) => institutionName(r, locale);
@@ -36,7 +40,8 @@ export function PaymentsView({ query, locale, today, overview, rows, total, inst
   const shortMonth = (d: string | null) => d ? `${tm(`short${+d.slice(5, 7)}` as "short1")} ${d.slice(0, 4)}` : "—";
   const methodLabel = (m: SubmissionRow["method"]) => m ? t(`method.${m}`) : "—";
   const chip = (s: SubmissionRow["status"]) => s === "pending" ? <Chip tone="wn">{t("status.pending")}</Chip>
-    : s === "approved" ? <Chip tone="ok">{t("status.approved")}</Chip> : <Chip tone="er">{t("status.rejected")}</Chip>;
+    : s === "approved" ? <Chip tone="ok">{t("status.approved")}</Chip>
+    : s === "reversed" ? <Chip tone="nt">{t("status.reversed")}</Chip> : <Chip tone="er">{t("status.rejected")}</Chip>;
 
   type P = Partial<Record<keyof SubmissionsQuery, string | number | null>>;
   const href = (patch: P) => {
@@ -56,7 +61,7 @@ export function PaymentsView({ query, locale, today, overview, rows, total, inst
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
   });
   const instSel = institutions.find((i) => i.id === query.inst);
-  const tabLabel = { pending: t("tabs.pending"), approved: t("tabs.approved"), rejected: t("tabs.rejected"), all: t("tabs.all") };
+  const tabLabel = { pending: t("tabs.pending"), approved: t("tabs.approved"), rejected: t("tabs.rejected"), reversed: t("tabs.reversed"), all: t("tabs.all") };
   const exportHref = (f: "xlsx" | "csv") => `/api/export/payments?${new URLSearchParams({
     tab: query.tab, format: f, ...(query.inst ? { inst: query.inst } : {}), ...(query.period ? { period: query.period } : {}), ...(query.q ? { q: query.q } : {}) })}`;
 
@@ -140,7 +145,7 @@ export function PaymentsView({ query, locale, today, overview, rows, total, inst
       <div className={`pay-grid ${explicit ? "explicit" : ""}`}>
         {list}
         {selected
-          ? <ReviewPanel s={selected} info={info} locale={locale} instName={rowInst(selected)} backHref={href({ id: null })}
+          ? <ReviewPanel s={selected} info={info} locale={locale} today={today} requestId={requestId} instName={rowInst(selected)} backHref={href({ id: null })}
               methodLabel={methodLabel(selected.method)} statusChip={chip(selected.status)} />
           : <aside className="cd rv rv-empty"><EmptyState icon="send" title={t("review.noneTitle")} hint={t("review.noneHint")} /></aside>}
       </div>
@@ -148,9 +153,12 @@ export function PaymentsView({ query, locale, today, overview, rows, total, inst
   );
 }
 
-function ReviewPanel({ s, info, locale, instName, backHref, methodLabel, statusChip }: {
-  s: SubmissionRow; info: ReviewInfo | null; locale: Locale; instName: string; backHref: string; methodLabel: string; statusChip: ReactNode;
+function ReviewPanel({ s, info, locale, today, requestId, instName, backHref, methodLabel, statusChip }: {
+  s: SubmissionRow; info: ReviewInfo | null; locale: Locale; today: string; requestId: string; instName: string; backHref: string;
+  methodLabel: string; statusChip: ReactNode;
 }) {
+  const tr = useTranslations("payments.reverse");
+  const ageDays = daysSince(info?.approvedAt ?? s.reviewedAt, today);
   const t = useTranslations("payments.review");
   const ps = s.psNo ?? "—";
   const pending = s.status === "pending";
@@ -179,9 +187,31 @@ function ReviewPanel({ s, info, locale, instName, backHref, methodLabel, statusC
         {row(t("submittedBy"), info?.submitter ?? "—")}
         {row(t("submittedAt"), formatDate(s.submittedAt, locale))}
         {s.note && row(t("note"), s.note)}
-        {!pending && s.reviewedAt && row(s.status === "approved" ? t("approvedOn") : t("rejectedOn"), formatDate(s.reviewedAt, locale))}
+        {!pending && s.reviewedAt && row(s.status === "rejected" ? t("rejectedOn") : t("approvedOn"), formatDate(s.reviewedAt, locale))}
         {!pending && s.reviewNote && row(t("reviewNote"), s.reviewNote)}
       </div>
+
+      {s.status === "reversed" && info && (
+        <div className="rv-if" role="note">
+          <div className="rv-k">{tr("info")}</div>
+          {row(tr("reversedOn"), info.reversedAt ? formatDate(info.reversedAt, locale) : "—")}
+          {row(tr("reversedBy"), info.reversedBy ?? "—")}
+          {row(tr("reason"), info.reversalReason ?? "—")}
+          <p className="hint">{tr("reversedNote")}</p>
+        </div>
+      )}
+
+      {s.status === "approved" && info && (
+        <>
+          {ageDays !== null && ageDays > 30 && (
+            <div className="msg wn" role="note"><Icon name="warn" /><div className="grow">{tr("oldWarning", { days: String(ageDays) })}</div></div>
+          )}
+          <ReverseButton id={s.id} psNo={ps} amountText={formatBDTFixed(s.amount)} instName={instName}
+            availableNow={formatBDTFixed(info.available)} availableAfter={formatBDTFixed(sumMoney([info.available, s.amount]))}
+            oldDays={ageDays} requestId={requestId} />
+          <p className="hint">{tr("hint")}</p>
+        </>
+      )}
 
       {pending && info && (
         <>

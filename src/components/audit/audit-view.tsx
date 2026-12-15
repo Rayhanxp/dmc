@@ -17,7 +17,7 @@ export type AuditViewProps = {
 };
 
 /** Keys in the order they read best; long free text (reason, note, address) goes on its own line. */
-const ORDER = ["code", "name", "name_bn", "receipt_no", "ps_no", "amount", "method", "period", "paid_on", "reference", "category", "source",
+const ORDER = ["code", "name", "name_bn", "receipt_no", "ps_no", "amount", "method", "period", "paid_on", "approved_at", "reference", "category", "source",
   "status", "full_name", "eiin", "board_college_code", "established_year", "phone"] as const;
 const LONG = ["reason", "note", "address"] as const;
 
@@ -34,7 +34,7 @@ export function AuditDetails({ d, locale }: { d: Record<string, unknown>; locale
     if (k === "amount") return <span className="num">{formatBDTFixed(s)}</span>;
     if (k === "method") return tm.has(s as "cash") ? tm(s as "cash") : s;
     if (k === "period") return formatMonth(s.slice(0, 7), locale);
-    if (k === "paid_on") return formatDate(s, locale);
+    if (k === "paid_on" || k === "approved_at") return formatDate(s, locale);
     if (k === "status") return s === "active" ? ti("active") : s === "inactive" ? ti("inactive") : s;
     return s;
   };

@@ -72,20 +72,32 @@ const SUB: [number, string, string, SubmissionRow["method"], string, SubmissionR
   [0, "PS-0143", "75000.00", "nagad", "2026-10-01", "approved", "2026-11-28T10:00:00Z", "NG7781230"],
   [1, "PS-0142", "50000.00", "bank", "2026-10-01", "rejected", "2026-12-01T09:45:00Z", "TRX-88229870"],
   [2, "PS-0141", "60000.50", "cash", "2026-10-01", "approved", "2026-11-25T07:15:00Z", null],
+  [4, "PS-0140", "90000.00", "bkash", "2026-09-01", "reversed", "2026-11-20T06:30:00Z", "8BX2KQ7TRE"],
+  [1, "PS-0139", "110000.00", "bank", "2026-09-01", "approved", "2026-10-18T08:00:00Z", "TRX-88221402"],
 ];
 export const SAMPLE_SUBMISSIONS: SubmissionRow[] = SUB.map(([i, ps, amount, method, period, status, at, ref], n) => ({
   id: `00000000-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`, psNo: ps, institutionId: REAL_EMPTY_ROWS[i].id,
   instName: REAL[i].name, instNameBn: REAL[i].name_bn, instCode: REAL[i].code, amount, period, method,
   paidOn: at.slice(0, 10), reference: ref, note: null, status, submittedAt: at,
-  reviewedAt: status === "pending" ? null : "2026-12-03T06:00:00Z", reviewNote: status === "rejected" ? "Reference does not match the bank statement" : null,
+  reviewedAt: status === "pending" ? null : at < "2026-11" ? "2026-10-20T06:00:00Z" : "2026-12-03T06:00:00Z", reviewNote: status === "rejected" ? "Reference does not match the bank statement" : null,
 }));
 export const SAMPLE_REM_OVERVIEW: RemittanceOverview = {
   pendingCount: 4, pendingTotal: "620000.00", approvedMonthCount: 1, approvedMonthTotal: "120000.00",
   rejectedMonthCount: 1, rejectedMonthTotal: "50000.00", receivedTotal: "4345000.00",
-  counts: { pending: 4, approved: 31, rejected: 3, all: 38 },
+  reversedCount: 1, reversedTotal: "90000.00",
+  counts: { pending: 4, approved: 31, rejected: 3, reversed: 1, all: 39 },
 };
 export const EMPTY_REM_OVERVIEW: RemittanceOverview = {
   pendingCount: 0, pendingTotal: "0.00", approvedMonthCount: 0, approvedMonthTotal: "0.00", rejectedMonthCount: 0, rejectedMonthTotal: "0.00",
-  receivedTotal: "0.00", counts: { pending: 0, approved: 0, rejected: 0, all: 0 },
+  receivedTotal: "0.00", reversedCount: 0, reversedTotal: "0.00", counts: { pending: 0, approved: 0, rejected: 0, reversed: 0, all: 0 },
 };
-export const SAMPLE_REVIEW_INFO: ReviewInfo = { available: "222500.00", receivedTotal: "4345000.00", referenceUses: 0, submitter: "Kamal Hossain", freeAtApproval: "222500.00" };
+export const SAMPLE_REVIEW_INFO: ReviewInfo = { available: "222500.00", receivedTotal: "4345000.00", referenceUses: 0, submitter: "Kamal Hossain",
+  freeAtApproval: "222500.00", approvedAt: null, reversedAt: null, reversedBy: null, reversalReason: null };
+/** Review facts as the database would return them for one sample row (approval time; the reversal for PS-0140). */
+export function sampleReviewInfo(r: SubmissionRow): ReviewInfo {
+  const approvedAt = r.status === "approved" || r.status === "reversed" ? r.reviewedAt : null;
+  return r.status === "reversed"
+    ? { ...SAMPLE_REVIEW_INFO, approvedAt, reversedAt: "2026-12-10T05:40:00Z", reversedBy: "Super Admin",
+        reversalReason: "The money never reached our account; it was approved by mistake." }
+    : { ...SAMPLE_REVIEW_INFO, approvedAt };
+}

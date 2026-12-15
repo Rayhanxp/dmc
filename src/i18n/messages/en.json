@@ -106,7 +106,9 @@
     "boardCode": "Board code is digits only",
     "year": "Not a valid year",
     "fullName": "Enter the full name",
-    "rejectReason": "Write a reason of at least 3 characters."
+    "rejectReason": "Write a reason of at least 3 characters.",
+    "reverseReason": "Write a reason of at least 10 characters.",
+    "psConfirm": "Type the PS number to confirm."
   },
   "ui": {
     "pagination": "Pagination",
@@ -155,7 +157,8 @@
       "reset_link_created": "Reset link created",
       "password_set": "Password set",
       "password_reset": "Password reset",
-      "password_changed": "Password changed"
+      "password_changed": "Password changed",
+      "reverse_remittance": "Remittance approval reversed"
     },
     "sub": "Every money action and account change, newest first. Entries cannot be edited or deleted.",
     "filtersAria": "Audit log filters",
@@ -196,7 +199,8 @@
       "eiin": "EIIN",
       "board_college_code": "Board code",
       "established_year": "Established",
-      "phone": "Phone"
+      "phone": "Phone",
+      "approved_at": "Approved on"
     }
   },
   "charts": {
@@ -716,7 +720,8 @@
       "pending": "Pending",
       "approved": "Approved",
       "rejected": "Rejected",
-      "all": "All"
+      "all": "All",
+      "reversed": "Reversed"
     },
     "search": "Search by ID or reference",
     "searchAria": "Search submissions by PS number or reference",
@@ -738,7 +743,8 @@
     "status": {
       "pending": "Pending",
       "approved": "Approved",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "reversed": "Reversed"
     },
     "method": {
       "cash": "Cash",
@@ -755,7 +761,8 @@
       "pending": "Nothing is waiting for review",
       "approved": "No approved submissions yet",
       "rejected": "No rejected submissions",
-      "all": "No submissions yet"
+      "all": "No submissions yet",
+      "reversed": "No approvals have been reversed"
     },
     "review": {
       "title": "Review submission",
@@ -814,6 +821,46 @@
       },
       "quickHint": "Fills in the message below; you can still edit it.",
       "notEnoughNow": "The institution no longer has enough balance for this amount (other pending submissions count too). Nothing was approved. Reject it with a reason, or wait until the balance covers it."
+    },
+    "reverse": {
+      "button": "Reverse approval…",
+      "hint": "If this was approved by mistake (the money never arrived), you can reverse it. Nothing is deleted; the audit log keeps it.",
+      "title": "Reverse the approval of {ps}?",
+      "body": "{amount} from {name} will no longer count as received. The institution sees your reason.",
+      "confirm": "Reverse approval",
+      "oldWarning": "This was approved {days} days ago. Reports or accounts made since then will change. Reverse only if you are sure.",
+      "effect": "If reversed",
+      "effectAvailable": "{name} available balance",
+      "effectKept": "The approval and your reason stay in the audit log. A reversal cannot be undone.",
+      "quick": "Quick reason",
+      "quickLabels": {
+        "notReceived": "Money not received",
+        "wrongAmount": "Wrong amount",
+        "wrongInstitution": "Wrong institution"
+      },
+      "reasons": {
+        "notReceived": "The money never reached our account; it was approved by mistake.",
+        "wrongAmount": "The approved amount does not match the money we received.",
+        "wrongInstitution": "This money came from another institution; the wrong submission was approved."
+      },
+      "quickHint": "Fills in the message below; you can still edit it.",
+      "reason": "Reason",
+      "reasonHint": "The institution will see this. 10–300 characters.",
+      "typePs": "Type the PS number to confirm: {ps}",
+      "psHint": "The button turns on once the number matches.",
+      "psOk": "The number matches.",
+      "done": "Approval reversed",
+      "psMismatch": "The PS number does not match. Nothing was changed.",
+      "reasonRequired": "Write a reason of at least 10 characters.",
+      "alreadyReversed": "This approval was already reversed. The page has the latest status.",
+      "notApproved": "Only an approved submission can be reversed. The page has the latest status.",
+      "notFound": "This submission no longer exists.",
+      "forbidden": "Only the Super Admin can reverse an approval.",
+      "failed": "The reversal could not be saved. Please try again.",
+      "info": "Approval reversed",
+      "reversedOn": "Reversed on",
+      "reversedBy": "Reversed by",
+      "reversedNote": "This money no longer counts as received; it is back in the institution’s available balance."
     }
   },
   "settings": {
@@ -845,5 +892,18 @@
     "colWho": "Who",
     "colAction": "Action",
     "colTarget": "Target"
+  },
+  "submissions": {
+    "reversed": {
+      "badge": "Approval reversed",
+      "line": "{ps}: the Super Admin reversed the approval on {date}.",
+      "effect": "This money no longer counts as sent; it is back in your available balance."
+    },
+    "history": {
+      "title": "Submission history",
+      "empty": "No submissions yet",
+      "reason": "Reason: {reason}",
+      "limited": "Showing the latest {n} submissions."
+    }
   }
 }
