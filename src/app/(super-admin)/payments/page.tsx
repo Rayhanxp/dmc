@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { getLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { PaymentsView } from "@/components/payments/payments-view";
@@ -18,5 +19,5 @@ export default async function Payments({ searchParams }: { searchParams: Promise
   const selected = query.id ? (list.rows.find((r) => r.id === query.id) ?? await loadSubmission(sb, query.id)) : (list.rows[0] ?? null);
   const info = selected ? await loadReviewInfo(sb, selected.id) : null;
   return <PaymentsView query={query} locale={locale as Locale} today={dhakaToday()} overview={overview} rows={list.rows} total={list.total}
-    institutions={institutions} selected={selected} info={info} />;
+    institutions={institutions} selected={selected} info={info} requestId={randomUUID()} />;
 }

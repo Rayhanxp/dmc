@@ -3,9 +3,9 @@
 ## ১. Supabase প্রজেক্ট
 1. supabase.com-এ নতুন project খুলুন (Region: **Singapore / ap-southeast-1** — বর্তমান `dmc` project এখানেই)।
 2. Migration চালানো — **দুটি পথ, একটিই বেছে নিন:**
-   - **খালি ডেটাবেস:** SQL Editor-এ `docs/ALL-MIGRATIONS.sql` পুরোটা paste করে একবারে চালান (001 → সর্বশেষ, ক্রমে)।
-   - **আগে থেকে কিছু migration চালানো আছে:** শুধু নতুন ফাইলগুলো (`supabase/migrations/` থেকে, নম্বর অনুযায়ী) একটি একটি করে চালান। একই ফাইল দুবার চালাবেন না।
-   - Migration যোগ হলে `npm run migrations:bundle` দিয়ে `docs/ALL-MIGRATIONS.sql` আবার বানানো হয়।
+   - **খালি ডেটাবেস:** SQL Editor-এ **দুটি আলাদা Run**: প্রথমে `docs/ALL-MIGRATIONS.sql` পুরোটা paste করে Run (001 → 018a), শেষ হলে **নতুন query-তে** `docs/ALL-MIGRATIONS-2.sql` paste করে Run (018b → সর্বশেষ)। দুটো একসাথে paste করবেন না: 018a enum-এ নতুন মান (`reversed`) যোগ করে, আর Postgres একই transaction-এ সেই মান ব্যবহার করতে দেয় না (`unsafe use of new value`)।
+   - **আগে থেকে কিছু migration চালানো আছে:** শুধু নতুন ফাইলগুলো (`supabase/migrations/` থেকে, নম্বর অনুযায়ী) একটি একটি করে চালান। একই ফাইল দুবার চালাবেন না। যে ফাইলের মাথায় **"RUN THIS FILE ALONE"** লেখা (যেমন `018a_remittance_reversed_status.sql`) সেটা একা একটি Run-এ চালান, পরের ফাইল আলাদা Run-এ।
+   - Migration যোগ হলে `npm run migrations:bundle` দিয়ে bundle আবার বানানো হয় (`docs/ALL-MIGRATIONS.sql`, আর "RUN THIS FILE ALONE" ফাইলের পরে থেকে `docs/ALL-MIGRATIONS-2.sql`, …; প্রতিটির মাথায় run order লেখা থাকে)।
 3. **pg_cron** (রাতে মাসিক obligation তৈরি): Database → Extensions থেকে `pg_cron` চালু করুন, তারপর SQL Editor-এ:
    ```sql
    create extension if not exists pg_cron;
@@ -82,7 +82,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5499/kosh_test npm run test:conc
 - Supabase Pro প্ল্যানে daily backup পাওয়া যায়। আর্থিক ডেটার জন্য এটা চালু রাখা উচিত।
 
 ## ৫. Go-live checklist
-- [ ] সব migration (001 → সর্বশেষ, বর্তমানে 017) ক্রমে চলেছে, কোনো error নেই
+- [ ] সব migration (001 → সর্বশেষ, বর্তমানে 018b) ক্রমে চলেছে, কোনো error নেই
 - [ ] SQL Editor-এ `select has_table_privilege('service_role','public.payments','TRUNCATE');` → `false`
 - [ ] Public signup বন্ধ, Site URL + Redirect URLs ঠিক, Email OTP Expiration = 86400, password minimum = 8
 - [ ] Vercel-এ `NEXT_PUBLIC_SITE_URL` বসানো
@@ -91,14 +91,15 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5499/kosh_test npm run test:conc
 - [ ] প্রতিষ্ঠানের পাতায় Admin যোগ → লিংক → Admin password ঠিক করে লগইন
 - [ ] Admin A লগইন করে Admin B-এর প্রতিষ্ঠানের কোনো ডেটা দেখতে পায় না (দুটি অ্যাকাউন্টে নিজে দেখুন)
 - [ ] একটি ফি আদায় → PDF receipt → void → বকেয়া ফেরত
-- [ ] **Phase 2b MFA must be done before any real remittance is approved.** (Super Admin-এর two-step verification চালু ও approve/reject-এর আগে বাধ্যতামূলক — না হলে আসল টাকার কোনো remittance approve করবেন না।)
+- [ ] **Phase 2b MFA must be done before any real remittance is approved.** (Super Admin-এর two-step verification চালু ও approve/reject/reverse-এর আগে বাধ্যতামূলক — না হলে আসল টাকার কোনো remittance approve করবেন না।)
 - [ ] একটি remittance জমা → Super Admin approve → Available কমেছে
+- [ ] Payments-এ "উল্টানো" ট্যাব দেখা যায় (০টি)। আসল ডেটাবেসে পরীক্ষার জন্য কোনো অনুমোদন উল্টাবেন না — reversal শুধু সত্যিকারের ভুল approve হলে। পুরো flow (PS নম্বর লিখে নিশ্চিত, কারণ, Available ফেরত, প্রতিষ্ঠান কারণ দেখে, audit log) local/scratch ডেটাবেসে পরীক্ষিত (reversal PR)।
 
 ### Phase 9 — আসল ডেটা/টাকার আগে যে সিদ্ধান্ত ও কাজ বাকি (Phase 4c-তে যোগ)
 - [ ] **Supabase প্ল্যান — আসল ডেটা ঢোকানোর আগে সিদ্ধান্ত নিন।** Free-এ কোনো downloadable backup বা point-in-time recovery নেই, আর প্রায় এক সপ্তাহ নিষ্ক্রিয় থাকলে project *pause* হয়ে যায় (হাতে restore না করা পর্যন্ত app বন্ধ)। বিকল্প: (ক) Pro প্ল্যান (daily backup, pause হয় না), অথবা (খ) Free-এ থেকে নিয়মিত `pg_dump` নিজের নিরাপদ জায়গায় (scheduled, restore একবার পরীক্ষা করা)। বিস্তারিত: `docs/plans/performance-budget.md` → Hosting limits।
 - [ ] **Vercel প্ল্যান — প্রতিষ্ঠান থেকে টাকা নেওয়ার আগে সিদ্ধান্ত নিন।** Hobby শুধু non-commercial ব্যবহারের জন্য (Vercel-এর শর্ত)। প্রতিষ্ঠানগুলোকে charge করা শুরু করলে Pro (বা অন্য host) লাগবে। Region `sin1` থাকবে।
 - [x] **Approve-এর সময় DB-তে Available আবার যাচাই** — migration 016 (`review_remittance` lock-এর ভেতরে Available − অন্য pending দেখে; কম হলে `insufficient_balance_at_approval`)। যাচাই: Free-এর চেয়ে বড় একটি pending জমা approve করলে পরিষ্কার error আসে, কিছু বদলায় না।
-- [ ] **ভুলে approve হওয়া remittance-এর reversal flow** — এখনো তৈরি হয়নি (4c merge-এর পর পরিকল্পনা)। এটা না হওয়া পর্যন্ত ভুল approve ঠিক করার কোনো নিরাপদ পথ নেই, তাই আসল টাকার approve শুরুর আগে এটা লাগবে (MFA-র মতোই)।
+- [x] **ভুলে approve হওয়া remittance-এর reversal flow** — migration 018a + 018b ও Payments-এর "অনুমোদন উল্টান" (option A: status `reversed`, মোট থেকে বাদ; approval row ও audit থাকে; PS নম্বর টাইপ করে নিশ্চিত, কারণ বাধ্যতামূলক, 30 দিনের পুরনো হলে সতর্কতা)। পরিকল্পনা: `docs/plans/remittance-reversal.md`। Phase 2b MFA এলে reverse-এও MFA লাগবে।
 - [ ] `service_role` key ব্রাউজারের Network ট্যাব বা সোর্সে কোথাও নেই (DevTools-এ `service_role` খুঁজে দেখুন)
 
 ## ৬. Design ও UI
@@ -136,7 +137,7 @@ alter default privileges in schema public grant all on sequences to postgres, an
 ```
 (এগুলো Supabase-এর নতুন project-এর default অনুমতি। Migration-গুলো নিজেরাই পরে অপ্রয়োজনীয় অনুমতি সরিয়ে দেয়।)
 
-**৪. সব migration আবার চালান:** SQL Editor-এ `docs/ALL-MIGRATIONS.sql` পুরোটা paste করে Run।
+**৪. সব migration আবার চালান:** SQL Editor-এ `docs/ALL-MIGRATIONS.sql` পুরোটা paste করে Run; শেষ হলে নতুন query-তে `docs/ALL-MIGRATIONS-2.sql` paste করে আলাদা Run (দুটো একসাথে নয়, কারণ ওপরে ১.২-এ)।
 
 **৫. যাচাই** (সব `false` / সংখ্যা ঠিক আসা উচিত):
 ```sql

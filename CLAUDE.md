@@ -25,7 +25,7 @@ Approved UI design (source of truth for look & layout): `design/*.dc.html` (open
 - Ask only for decisions that truly need him. Otherwise choose the sensible default and state it.
 - Work in small steps. After each step run: `npx tsc --noEmit`, `npx next lint`, `cd supabase/tests && npm run test:db`, `npm run test:unit`, `npm run i18n:check`, and `npx next build` before declaring done. CI (`.github/workflows/ci.yml`) runs tsc, lint, unit and i18n check — no DB, no secrets.
 - One branch per phase, created from the latest `main`. Each finished phase goes to `main` only through a Pull Request the developer approves (Bengali description, screenshots, test results, SQL to run first). Never merge directly.
-- Every new migration: regenerate `docs/ALL-MIGRATIONS.sql` (`npm run migrations:bundle`) and say which new files to run on the existing database.
+- Every new migration: regenerate the bundle (`npm run migrations:bundle` → `docs/ALL-MIGRATIONS.sql` + `-2.sql` …, split after any "RUN THIS FILE ALONE" file such as an enum value) and say which new files to run on the existing database, in order, and which must run alone.
 - UI: use the design classes (`.cd .bt .chip .in .fl .t .kp .qa .hd .ch1 ...`) and `components/ui/*`; match `design/` artboards. Bengali + English, tabular numbers, lakh grouping.
 - Commit per finished step with a clear message. Never commit `.env*` (except `.env.example`).
 

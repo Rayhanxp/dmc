@@ -185,5 +185,74 @@ check("C10: 10 parallel approvals of an over-budget submission: all refused", re
   JSON.stringify(res.map((x) => (x.ok ? "ok" : x.err.slice(0, 40))).slice(0, 3)));
 check("C10: no approval row written", (await q(`select count(*)::int n from remittance_approvals where submission_id='${z}'`))[0].n === 0);
 
+// ---- Migrations 018a/018b: reversal of a mistaken approval, under real concurrency (fresh institutions) ----
+let nInst = 0;
+async function freshInst() {
+  const adm = id(), inst = id(); nInst++;
+  await admin.query(`insert into auth.users(id,email) values ('${adm}','r${nInst}'); insert into profiles values ('${adm}','R${nInst}','institution_admin',true,now());
+    insert into institutions(id,name,code) values ('${inst}','Rev ${nInst}','RV-${String(100 + nInst)}'); insert into institution_admins values ('${adm}','${inst}');`);
+  return { adm, inst };
+}
+const finOf = async (inst) => (await q(`select available::numeric a, available_to_remit::numeric x, approved_remittance::numeric r, pending_remittance::numeric p from _financials('${inst}')`))[0];
+const psOf = async (sid) => (await q(`select ps_no from remittance_submissions where id='${sid}'`))[0].ps_no;
+const rev = (sid, ps) => `select reverse_remittance('${sid}', 'Money never reached the owner account', '${ps}', '${id()}')`;
+
+// C11: 10 parallel reversals of the same approved submission (different request ids): exactly one succeeds.
+{
+  const { adm, inst } = await freshInst();
+  await one(adm, `select record_income('Donation', 1000, '2026-12-01', null, '${id()}')`);
+  const s1 = (await one(adm, `select submit_remittance(800, null, '${id()}') id`)).rows[0].id;
+  await one(SA, `select review_remittance('${s1}', true, null)`);
+  const ps = await psOf(s1);
+  res = await race(SA, Array.from({ length: 10 }, () => rev(s1, ps)));
+  okN = res.filter((r) => r.ok).length;
+  check("C11: 10 parallel reversals: exactly 1 succeeds", okN === 1, `ok=${okN} ${[...new Set(res.filter((r) => !r.ok).map((r) => r.err))]}`);
+  check("C11: the other 9 refused as already_reversed", res.filter((r) => !r.ok).every((r) => /already_reversed/.test(r.err)));
+  const f11 = await finOf(inst);
+  check("C11: one reversal row, available back to 1000, approved 0",
+    (await q(`select count(*)::int n from remittance_reversals where submission_id='${s1}'`))[0].n === 1 && Number(f11.a) === 1000 && Number(f11.r) === 0, JSON.stringify(f11));
+}
+
+// C12: reversal vs a new submission at the same moment, x10: the submit cap always holds (never over-committed).
+{
+  let bad = 0, submitted = 0;
+  for (let round = 0; round < 10; round++) {
+    const { adm, inst } = await freshInst();
+    await one(adm, `select record_income('Donation', 1000, '2026-12-01', null, '${id()}')`);
+    const s1 = (await one(adm, `select submit_remittance(1000, null, '${id()}') id`)).rows[0].id;
+    await one(SA, `select review_remittance('${s1}', true, null)`);            // available 0
+    const ps = await psOf(s1);
+    const [rr, ss] = await Promise.all([race(SA, [rev(s1, ps)]), race(adm, [`select submit_remittance(600, null, '${id()}')`])]);
+    if (!rr[0].ok) bad++;
+    if (ss[0].ok) submitted++; else if (!/insufficient_balance/.test(ss[0].err)) bad++;
+    const f12 = await finOf(inst);
+    if (Number(f12.x) < 0 || Number(f12.a) !== 1000) bad++;
+  }
+  check("C12: reverse vs submit x10: reversal always succeeds, submit only within balance, never over-committed", bad === 0, `bad=${bad}`);
+  console.log(`info C12: ${submitted}/10 rounds the submission got in (the reversal took the lock first)`);
+}
+
+// C13: reversing one approval while approving another of the same institution, x10: 016's check stays exact.
+{
+  let bad = 0, approvedN = 0;
+  for (let round = 0; round < 10; round++) {
+    const { adm, inst } = await freshInst();
+    await one(adm, `select record_income('Donation', 1000, '2026-12-01', null, '${id()}')`);
+    const s1 = (await one(adm, `select submit_remittance(600, null, '${id()}') id`)).rows[0].id;
+    const s2 = (await one(adm, `select submit_remittance(400, null, '${id()}') id`)).rows[0].id;
+    await one(SA, `select review_remittance('${s1}', true, null)`);
+    await admin.query(`insert into expenses (institution_id, category, amount, expense_date, client_request_id, created_by)
+      values ('${inst}', 'Raw', 300, '2026-12-01', '${id()}', '${adm}')`);        // available 100, s2 (400) not covered
+    const ps = await psOf(s1);
+    const rr = await race(SA, [rev(s1, ps), `select review_remittance('${s2}', true, null)`]);
+    if (!rr[0].ok) bad++;
+    if (rr[1].ok) approvedN++; else if (!/insufficient_balance_at_approval/.test(rr[1].err)) bad++;
+    const f13 = await finOf(inst);
+    if (Number(f13.a) < 0) bad++;
+  }
+  check("C13: reverse vs approve-other x10: approval only when covered, balance never negative", bad === 0, `bad=${bad}`);
+  console.log(`info C13: ${approvedN}/10 rounds approved (the reversal took the lock first), the rest refused at approval`);
+}
+
 await admin.end();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

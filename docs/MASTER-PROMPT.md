@@ -62,7 +62,7 @@ Screens are reviewed with dev-only static sample pages under `/dev/*` (`page.dev
 
 ## 5. Phases — work in this order, one at a time
 
-After EACH phase: run `npx tsc --noEmit`, `npx next lint`, `cd supabase/tests && npm run test:db`, `npm run test:unit`, `npx next build`; commit with a clear message; open a **Pull Request into `main`** (never a direct merge) with a short Bengali description, screenshots, test results and the exact SQL files to run in Supabase before merging; **wait for my approval.** The next phase branch is created from the updated `main` after the PR is merged. Every new migration also regenerates `docs/ALL-MIGRATIONS.sql` (`npm run migrations:bundle`).
+After EACH phase: run `npx tsc --noEmit`, `npx next lint`, `cd supabase/tests && npm run test:db`, `npm run test:unit`, `npx next build`; commit with a clear message; open a **Pull Request into `main`** (never a direct merge) with a short Bengali description, screenshots, test results and the exact SQL files to run in Supabase before merging; **wait for my approval.** The next phase branch is created from the updated `main` after the PR is merged. Every new migration also regenerates the bundle (`npm run migrations:bundle` → `docs/ALL-MIGRATIONS.sql`, `docs/ALL-MIGRATIONS-2.sql`, …; a file marked "RUN THIS FILE ALONE" ends a part and must be run on its own).
 
 - **Phase 0 — Audit (read-only, no code changes).** Report: what works (with paths), gap list vs every artboard, bugs/security/spec violations, and the phase plan with risks. Ask me only for decisions that truly need me.
 - **Phase 1 — Design foundation.** Tokens, light+dark, font loading, component library, `/dev/ui` gallery, both app shells, mobile nav. No feature work.

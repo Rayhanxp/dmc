@@ -12,12 +12,12 @@ export const AUDIT_PAGE = 50;
 /** Action codes written by the SQL functions, grouped for the filter. Unknown codes still list (shown as the code). */
 export const AUDIT_GROUPS = {
   money: ["record_payment", "void_payment", "record_income", "void_income", "record_expense", "void_expense"],
-  remittance: ["submit_remittance", "approve_remittance", "reject_remittance"],
+  remittance: ["submit_remittance", "approve_remittance", "reject_remittance", "reverse_remittance"],
   accounts: ["create", "status_change", "invite_admin", "invite_link_created", "reset_link_created", "password_set", "password_reset", "password_changed"],
 } as const;
 export const AUDIT_ACTIONS = Object.values(AUDIT_GROUPS).flat();
 /** Actions only the Super Admin performs: an Institution Admin cannot read that actor's profile (RLS), so the row says "Super Admin". */
-export const SUPER_ACTIONS: ReadonlySet<string> = new Set(["create", "status_change", "invite_admin", "invite_link_created", "reset_link_created", "approve_remittance", "reject_remittance"]);
+export const SUPER_ACTIONS: ReadonlySet<string> = new Set(["create", "status_change", "invite_admin", "invite_link_created", "reset_link_created", "approve_remittance", "reject_remittance", "reverse_remittance"]);
 
 const int = z.coerce.number().int();
 const schema = z.object({

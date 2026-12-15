@@ -78,3 +78,10 @@ export function resolvePeriod(q: { p?: string; from?: string; to?: string }, tod
     default: return build("year", `${today.slice(0, 4)}-01-01`, today);
   }
 }
+
+/** Whole calendar days (Asia/Dhaka) from a timestamp to `today` (YYYY-MM-DD); null for a missing or bad timestamp.
+ *  Used by the 30-day warning before reversing an approval. */
+export function daysSince(at: string | null, today: string): number | null {
+  const ms = at ? Date.parse(at) : NaN;
+  return Number.isFinite(ms) ? Math.max(0, daysInclusive(dhakaToday(ms), today) - 1) : null;
+}

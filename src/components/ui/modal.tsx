@@ -72,10 +72,12 @@ export function Modal({ open, onClose, title, description, icon, tone, children,
  * Confirm before a consequential action (approve, void, deactivate). `onConfirm` may be async;
  * the dialog stays open and shows a spinner until it settles, and shows the error if it throws/returns one.
  */
-export function ConfirmDialog({ open, onClose, onConfirm, title, description, children, confirmLabel, cancelLabel, tone = "pr", icon, confirmVariant }: {
+export function ConfirmDialog({ open, onClose, onConfirm, title, description, children, confirmLabel, cancelLabel, tone = "pr", icon, confirmVariant, confirmDisabled }: {
   open: boolean; onClose: () => void; onConfirm: () => Promise<string | void> | string | void;
   title: ReactNode; description?: ReactNode; children?: ReactNode; confirmLabel: string; cancelLabel?: string;
   tone?: "ok" | "er" | "wn" | "pr"; icon?: IconName; confirmVariant?: ButtonVariant;
+  /** Keeps the confirm button disabled until the form inside is complete (e.g. a typed confirmation). */
+  confirmDisabled?: boolean;
 }) {
   const tc = useTranslations("common");
   const [busy, setBusy] = useState(false);
@@ -99,7 +101,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, description, ch
     <Modal open={open} onClose={onClose} title={title} description={description} tone={tone} busy={busy}
       icon={icon ?? (tone === "er" ? "warn" : tone === "ok" ? "ok" : tone === "wn" ? "warn" : "info")}
       initialFocus=".mf .bt:first-child"
-      footer={<><Button onClick={onClose} disabled={busy}>{cancelLabel ?? tc("cancel")}</Button><Button variant={variant} loading={busy} onClick={run}>{confirmLabel}</Button></>}>
+      footer={<><Button onClick={onClose} disabled={busy}>{cancelLabel ?? tc("cancel")}</Button><Button variant={variant} loading={busy} disabled={confirmDisabled} onClick={run}>{confirmLabel}</Button></>}>
       {(children || err) ? <>{children}{err && <div className="msg er" role="alert"><Icon name="alert" /><div className="grow">{err}</div></div>}</> : null}
     </Modal>
   );

@@ -5,7 +5,7 @@ import { sumMoney } from "@/lib/money";
 // Read-only loaders for Payment submissions (Super Admin). Every query runs with the caller's session (RLS applies).
 // Totals come from SQL (migration 015); the list is paginated in the database (performance rule B1).
 
-export const TABS = ["pending", "approved", "rejected", "all"] as const;
+export const TABS = ["pending", "approved", "rejected", "reversed", "all"] as const;
 export type Tab = (typeof TABS)[number];
 export const PAGE_SIZE = 25;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -28,17 +28,22 @@ export type Method = "cash" | "bkash" | "nagad" | "bank" | "other";
 export type SubmissionRow = {
   id: string; psNo: string | null; institutionId: string; instName: string; instNameBn: string | null; instCode: string;
   amount: string; period: string | null; method: Method | null; paidOn: string | null; reference: string | null; note: string | null;
-  status: "pending" | "approved" | "rejected"; submittedAt: string; reviewedAt: string | null; reviewNote: string | null;
+  status: "pending" | "approved" | "rejected" | "reversed"; submittedAt: string; reviewedAt: string | null; reviewNote: string | null;
 };
 
 export type RemittanceOverview = {
   pendingCount: number; pendingTotal: string; approvedMonthCount: number; approvedMonthTotal: string;
   rejectedMonthCount: number; rejectedMonthTotal: string; receivedTotal: string;
+  reversedCount: number; reversedTotal: string;
   counts: Record<Tab, number>;
 };
 
-/** freeAtApproval = Available − pending of OTHER submissions: exactly what review_remittance checks (migration 016). */
-export type ReviewInfo = { available: string; receivedTotal: string; referenceUses: number; submitter: string | null; freeAtApproval: string };
+/** freeAtApproval = Available − pending of OTHER submissions: exactly what review_remittance checks (migration 016).
+ *  approvedAt / reversed* (migration 018b): when it was approved, and who reversed it, when and why (null unless reversed). */
+export type ReviewInfo = {
+  available: string; receivedTotal: string; referenceUses: number; submitter: string | null; freeAtApproval: string;
+  approvedAt: string | null; reversedAt: string | null; reversedBy: string | null; reversalReason: string | null;
+};
 
 const money = (v: unknown) => sumMoney([v as string | null]);
 const SELECT = "id, ps_no, institution_id, amount, period, method, paid_on, reference, note, status, submitted_at, reviewed_at, review_note, institutions(name, name_bn, code)";
@@ -101,7 +106,7 @@ export async function loadSubmission(sb: SupabaseClient, id: string): Promise<Su
   return r.data ? toRow(r.data as Record<string, unknown>) : null;
 }
 
-/** Header numbers and tab counts (migration 015), optionally for one institution. */
+/** Header numbers and tab counts (migrations 015, 018b), optionally for one institution. */
 export async function loadRemittanceOverview(sb: SupabaseClient, inst: string | null): Promise<RemittanceOverview> {
   const r = await sb.rpc("remittance_overview", { p_institution: inst });
   if (r.error) throw new Error(`remittance_overview: ${r.error.message}`);
@@ -111,8 +116,8 @@ export async function loadRemittanceOverview(sb: SupabaseClient, inst: string | 
     pendingCount: n(o.pending_count), pendingTotal: money(o.pending_total),
     approvedMonthCount: n(o.approved_month_count), approvedMonthTotal: money(o.approved_month_total),
     rejectedMonthCount: n(o.rejected_month_count), rejectedMonthTotal: money(o.rejected_month_total),
-    receivedTotal: money(o.received_total),
-    counts: { pending: n(o.pending_count), approved: n(o.approved_count), rejected: n(o.rejected_count), all: n(o.all_count) },
+    receivedTotal: money(o.received_total), reversedCount: n(o.reversed_count), reversedTotal: money(o.reversed_total),
+    counts: { pending: n(o.pending_count), approved: n(o.approved_count), rejected: n(o.rejected_count), reversed: n(o.reversed_count), all: n(o.all_count) },
   };
 }
 
@@ -123,7 +128,9 @@ export async function loadReviewInfo(sb: SupabaseClient, id: string): Promise<Re
   const o = ((r.data ?? []) as Record<string, unknown>[])[0];
   if (!o) return null;
   return { available: money(o.available), receivedTotal: money(o.received_total), referenceUses: Number(o.reference_uses ?? 0),
-    submitter: (o.submitter_name as string | null) ?? null, freeAtApproval: money(o.free_at_approval) };
+    submitter: (o.submitter_name as string | null) ?? null, freeAtApproval: money(o.free_at_approval),
+    approvedAt: (o.approved_at as string | null) ?? null, reversedAt: (o.reversed_at as string | null) ?? null,
+    reversedBy: (o.reversed_by_name as string | null) ?? null, reversalReason: (o.reversal_reason as string | null) ?? null };
 }
 
 /** Institutions for the filter menu (small table: read whole). */
