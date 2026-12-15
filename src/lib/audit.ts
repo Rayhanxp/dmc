@@ -13,6 +13,8 @@ export const AUDIT_PAGE = 50;
 export const AUDIT_GROUPS = {
   money: ["record_payment", "void_payment", "record_income", "void_income", "record_expense", "void_expense"],
   remittance: ["submit_remittance", "approve_remittance", "reject_remittance", "reverse_remittance"],
+  school: ["class_create", "class_update", "class_archive", "class_restore", "classes_from_template", "class_fees_set",
+    "fee_type_create", "fee_type_update", "fee_type_archive", "fee_type_restore"],
   accounts: ["create", "status_change", "invite_admin", "invite_link_created", "reset_link_created", "password_set", "password_reset", "password_changed"],
 } as const;
 export const AUDIT_ACTIONS = Object.values(AUDIT_GROUPS).flat();

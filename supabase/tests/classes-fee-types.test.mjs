@@ -207,6 +207,11 @@ check("B's summary has only B's classes", r.rows?.[0]?.n === 1, JSON.stringify(r
 r = await as(SA, "authenticated", `select count(*)::int n from class_summary('${IA}')`);
 check("Super Admin summary for one institution (A has 4 classes)", r.rows?.[0]?.n === 4, JSON.stringify(r));
 
+r = await as(A, "authenticated", `select fee_type_id, students from fee_type_summary()`);
+check("fee_type_summary: tuition has 1 student, exam none", r.rows?.length === 1 && r.rows[0].fee_type_id === tuition && r.rows[0].students === 1, JSON.stringify(r));
+r = await as(B, "authenticated", `select count(*)::int n from fee_type_summary()`);
+check("B's fee_type_summary sees nothing of A", r.rows?.[0]?.n === 0, JSON.stringify(r));
+
 // ── inactive institution ──
 await db.exec(`update institutions set status='inactive' where id='${IA}'`);
 r = await as(A, "authenticated", `select create_class('After close')`);

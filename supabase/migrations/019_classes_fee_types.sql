@@ -76,6 +76,8 @@ revoke insert, update on classes, fee_types from authenticated;
 
 -- Class summary (Settings → Classes, PR 5.2 student filters) joins students by class.
 create index if not exists students_inst_class_status_name_idx on students (institution_id, class_id, status, full_name);
+-- "Is this fee category assigned to anyone?" (billing lock, Settings list) without scanning all assignments.
+create index if not exists fee_assignments_fee_type_idx on fee_assignments (fee_type_id);
 
 -- ───────────────────────── helpers ─────────────────────────
 create or replace function _my_inst_or_forbid() returns uuid language plpgsql stable security definer set search_path = public as $$
@@ -286,12 +288,22 @@ language sql stable security invoker set search_path = public as $$
    group by c.id;
 $$;
 
+-- One row per fee category that students have: how many students (any assignment, past or current).
+create function fee_type_summary(p_inst uuid default null)
+returns table (fee_type_id uuid, students int)
+language sql stable security invoker set search_path = public as $$
+  select fa.fee_type_id, count(distinct fa.student_id)::int
+    from fee_assignments fa
+   where p_inst is null or fa.institution_id = p_inst
+   group by fa.fee_type_id;
+$$;
+
 do $$ declare f text; begin
   foreach f in array array[
     'create_class(text, text, text, int)', 'update_class(uuid, text, text, text, int)', 'set_class_archived(uuid, boolean)',
     'add_classes_from_template(text[])', 'set_class_fees(uuid, jsonb)',
     'create_fee_type(text, fee_frequency, numeric)', 'update_fee_type(uuid, text, fee_frequency, numeric)',
-    'set_fee_type_active(uuid, boolean)', 'class_summary(uuid)'] loop
+    'set_fee_type_active(uuid, boolean)', 'class_summary(uuid)', 'fee_type_summary(uuid)'] loop
     execute format('revoke all on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);
   end loop;

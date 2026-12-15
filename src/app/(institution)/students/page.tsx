@@ -7,7 +7,7 @@ export default async function Students() {
   const supabase = await createClient();
   const [{ data: students, error }, { data: classes }] = await Promise.all([
     supabase.from("students").select("id, student_code, full_name, status, classes(name)").order("student_code"),
-    supabase.from("classes").select("id, name").order("name"),
+    supabase.from("classes").select("id, name").is("archived_at", null).order("sort_order").order("name"),
   ]);
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
@@ -33,7 +33,7 @@ export default async function Students() {
       </section>
       <aside className="rounded-xl border border-slate-200 bg-white p-5">
         <h2 className="mb-3 font-medium">নতুন শিক্ষার্থী</h2>
-        {!classes?.length && <p className="mb-3 text-xs text-amber-700">ক্লাস ছাড়াও যোগ করা যায়। ক্লাস যোগ করতে Fees পেজে যান।</p>}
+        {!classes?.length && <p className="mb-3 text-xs text-amber-700">ক্লাস ছাড়াও যোগ করা যায়। ক্লাস যোগ করতে Settings → Classes-এ যান।</p>}
         <ActionForm action={createStudent} submitLabel="যোগ করুন">
           <Field label="Student ID" name="studentCode" />
           <Field label="পুরো নাম" name="fullName" />

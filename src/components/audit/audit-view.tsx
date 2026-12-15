@@ -17,9 +17,9 @@ export type AuditViewProps = {
 };
 
 /** Keys in the order they read best; long free text (reason, note, address) goes on its own line. */
-const ORDER = ["code", "name", "name_bn", "receipt_no", "ps_no", "amount", "method", "period", "paid_on", "approved_at", "reference", "category", "source",
+const ORDER = ["code", "name", "name_bn", "count", "names", "level", "sort_order", "frequency", "receipt_no", "ps_no", "amount", "method", "period", "paid_on", "approved_at", "reference", "category", "source",
   "status", "full_name", "eiin", "board_college_code", "established_year", "phone"] as const;
-const LONG = ["reason", "note", "address"] as const;
+const LONG = ["changes", "before", "after", "reason", "note", "address"] as const;
 
 const shown = (d: Record<string, unknown>) => Object.keys(d).filter((k) => d[k] !== null && d[k] !== "");
 export const hasDetails = (d: Record<string, unknown>) => shown(d).length > 0;
@@ -29,21 +29,41 @@ export function AuditDetails({ d, locale }: { d: Record<string, unknown>; locale
   const t = useTranslations("audit.fields");
   const tm = useTranslations("payments.method");
   const ti = useTranslations("institution");
+  const tf = useTranslations("school.fees");
+  const tl = useTranslations("school.classes.levels");
   const value = (k: string, v: unknown): ReactNode => {
+    if (v === null || v === undefined || v === "") return "—";
+    if (Array.isArray(v)) return v.map((x) => String(x)).join(", ");
+    if (typeof v === "object") return String(JSON.stringify(v));
     const s = String(v);
     if (k === "amount") return <span className="num">{formatBDTFixed(s)}</span>;
     if (k === "method") return tm.has(s as "cash") ? tm(s as "cash") : s;
+    if (k === "frequency") return s === "monthly" ? tf("monthly") : s === "one_time" ? tf("oneTime") : s;
+    if (k === "level") return tl.has(s as "degree") ? tl(s as "degree") : s;
     if (k === "period") return formatMonth(s.slice(0, 7), locale);
     if (k === "paid_on" || k === "approved_at") return formatDate(s, locale);
     if (k === "status") return s === "active" ? ti("active") : s === "inactive" ? ti("inactive") : s;
     return s;
   };
+  /** `changes` {field: [old, new]} → "Field: old → new"; `before`/`after` {fee name: amount} → "Name ৳ x". */
+  const long = (k: string, v: unknown): ReactNode => {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return String(v);
+    const entries = Object.entries(v as Record<string, unknown>);
+    if (k === "changes") {
+      return entries.map(([f, pair], i) => {
+        const [a, b] = Array.isArray(pair) ? pair : [null, pair];
+        return <span key={f} className="nw">{i > 0 && "; "}{label(f)}: {value(f, a)} → {value(f, b)}</span>;
+      });
+    }
+    if (!entries.length) return "—";
+    return entries.map(([n, amt], i) => <span key={n} className="nw">{i > 0 && ", "}{n} <span className="num">{formatBDTFixed(String(amt))}</span></span>);
+  };
   const label = (k: string) => (t.has(k as "amount") ? t(k as "amount") : k);
   const keys = shown(d);
   const known = new Set<string>([...ORDER, ...LONG]);
   const inline = [...ORDER.filter((k) => keys.includes(k)), ...keys.filter((k) => !known.has(k))];
-  const long = LONG.filter((k) => keys.includes(k));
-  if (!inline.length && !long.length) return null;
+  const longKeys = LONG.filter((k) => keys.includes(k));
+  if (!inline.length && !longKeys.length) return null;
   return (
     <div className="ad">
       {inline.length > 0 && (
@@ -51,7 +71,7 @@ export function AuditDetails({ d, locale }: { d: Record<string, unknown>; locale
           {inline.map((k) => <span key={k}><span className="ad-k">{label(k)}</span> {value(k, d[k])}</span>)}
         </div>
       )}
-      {long.map((k) => <div key={k} className="ad-t"><span className="ad-k">{label(k)}</span> {String(d[k])}</div>)}
+      {longKeys.map((k) => <div key={k} className="ad-t"><span className="ad-k">{label(k)}</span> {long(k, d[k])}</div>)}
     </div>
   );
 }
