@@ -21,7 +21,7 @@ export function superAdminNav(t: NavT, pending: number, home = "/overview"): { g
       { label: t("manage"), items: [
         { href: "/admins", label: t("adminManagement"), icon: "users", ready: false },
         { href: "/audit-logs", label: t("auditLog"), icon: "shield" },
-        { href: "/settings/security", label: t("settings"), icon: "settings" },
+        { href: "/settings", label: t("settings"), icon: "settings" },
       ] },
     ],
     tabs: [

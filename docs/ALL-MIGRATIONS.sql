@@ -1332,7 +1332,7 @@ end $$;
 -- ============================================================
 -- 015_remittance_review.sql
 -- ============================================================
--- 015: Super Admin "Payment submissions" screen — paginated list, tab counts / KPIs and the review panel's
+-- 015: Super Admin "Payment submissions" screen (+ one audit_logs index for Settings) — paginated list, tab counts / KPIs and the review panel's
 -- figures, all computed in the database (performance budget B1–B4). Read-only: no table, no write path,
 -- no data change. Approve / reject still go through review_remittance() (005), unchanged.
 -- security invoker everywhere: the caller's RLS applies (an Institution Admin only ever sees their own rows).
@@ -1342,6 +1342,8 @@ end $$;
 create index if not exists remittance_inst_submitted_idx on remittance_submissions (institution_id, submitted_at desc);
 create index if not exists remittance_period_idx on remittance_submissions (period);
 create index if not exists remittance_status_reviewed_idx on remittance_submissions (status, reviewed_at);
+-- Settings → latest audit entries across all institutions (Super Admin): newest first without a full scan.
+create index if not exists audit_logs_created_idx on audit_logs (created_at desc);
 
 -- Shared filter: institution, accounting month, free text (PS number or reference, case-insensitive, literal).
 create function _remittance_match(r remittance_submissions, p_institution uuid, p_period date, p_q text)

@@ -141,6 +141,7 @@ for (const f of ["remittance_summary", "remittance_list", "remittance_review_con
   check(`${f}: security invoker + stable (read-only)`, p.prosecdef === false && p.provolatile === "s", JSON.stringify(p));
 }
 const idx = (await db.query(`select indexname from pg_indexes where tablename = 'remittance_submissions'`)).rows.map((x) => x.indexname);
+check("audit_logs_created_idx present", (await db.query(`select 1 from pg_indexes where indexname = 'audit_logs_created_idx'`)).rows.length === 1);
 check("indexes present (institution+submitted, period, status+reviewed)", ["remittance_inst_submitted_idx", "remittance_period_idx", "remittance_status_reviewed_idx"].every((n) => idx.includes(n)), idx.join());
 
 console.log(`\n${pass} passed, ${fail} failed`);

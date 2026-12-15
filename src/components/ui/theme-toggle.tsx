@@ -47,3 +47,18 @@ export function ThemeChoices({ itemRole = "menuitemradio", className }: { itemRo
     </>
   );
 }
+
+/** Light / Dark / System as a segmented control (Settings → Appearance). */
+export function ThemeSegment() {
+  const t = useTranslations("theme");
+  const [pref, setPref] = useState<ThemePref | null>(null);
+  useEffect(() => setPref(readTheme()), []);
+  return (
+    <div className="seg" role="group" aria-label={t("label")}>
+      {OPTIONS.map((o) => (
+        <button key={o.v} type="button" className={pref === o.v ? "on" : ""} aria-pressed={pref === o.v}
+          onClick={() => { applyTheme(o.v); setPref(o.v); }}>{t(o.v)}</button>
+      ))}
+    </div>
+  );
+}

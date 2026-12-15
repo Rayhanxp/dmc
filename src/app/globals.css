@@ -547,3 +547,19 @@ a.li:hover { background: var(--sf2); }
   .ps-grid.has-sel .ps-panel { order: -1; }   /* a chosen submission opens above the list on narrow screens */
   .ps-grid.has-sel .ps-close { display: inline-flex; }
 }
+
+/* ── Settings (design/SA-Settings.dc.html) ── */
+.st-grid { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.sn { width: 220px; flex: 0 0 220px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 84px; }
+.sn a { padding: 8px 12px; border-radius: 8px; color: var(--mu); font-weight: 500; font-size: 13.5px; }
+.sn a:hover { background: var(--sf2); color: var(--tx); }
+.st-body { flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.st-body > section, .st-anchor { scroll-margin-top: 84px; }
+.st-audit-hd { padding: 18px 24px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 1099px) { .sn { display: none; } }
+@media (max-width: 759px) {
+  .st-body .tr { flex-wrap: wrap; row-gap: 8px; }
+  .st-body .tr > div:first-child { flex: 1 1 180px; min-width: 0; }
+  .st-body .tr .tv { overflow-wrap: normal; }
+  .st-body .tr .seg { max-width: 100%; }
+}

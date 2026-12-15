@@ -76,7 +76,7 @@ export function PaymentsView({ locale, query, today, summary, rows, total, selec
           </Menu>) : undefined} />
 
       <div className="row kpis ps-kpis">
-        <div className="cd ps-k wn"><div className="hint">{t("kpi.pending")}</div><Amt v={summary.pendingTotal} />
+        <div className={`cd ps-k ${summary.pendingCount > 0 ? "wn" : ""}`}><div className="hint">{t("kpi.pending")}</div><Amt v={summary.pendingTotal} />
           <div className="hint">{t("kpi.submissions", { n: String(summary.pendingCount), count: summary.pendingCount })}</div></div>
         <div className="cd ps-k ok"><div className="hint">{t("kpi.approvedMonth")}</div><Amt v={summary.approvedMonthTotal} />
           <div className="hint">{t("kpi.submissions", { n: String(summary.approvedMonthCount), count: summary.approvedMonthCount })}</div></div>

@@ -727,5 +727,54 @@
       },
       "final": "Rejected money is never counted as received. The institution's balance stays unchanged."
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "sub": "Your account, sign-in security, the platform's fixed rules and the audit trail.",
+    "sectionsAria": "Settings sections",
+    "security": "Security",
+    "account": {
+      "title": "Account",
+      "name": "Full name",
+      "email": "Email",
+      "role": "Role",
+      "roleValue": "Super Admin",
+      "roleHint": "The owner account. The role cannot be changed.",
+      "language": "Language",
+      "languageHint": "Saved to your account, so it follows you to other devices.",
+      "theme": "Theme",
+      "themeHint": "Saved on this device.",
+      "nameLater": "Changing your name or email comes with the profile pages (planned next)."
+    },
+    "platform": {
+      "title": "Platform rules",
+      "sub": "Fixed for every institution so all figures stay comparable. They cannot be changed here.",
+      "currency": "Currency",
+      "currencyValue": "BDT · Bangladeshi Taka",
+      "timezone": "Time zone",
+      "timezoneValue": "Asia/Dhaka (UTC+06:00)",
+      "timezoneHint": "Days and months start at midnight in Dhaka for every report.",
+      "grouping": "Number grouping",
+      "groupingHint": "Lakh grouping, always two decimals.",
+      "digits": "Digits",
+      "digitsValue": "0–9 in both languages",
+      "week": "Week starts on",
+      "weekValue": "Saturday",
+      "code": "Institution code",
+      "codeValue": "Permanent",
+      "codeHint": "Set once when an institution is added; receipt numbers carry it.",
+      "money": "Remittance",
+      "moneyValue": "Counts only when you approve it",
+      "moneyHint": "Money sent to you is an internal transfer, never income. Confirmed records are never deleted; mistakes are reversed."
+    },
+    "audit": {
+      "title": "Audit log",
+      "sub": "Every money action is recorded and cannot be edited.",
+      "open": "Open full log",
+      "when": "When",
+      "who": "Who",
+      "action": "Action",
+      "target": "Target"
+    }
   }
 }
