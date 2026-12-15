@@ -54,6 +54,23 @@ Dummy data **never** goes into the real Supabase project (`dmc`). Load tests use
 Every seed script must refuse to run unless the URL is `localhost`/`127.0.0.1` or the project ref is listed in
 `PERF_SCRATCH_REF`, and it must also refuse when that ref equals the production ref.
 
+### Latest result (PR 5.2, `npm run test:perf`)
+10,000 students / 130,000 obligations / 100,000 payments in 5 institutions; measured as the Institution Admin of the
+largest (6,000 students), RLS on. Local Postgres 16 (median of 5 calls):
+
+| Query | Budget | Median |
+|---|---|---|
+| Students list page 1 / page 51 / all statuses | 50 ms | 14 / 32 / 13 ms |
+| Students list, class + section | 50 ms | 9 ms |
+| Search: name / code / phone / no match | 50 ms | 20 / 13 / 9 / 7 ms |
+| Filters (tab counts + sections) | 50 ms | 4 ms |
+| Student profile / its payments page | 50 ms | 6 / 1 ms |
+| Settings: class summary (whole institution) | 300 ms | 142 ms |
+| Collect (legacy `v_student_dues`, rebuilt in 5.3) | 300 ms | 183 ms |
+
+Found and fixed by this test: RLS helpers ran once per row (020c, Students list 1.9 s → 14 ms). Open: the two whole-institution
+aggregates grow with history; a per-student balance kept by the money functions is proposed for PR 5.3.
+
 ## 4. Who checks what, when
 
 | Phase | Performance work |

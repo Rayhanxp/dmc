@@ -83,7 +83,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5499/kosh_test npm run test:conc
 - Supabase Pro প্ল্যানে daily backup পাওয়া যায়। আর্থিক ডেটার জন্য এটা চালু রাখা উচিত।
 
 ## ৫. Go-live checklist
-- [ ] সব migration (001 → সর্বশেষ, বর্তমানে 019) ক্রমে চলেছে, কোনো error নেই
+- [ ] সব migration (001 → সর্বশেষ, বর্তমানে 020c) ক্রমে চলেছে, কোনো error নেই
 - [ ] প্রতিটি প্রতিষ্ঠানের Admin সেটিংস → শ্রেণি ও গ্রুপে নিজের শ্রেণি (টেমপ্লেট থেকে বা হাতে) আর ফি ক্যাটাগরি নিজে যোগ করেছেন — আমরা কোনো শ্রেণি বা ফি আগে থেকে ঢোকাই না (migration 019 থেকে শ্রেণি/ফি ক্যাটাগরি শুধু audited function দিয়ে লেখা যায়)
 - [ ] SQL Editor-এ `select has_table_privilege('service_role','public.payments','TRUNCATE');` → `false`
 - [ ] Public signup বন্ধ, Site URL + Redirect URLs ঠিক, Email OTP Expiration = 86400, password minimum = 8
