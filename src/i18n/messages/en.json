@@ -1188,7 +1188,7 @@
       "pick": "Choose a class",
       "newFees": "Monthly fees from {month}",
       "noFees": "This class has no monthly fees.",
-      "oneTimeSkipped": "{n} one-time fees of this class are not added; add them from the student's fees if needed.",
+      "oneTimeSkipped": "One-time fees of this class ({n}) are not added; add them from the student's fees if needed.",
       "note": "{month} and earlier months stay as they were charged. Past dues never change.",
       "reason": "Reason",
       "confirm": "Change from {month}",

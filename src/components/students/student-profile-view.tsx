@@ -79,7 +79,7 @@ export function StudentProfileView({ data, months, locale, page, readOnly }: { d
           {s.statusReason && <> {t("reasonIs", { reason: s.statusReason })}</>}</Notice>
       )}
 
-      <div className="row kpis">
+      <div className="row kpis k3">
         <Kpi label={t("kCharged")} value={data.totals.due} icon="receipt" />
         <Kpi label={t("kPaid")} value={data.totals.paid} icon="ok" tone="ok" />
         <Kpi label={t("kOutstanding")} value={data.totals.outstanding} icon="alert" tone={owes ? "er" : undefined} />
@@ -109,7 +109,7 @@ export function StudentProfileView({ data, months, locale, page, readOnly }: { d
                 { key: "s", header: t("colStatus"), cell: (r) => r.status === "voided" ? <Chip tone="er">{t("voided")}</Chip> : <Chip tone="ok">{t("confirmed")}</Chip> },
               ]}
               mobile={(r) => <Link href={`/collect/${r.id}`} className="li-link"><ListRow title={r.receipt} meta={formatDateTime(r.paidAt, locale)}
-                end={<span className={r.status === "voided" ? "strike" : ""}>{formatBDTFixed(r.amount)}</span>} /></Link>} />
+                end={<><span className={r.status === "voided" ? "strike" : ""}>{formatBDTFixed(r.amount)}</span>{r.status === "voided" && <div><Chip tone="er">{t("voided")}</Chip></div>}</>} /></Link>} />
             <Pagination page={page} pageCount={Math.max(1, Math.ceil(data.paymentCount / PAYMENT_PAGE))} total={data.paymentCount} basePath={`/students/${s.id}`} />
           </section>
         </div>
