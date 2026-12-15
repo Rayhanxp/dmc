@@ -2,7 +2,7 @@
 -- Use this ONLY on an EMPTY database. If the database already has some migrations, run just the newer files
 -- from supabase/migrations/ in order instead.
 -- Run the parts in order, each as its own separate run: docs/ALL-MIGRATIONS.sql → docs/ALL-MIGRATIONS-2.sql → docs/ALL-MIGRATIONS-3.sql.
--- Contains: 020b_students.sql
+-- Contains: 020b_students.sql, 020c_rls_initplan.sql
 
 -- ============================================================
 -- 020b_students.sql
@@ -464,25 +464,26 @@ end $$;
 -- ───────────────────────── reads (security invoker: RLS decides) ─────────────────────────
 -- One page of the students list with its total and each row's outstanding dues, in one query.
 -- Search: name, student ID, or guardian phone (digits). Sort: class order, section, roll, name.
-create or replace function student_list(
-  p_class uuid default null, p_section text default null, p_status student_status default null, p_q text default null,
-  p_limit int default 50, p_offset int default 0, p_inst uuid default null
-) returns table (id uuid, student_code text, full_name text, class_id uuid, section text, roll int, guardian_name text,
-                 guardian_phone text, status student_status, outstanding numeric, total bigint)
-language sql stable security invoker set search_path = public as $$
-  with q as (select nullif(trim(coalesce(p_q, '')), '') as q, nullif(regexp_replace(coalesce(p_q, ''), '\D', '', 'g'), '') as d),
-  f as (
+-- The WHERE clause holds only the filters given, so every call is planned with its own values (an index per filter,
+-- the trigram indexes for search). User text is never part of the SQL: it is passed as a parameter (EXECUTE … USING).
+-- _student_list_sql is separate so the load test can EXPLAIN the exact query.
+create or replace function _student_list_sql(p_class uuid, p_section text, p_status student_status, p_q text, p_inst uuid) returns text
+language sql immutable set search_path = public as $$
+  select 'with f as (
     select s.*, c.sort_order as c_order, c.name as c_name, count(*) over () as total
-      from students s left join classes c on c.id = s.class_id, q
-     where (p_inst is null or s.institution_id = p_inst)
-       and (p_class is null or s.class_id = p_class)
-       and (p_section is null or s.section = p_section)
-       and (p_status is null or s.status = p_status)
-       and (q.q is null or s.full_name ilike '%' || q.q || '%' or s.student_code ilike '%' || q.q || '%'
-            or (length(q.d) >= 4 and s.guardian_phone like '%' || q.d || '%'))
+      from students s left join classes c on c.id = s.class_id
+     where true'
+    || case when p_inst is not null then ' and s.institution_id = $1' else '' end
+    || case when p_class is not null then ' and s.class_id = $2' else '' end
+    || case when p_section is not null then ' and s.section = $3' else '' end
+    || case when p_status is not null then ' and s.status = $4' else '' end
+    || case when nullif(trim(coalesce(p_q, '')), '') is not null then
+         ' and (s.full_name ilike $5 or s.student_code ilike $5'
+         || case when length(regexp_replace(p_q, '\D', '', 'g')) >= 4 then ' or s.guardian_phone like $6' else '' end || ')'
+       else '' end
+    || '
      order by c.sort_order nulls last, c.name, s.section nulls last, s.roll nulls last, s.full_name, s.id
-     limit least(greatest(coalesce(p_limit, 50), 1), 100) offset greatest(coalesce(p_offset, 0), 0)
-  )
+     limit $7 offset $8)
   select f.id, f.student_code, f.full_name, f.class_id, f.section, f.roll, f.guardian_name, f.guardian_phone, f.status,
          (d.due - pd.paid)::numeric(14,2), f.total
     from f
@@ -490,10 +491,27 @@ language sql stable security invoker set search_path = public as $$
                         where o.institution_id = f.institution_id and o.student_id = f.id) d on true
     left join lateral (select coalesce(sum(a.amount), 0) as paid from fee_obligations o
                          join payment_allocations a on a.obligation_id = o.id
-                         join payments p on p.id = a.payment_id and p.status = 'confirmed'
+                         join payments p on p.id = a.payment_id and p.status = ''confirmed''
                         where o.institution_id = f.institution_id and o.student_id = f.id) pd on true
-   order by f.c_order nulls last, f.c_name, f.section nulls last, f.roll nulls last, f.full_name, f.id;
+   order by f.c_order nulls last, f.c_name, f.section nulls last, f.roll nulls last, f.full_name, f.id';
 $$;
+
+create or replace function student_list(
+  p_class uuid default null, p_section text default null, p_status student_status default null, p_q text default null,
+  p_limit int default 50, p_offset int default 0, p_inst uuid default null
+) returns table (id uuid, student_code text, full_name text, class_id uuid, section text, roll int, guardian_name text,
+                 guardian_phone text, status student_status, outstanding numeric, total bigint)
+language plpgsql stable security invoker set search_path = public as $$
+declare
+  v_q text := nullif(trim(coalesce(p_q, '')), '');
+  -- LIKE wildcards typed by the user are matched literally.
+  v_like text := '%' || replace(replace(replace(v_q, '\', '\\'), '%', '\%'), '_', '\_') || '%';
+  v_phone text := '%' || regexp_replace(coalesce(p_q, ''), '\D', '', 'g') || '%';
+begin
+  return query execute _student_list_sql(p_class, nullif(trim(p_section), ''), p_status, v_q, p_inst)
+    using p_inst, p_class, nullif(trim(p_section), ''), p_status, v_like, v_phone,
+          least(greatest(coalesce(p_limit, 50), 1), 100), greatest(coalesce(p_offset, 0), 0);
+end $$;
 
 -- Status counts (tabs) and the sections in use (filter), in one query.
 create or replace function student_filters(p_inst uuid default null) returns jsonb
@@ -544,8 +562,62 @@ do $$ declare f text; begin
     'update_student(uuid, text, text, text, int, text, text, text, date)',
     'set_student_status(uuid, student_status, text)', 'change_student_class(uuid, uuid, text)',
     'set_student_fee(uuid, uuid, numeric, date)',
-    'student_list(uuid, text, student_status, text, int, int, uuid)', 'student_filters(uuid)', 'student_profile(uuid)'] loop
+    'student_list(uuid, text, student_status, text, int, int, uuid)', '_student_list_sql(uuid, text, student_status, text, uuid)', 'student_filters(uuid)', 'student_profile(uuid)'] loop
     execute format('revoke all on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);
   end loop;
 end $$;
+
+-- ============================================================
+-- 020c_rls_initplan.sql
+-- ============================================================
+-- 020c: performance only, no change in who can see what.
+--
+-- 1. Every SELECT policy called is_super_admin() / my_institution_id() / auth.uid() as a plain function call, so
+--    Postgres ran them once PER ROW (each one is a small query of its own). Wrapped in (select …) they become an
+--    InitPlan: evaluated once per query. The predicates are exactly the same. Found by the 10k-student load test
+--    (supabase/tests/perf/students-10k.mjs): Students list 1.9 s → 36 ms, filters 138 → 9 ms on local Postgres 16.
+--    This is Supabase's own advice ("wrap functions in select" in the RLS performance guide).
+-- 2. class_summary (Settings → Classes): sums dues and payments once per class instead of going through
+--    v_student_dues (one group per obligation). Same result (checked by the DB tests and the load test).
+--
+-- Safe to run after 020b, in the same run. Rollback: see docs/plans/phase-5-institution.md (5.2 rollback note).
+
+do $$
+declare r record;
+begin
+  for r in select * from (values
+      ('audit_logs', 'audit_select'), ('class_fees', 'class_fees_sel'), ('classes', 'classes_sel'), ('expenses', 'exp_sel'),
+      ('fee_assignments', 'fee_assignments_sel'), ('fee_obligations', 'ob_sel'), ('fee_types', 'fee_types_sel'),
+      ('other_incomes', 'inc_sel'), ('payment_allocations', 'al_sel'), ('payments', 'pay_sel'),
+      ('remittance_approvals', 'apr_sel'), ('remittance_reversals', 'reversal_select'), ('remittance_submissions', 'rem_sel'),
+      ('student_class_history', 'sch_sel'), ('students', 'students_sel')) as t(tbl, pol)
+  loop
+    execute format('alter policy %I on %I using ((select is_super_admin()) or institution_id = (select my_institution_id()))', r.pol, r.tbl);
+  end loop;
+end $$;
+alter policy inst_select on institutions using ((select is_super_admin()) or id = (select my_institution_id()));
+alter policy prof_select on profiles using (id = (select auth.uid()) or (select is_super_admin()));
+alter policy ia_select on institution_admins using (user_id = (select auth.uid()) or (select is_super_admin()));
+
+create or replace function class_summary(p_inst uuid default null)
+returns table (class_id uuid, active_students int, total_students int, outstanding numeric)
+language sql stable security invoker set search_path = public as $$
+  with st as (
+    select s.class_id, count(*) filter (where s.status = 'active')::int as active, count(*)::int as total
+      from students s where s.class_id is not null and (p_inst is null or s.institution_id = p_inst) group by s.class_id),
+  due as (
+    select s.class_id, sum(o.amount_due) as amt
+      from fee_obligations o join students s on s.id = o.student_id and s.institution_id = o.institution_id
+     where s.class_id is not null and (p_inst is null or o.institution_id = p_inst) group by s.class_id),
+  paid as (
+    select s.class_id, sum(a.amount) as amt
+      from payment_allocations a
+      join payments p on p.id = a.payment_id and p.status = 'confirmed'
+      join fee_obligations o on o.id = a.obligation_id
+      join students s on s.id = o.student_id and s.institution_id = o.institution_id
+     where s.class_id is not null and (p_inst is null or a.institution_id = p_inst) group by s.class_id)
+  select c.id, coalesce(st.active, 0), coalesce(st.total, 0), (coalesce(due.amt, 0) - coalesce(paid.amt, 0))::numeric(14,2)
+    from classes c left join st on st.class_id = c.id left join due on due.class_id = c.id left join paid on paid.class_id = c.id
+   where p_inst is null or c.institution_id = p_inst;
+$$;

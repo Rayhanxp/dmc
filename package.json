@@ -14,7 +14,8 @@
     "institutions:bootstrap": "node --env-file=.env.local scripts/bootstrap-institutions.mjs",
     "i18n:check": "node scripts/check-i18n.mjs",
     "email:templates": "node scripts/build-email-templates.mjs",
-    "auth:recovery-link": "node --env-file=.env.local --experimental-strip-types --no-warnings scripts/recovery-link.mjs"
+    "auth:recovery-link": "node --env-file=.env.local --experimental-strip-types --no-warnings scripts/recovery-link.mjs",
+    "test:perf": "node supabase/tests/perf/students-10k.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.1",

@@ -111,5 +111,11 @@ check("Inactive institution: admin sees nothing", r.rows?.[0]?.n === 0, JSON.str
 r = await as(U.a, "authenticated", `select create_student('Z','Zed',null)`);
 check("Inactive institution: admin cannot write", !r.ok && /forbidden/.test(r.err), r.err);
 
+// 020c: helper calls in policies are wrapped in (select …) so they run once per query (InitPlan), not once per row.
+const unwrapped = (await db.query(`select tablename, policyname, qual from pg_policies where schemaname = 'public'
+  and (regexp_replace(coalesce(qual, '') || coalesce(with_check, ''), '\\(\\s*SELECT (is_super_admin|my_institution_id|auth\\.uid)\\(\\)[^)]*\\)', '', 'g')
+       ~ '(is_super_admin|my_institution_id|auth\\.uid)\\(\\)')`)).rows;
+check("every policy evaluates is_super_admin / my_institution_id / auth.uid once per query", unwrapped.length === 0, JSON.stringify(unwrapped));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

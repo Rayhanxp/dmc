@@ -265,6 +265,8 @@ r = await as(A, "authenticated", `select full_name from student_list(p_q => 'p-3
 check("search by student ID", r.rows?.length === 1 && r.rows[0].full_name === "Page Student 3", JSON.stringify(r));
 r = await as(A, "authenticated", `select full_name from student_list(p_q => '01811-110004')`);
 check("search by guardian phone digits", r.rows?.length === 1 && r.rows[0].full_name === "Page Student 4", JSON.stringify(r));
+r = await as(A, "authenticated", `select count(*)::int n from student_list(p_q => '%', p_status => null)`);
+check("student_list: LIKE wildcards in the search box are matched literally", r.ok && r.rows[0].n === 0, JSON.stringify(r.rows) + r.err);
 r = await as(A, "authenticated", `select full_name from student_list(p_class => '${c12}', p_section => 'A')`);
 check("filter class + section", r.rows?.length === 6, JSON.stringify(r.rows));
 r = await as(A, "authenticated", `select full_name, status from student_list(p_status => 'inactive')`);
