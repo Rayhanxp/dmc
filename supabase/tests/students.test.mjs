@@ -74,7 +74,7 @@ check("one-letter name rejected", !r.ok && /invalid_name/.test(r.err), r.err);
 r = await as(A, "authenticated", `select create_student('R-002', 'Salma', null, null, null, null, '12345')`);
 check("bad phone rejected", !r.ok && /invalid_phone/.test(r.err), r.err);
 r = await as(A, "authenticated", `select create_student('R-002', 'Salma', null, null, null, null, null, null, null, date '2026-02-01')`);
-check("fees from last month rejected (no back-dues)", !r.ok && /invalid_fees_from/.test(r.err), r.err);
+check("no way to send a start month (no back-dues possible)", !r.ok, r.err);
 r = await as(A, "authenticated", `select create_student('R-002', 'Salma', null, null, null, null, null, null, date '2026-03-16')`);
 check("admission date in the future rejected", !r.ok && /invalid_admitted_on/.test(r.err), r.err);
 r = await as(A, "authenticated", `select create_student('R-002', 'Salma', '${cOld}')`);
@@ -83,7 +83,7 @@ r = await as(A, "authenticated", `select create_student('R-002', 'Salma', '${bCl
 check("another institution's class rejected", !r.ok && /invalid_class/.test(r.err), r.err);
 r = await as(A, "authenticated", `select create_student('R-002', 'Salma', null, null, 0)`);
 check("roll 0 rejected", !r.ok && /invalid_roll/.test(r.err), r.err);
-r = await as(A, "authenticated", `select create_student('R-002', 'Salma', '${c11}', 'B', 3, null, null, null, null, date '2026-04-01',
+r = await as(A, "authenticated", `select create_student('R-002', 'Salma', '${c11}', 'B', 3, null, null, null, null, true,
   '[{"fee_type_id":"${tuition}","amount":"800"}]') id`);
 check("explicit fees from next month", r.ok, r.err);
 const s2 = r.rows?.[0]?.id;
@@ -289,6 +289,7 @@ check("profile: student, class, assignments, history, dues",
   p?.student?.full_name === "Rahim Uddin" && p?.student?.class_name === "Class 12" && p?.assignments?.length >= 4 && p?.history?.length === 2 && p?.dues?.length > 5,
   JSON.stringify({ a: p?.assignments?.length, h: p?.history?.length, d: p?.dues?.length }));
 r = await as(B, "authenticated", `select student_profile('${s1}') p`);
+check("profile totals (SQL) match v_obligation_balances", Number(p?.totals?.due) - Number(p?.totals?.paid) === Number(dues), JSON.stringify(p?.totals) + " " + dues);
 check("B gets no profile of A's student", r.ok && r.rows[0].p === null, JSON.stringify(r));
 
 // Inactive institution: no writes.

@@ -625,3 +625,41 @@ a.li:hover { background: var(--sf2); }
 .chk { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; }
 .chk input { width: 16px; height: 16px; accent-color: var(--pr); }
 .t small.ell, small.ell { display: block; max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Students (5.2) ── */
+.stack16 { display: flex; flex-direction: column; gap: 16px; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+ul.plain, ol.plain { list-style: none; margin: 0; padding: 0; }
+.li-link { display: block; color: inherit; text-decoration: none; }
+.li-link:hover { background: var(--sf2); }
+.due { color: var(--er); font-weight: 600; font-variant-numeric: tabular-nums; }
+.strike { text-decoration: line-through; color: var(--mu); }
+.mt12 { margin-top: 12px; }
+.st-filter .st-q { flex: 1 1 260px; }
+.st-filter .fl { min-width: 150px; }
+.st-go { display: flex; gap: 8px; align-items: center; }
+p.crumb { margin: 0 0 -6px; font-size: 13px; }
+p.crumb .lnk::before { content: "‹ "; }
+.st-title { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.stu-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (min-width: 1100px) { .stu-grid { grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); } }
+.cd.pad .ch1 { margin: 0 0 10px; }
+.cd.pad .row-between .ch1 { margin: 0; }
+.cd.pad .row-between { margin-bottom: 10px; }
+.sec-more { border-top: 1px solid var(--bd); }
+.sec-more > summary { cursor: pointer; padding: 12px 18px; font-size: 13px; font-weight: 500; color: var(--pr); }
+.cd.pad .sec-more > summary { padding: 10px 0; }
+.fee-list > .fee-li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--bd); }
+.fee-list > .fee-li:last-child { border-bottom: 0; }
+.fee-li .m { display: flex; flex-direction: column; min-width: 0; }
+.fee-li .hint { font-size: 12px; }
+dl.dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 13.5px; }
+dl.dl dt { color: var(--mu); }
+dl.dl dd { margin: 0; overflow-wrap: anywhere; }
+ol.hist > li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0 8px 14px; border-left: 2px solid var(--bd); }
+ol.hist .hint { font-size: 12px; }
+@media (max-width: 759px) {
+  .st-filter .fl, .st-filter .st-q { flex: 1 1 100%; }
+  .st-go { width: 100%; }
+  .st-go .bt { flex: 1; justify-content: center; }
+}

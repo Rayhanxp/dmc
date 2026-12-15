@@ -229,22 +229,23 @@ revoke all on function _audit(uuid, text, uuid, jsonb) from public, anon, authen
 
 -- ───────────────────────── admission ─────────────────────────
 -- p_fees null = the class's default fees (Settings → Classes); otherwise exactly this list (the admin may edit it).
--- Fees start p_fees_from: this month (default) or next month. Never earlier, so admission never creates back-dues.
+-- Fees start this month, or next month when p_fees_next. The month is decided here (Asia/Dhaka), never sent by the
+-- client, so admission can never create back-dues.
 -- p_admitted_on is only information (any past date, e.g. for students who joined before Kosh).
 create or replace function create_student(
   p_code text, p_name text, p_class uuid, p_section text default null, p_roll int default null,
   p_guardian_name text default null, p_guardian_phone text default null, p_address text default null,
-  p_admitted_on date default null, p_fees_from date default null, p_fees jsonb default null
+  p_admitted_on date default null, p_fees_next boolean default false, p_fees jsonb default null
 ) returns uuid language plpgsql security definer set search_path = public as $$
 declare
   v_inst uuid := _my_inst_or_forbid(); v_id uuid; v_month date := _this_month();
   v_code text := _text(p_code, 1, 30, 'student_code'); v_name text := _text(p_name, 2, 100, 'name');
-  v_from date := coalesce(p_fees_from, v_month); v_on date := coalesce(p_admitted_on, _today());
+  v_from date := case when coalesce(p_fees_next, false) then (v_month + interval '1 month')::date else v_month end;
+  v_on date := coalesce(p_admitted_on, _today());
   v_ids uuid[]; v_amts numeric[]; v_fees jsonb;
 begin
   perform _open_class(v_inst, p_class);
   if p_roll is not null and p_roll not between 1 and 99999 then raise exception 'invalid_roll'; end if;
-  if v_from not in (v_month, (v_month + interval '1 month')::date) then raise exception 'invalid_fees_from'; end if;
   if v_on > _today() or v_on < date '1990-01-01' then raise exception 'invalid_admitted_on'; end if;
   perform pg_advisory_xact_lock(hashtext('student_code:' || v_inst::text || lower(v_code)));
   if exists (select 1 from students where institution_id = v_inst and lower(student_code) = lower(v_code)) then
@@ -525,6 +526,10 @@ language sql stable security invoker set search_path = public as $$
               from fee_obligations o join fee_assignments fa on fa.id = o.assignment_id join fee_types ft on ft.id = fa.fee_type_id
              where o.institution_id = s.institution_id and o.student_id = s.id
              order by o.period desc limit 240) b), '[]'),
+    'totals', (select jsonb_build_object('due', coalesce(sum(o.amount_due), 0),
+        'paid', coalesce(sum((select coalesce(sum(a.amount), 0) from payment_allocations a join payments p on p.id = a.payment_id and p.status = 'confirmed'
+                               where a.obligation_id = o.id)), 0))
+      from fee_obligations o where o.institution_id = s.institution_id and o.student_id = s.id),
     'this_month', _this_month()
   )
   from students s left join classes c on c.id = s.class_id
@@ -535,7 +540,7 @@ grant execute on function _today() to authenticated;
 
 do $$ declare f text; begin
   foreach f in array array[
-    'create_student(text, text, uuid, text, int, text, text, text, date, date, jsonb)',
+    'create_student(text, text, uuid, text, int, text, text, text, date, boolean, jsonb)',
     'update_student(uuid, text, text, text, int, text, text, text, date)',
     'set_student_status(uuid, student_status, text)', 'change_student_class(uuid, uuid, text)',
     'set_student_fee(uuid, uuid, numeric, date)',
