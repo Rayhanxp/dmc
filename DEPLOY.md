@@ -78,7 +78,8 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5499/kosh_test npm run test:conc
 ## ৪. Production (যেমন Vercel)
 - Vercel `main` branch থেকে auto-deploy করে। Phase branch অনুমোদনের আগে `main`-এ merge হয় না।
 - Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (শুধু Server), **`NEXT_PUBLIC_SITE_URL=https://dmc-rust.vercel.app`** (এটা ছাড়া লিংক তৈরি হবে না), আর ঐচ্ছিক `AUTH_EMAIL_MODE` (`link` default; SMTP চালু হলে `smtp`)।
-- PDF receipt-এর ফন্ট `next.config.ts`-এর `outputFileTracingIncludes` দিয়ে সঙ্গে যায়। Deploy-এর পর একটি receipt PDF খুলে বাংলা ঠিক আছে কি না দেখুন।
+- PDF receipt বাংলা shaping-এর জন্য `harfbuzzjs` (wasm) ব্যবহার করে। ৪টি ফন্ট (`@fontsource` woff) আর `harfbuzz.wasm` + `harfbuzz-subset.wasm` `next.config.ts`-এর `outputFileTracingIncludes` দিয়ে function-এর সঙ্গে যায়। ওই key-তে `[id]` অবশ্যই `\\[id\\]` লিখতে হবে (key একটি glob, escape না করলে কিছুই trace হয় না)।
+- Deploy-এর পর একটি receipt PDF Chrome-এ আর একটি Android ফোনে খুলে যুক্তাক্ষর (ক্ষ, ন্ট, স্ত্র) ঠিক আছে কি না দেখুন, আর লেখা copy করে দেখুন।
 - Supabase Pro প্ল্যানে daily backup পাওয়া যায়। আর্থিক ডেটার জন্য এটা চালু রাখা উচিত।
 
 ## ৫. Go-live checklist
