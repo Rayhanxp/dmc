@@ -82,7 +82,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5499/kosh_test npm run test:conc
 - Supabase Pro প্ল্যানে daily backup পাওয়া যায়। আর্থিক ডেটার জন্য এটা চালু রাখা উচিত।
 
 ## ৫. Go-live checklist
-- [ ] সব migration (001 → সর্বশেষ, বর্তমানে 017) ক্রমে চলেছে, কোনো error নেই
+- [ ] সব migration (001 → সর্বশেষ, বর্তমানে 018b) ক্রমে চলেছে, কোনো error নেই
 - [ ] SQL Editor-এ `select has_table_privilege('service_role','public.payments','TRUNCATE');` → `false`
 - [ ] Public signup বন্ধ, Site URL + Redirect URLs ঠিক, Email OTP Expiration = 86400, password minimum = 8
 - [ ] Vercel-এ `NEXT_PUBLIC_SITE_URL` বসানো
