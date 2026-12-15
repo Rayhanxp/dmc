@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 export type TabItem = { value: string; label: ReactNode; count?: number | string; href?: string };
 
@@ -12,6 +12,16 @@ export function Tabs({ items, value, onChange, variant = "tabs", label, full }: 
   items: TabItem[]; value: string; onChange?: (v: string) => void; variant?: "tabs" | "seg"; label: string; full?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  // On a narrow screen the row scrolls sideways: keep the selected tab in view (only the row scrolls, never the page).
+  useEffect(() => {
+    const el = (bar.current ?? box.current) as HTMLElement | null;
+    const on = el?.querySelector<HTMLElement>(".on");
+    if (!el || !on || el.scrollWidth <= el.clientWidth) return;
+    const l = on.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft, r = l + on.offsetWidth;
+    if (l < el.scrollLeft) el.scrollLeft = Math.max(0, l - 16);
+    else if (r > el.scrollLeft + el.clientWidth) el.scrollLeft = r - el.clientWidth + 16;
+  }, [value]);
   const isLinks = items.every((i) => i.href);
   const onKey = (e: KeyboardEvent) => {
     if (isLinks || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
@@ -24,7 +34,7 @@ export function Tabs({ items, value, onChange, variant = "tabs", label, full }: 
   const inner = (i: TabItem) => <>{i.label}{i.count !== undefined && <span className="cnt">{i.count}</span>}</>;
   if (isLinks) {
     return (
-      <nav className={cls} aria-label={label}>
+      <nav ref={bar} className={cls} aria-label={label}>
         {items.map((i) => <Link key={i.value} href={i.href!} className={i.value === value ? "on" : ""} aria-current={i.value === value ? "page" : undefined}>{inner(i)}</Link>)}
       </nav>
     );

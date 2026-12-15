@@ -18,7 +18,7 @@
 | 11 | Payment submissions | Artboard-এ bank slip / document দেখানো আছে, কিন্তু file upload (Storage) এখনো নেই — dead link না রেখে অংশটি বাদ দেওয়া হয়েছে। Phase 7-এ। | Claude (4b) |
 | 12 | Payment submissions | `review_remittance` নিজে balance যাচাই করে না (submit-এর সময় cap হয়)। Review panel-এ amount > available হলে সতর্কতা দেখায়। Approve-এ balance check DB-তে আনতে চাইলে নতুন migration — developer-এর সিদ্ধান্ত। | Claude (4b) — **✅ 4c-তে সমাধান** (migration 016: approve-এর সময় lock-এর ভেতরে Available − অন্য pending যাচাই; panel-ও একই সংখ্যা দেখায়) |
 | 13 | Settings | নাম ও email শুধু দেখা যায় (read-only); সম্পাদনা profiles plan-এর অংশ। Receipts, Notifications ও "document বাধ্যতামূলক" setting Phase 7-এ। MFA row "শীঘ্রই" (Phase 2b)। | Claude (4b) |
-| 14 | Payment submissions | Remittance reversal নেই — approve/reject চূড়ান্ত। ভুল approve হলে কী হবে (reversal function) তা পরে ঠিক করতে হবে। | Claude (4b) — 4c merge-এর পর পরিকল্পনা; go-live-এর আগে বাধ্যতামূলক (`DEPLOY.md` → Phase 9) |
+| 14 | Payment submissions | ~~Remittance reversal নেই~~ → **সমাধান:** migration 018a/018b + "অনুমোদন উল্টান" (option A; `docs/plans/remittance-reversal.md`)। | Claude — reversal PR |
 | 15 | Super Admin (phone) | Overview-এর period বাছাই ইংরেজিতে পাতার চেয়ে চওড়া হয়ে যেত (426px); KPI-র lakh shorthand থেকে সঠিক অঙ্ক দেখার উপায় ছিল না; ছোট বোতামে tap area < 44px। | Claude (4c) — **✅ 4c-তে সমাধান** |
 | 16 | Dues report | `v_student_dues` view-এর ওপর paginate করে; অনেক ছাত্রছাত্রী হলে ধীর হতে পারে। Phase 5-এ synthetic data দিয়ে মাপতে হবে (B8)। | Claude (4c) |
 | 17 | Dev previews | Phone screenshot-এ topbar-এ পাতার নাম দেখা যেত না (preview URL nav-এর সাথে মেলে না) — `NavPathOverride` দিয়ে সমাধান; production-এ এটা ব্যবহার হয় না। | Claude (4c) — **✅** |
