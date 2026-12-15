@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { SuperAdminShell } from "@/components/shell/app-shell";
 import { superAdminNav } from "@/components/shell/nav-config";
 import { PaymentsView } from "@/components/payments/payments-view";
-import { parseSubmissionsQuery } from "@/lib/remittance-data";
+import { oldestFirst, parseSubmissionsQuery } from "@/lib/remittance-data";
 import type { Locale } from "@/i18n/config";
 import { EMPTY_REM_OVERVIEW, REAL_EMPTY_ROWS, SAMPLE_REM_OVERVIEW, SAMPLE_REVIEW_INFO, SAMPLE_SUBMISSIONS } from "../sa-sample";
 
@@ -14,7 +14,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const sp = await searchParams;
   const none = sp.v === "none";
   const query = parseSubmissionsQuery(sp);
-  const rows = none ? [] : SAMPLE_SUBMISSIONS.filter((r) => query.tab === "all" || r.status === query.tab);
+  // Same order as loadSubmissions: pending oldest first (review queue), other tabs newest first.
+  const rows = none ? [] : SAMPLE_SUBMISSIONS.filter((r) => query.tab === "all" || r.status === query.tab)
+    .sort((a, b) => (oldestFirst(query.tab) ? 1 : -1) * a.submittedAt.localeCompare(b.submittedAt));
   const selected = none ? null : (query.id ? SAMPLE_SUBMISSIONS.find((r) => r.id === query.id) ?? null : rows[0] ?? null);
   const info = sp.over === "1" ? { ...SAMPLE_REVIEW_INFO, available: "80000.00", referenceUses: 1 } : SAMPLE_REVIEW_INFO;
   return (

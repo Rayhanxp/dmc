@@ -702,7 +702,19 @@
       "notPending": "This submission was already reviewed. The page has the latest status.",
       "reasonRequired": "Write a reason of at least 3 characters.",
       "notFound": "This submission no longer exists.",
-      "failed": "The review could not be saved. Please try again."
+      "failed": "The review could not be saved. Please try again.",
+      "quick": "Quick reason",
+      "quickLabels": {
+        "slip": "Slip unclear",
+        "reference": "Reference mismatch",
+        "amount": "Wrong amount"
+      },
+      "reasons": {
+        "slip": "The payment slip is not clear. Please send a clearer copy.",
+        "reference": "The reference does not match our bank or mobile banking record.",
+        "amount": "The amount does not match the money we received."
+      },
+      "quickHint": "Fills in the message below; you can still edit it."
     }
   },
   "settings": {

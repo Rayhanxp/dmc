@@ -54,7 +54,11 @@ function toRow(r: Record<string, unknown>): SubmissionRow {
   };
 }
 
-/** One page of submissions for the tab and filters, newest first, with the filtered total. */
+/** Pending is a review queue: oldest first, so nothing waits forever. Every other tab: newest first.
+ *  Both directions use the existing (status, submitted_at) / (submitted_at) indexes (a btree reads either way). */
+export const oldestFirst = (tab: Tab) => tab === "pending";
+
+/** One page of submissions for the tab and filters (order: see `oldestFirst`), with the filtered total. */
 export async function loadSubmissions(sb: SupabaseClient, q: SubmissionsQuery): Promise<{ rows: SubmissionRow[]; total: number }> {
   let query = sb.from("remittance_submissions").select(SELECT, { count: "exact" });
   if (q.tab !== "all") query = query.eq("status", q.tab);
@@ -62,12 +66,13 @@ export async function loadSubmissions(sb: SupabaseClient, q: SubmissionsQuery): 
   if (q.period) query = query.eq("period", `${q.period}-01`);
   if (q.q) query = query.or(`ps_no.ilike.%${q.q}%,reference.ilike.%${q.q}%`);
   const from = (q.page - 1) * PAGE_SIZE;
-  const r = await query.order("submitted_at", { ascending: false }).order("id").range(from, from + PAGE_SIZE - 1);
+  const asc = oldestFirst(q.tab);
+  const r = await query.order("submitted_at", { ascending: asc }).order("id", { ascending: asc }).range(from, from + PAGE_SIZE - 1);
   if (r.error) throw new Error(`remittance_submissions: ${r.error.message}`);
   return { rows: (r.data ?? []).map((x) => toRow(x as Record<string, unknown>)), total: r.count ?? 0 };
 }
 
-/** Every submission matching the filters (newest first) for Excel/CSV, read 1000 rows at a time, at most `max`.
+/** Every submission matching the filters (same order as the screen) for Excel/CSV, read 1000 rows at a time, at most `max`.
  *  `truncated` says the cap was hit, so the file can say so instead of silently dropping rows. */
 export async function loadSubmissionsForExport(sb: SupabaseClient, q: Omit<SubmissionsQuery, "page" | "id">, max = 5000):
   Promise<{ rows: SubmissionRow[]; truncated: boolean }> {
@@ -78,7 +83,8 @@ export async function loadSubmissionsForExport(sb: SupabaseClient, q: Omit<Submi
     if (q.inst) query = query.eq("institution_id", q.inst);
     if (q.period) query = query.eq("period", `${q.period}-01`);
     if (q.q) query = query.or(`ps_no.ilike.%${q.q}%,reference.ilike.%${q.q}%`);
-    const r = await query.order("submitted_at", { ascending: false }).order("id").range(from, Math.min(from + 999, max));
+    const asc = oldestFirst(q.tab);
+    const r = await query.order("submitted_at", { ascending: asc }).order("id", { ascending: asc }).range(from, Math.min(from + 999, max));
     if (r.error) throw new Error(`remittance_submissions: ${r.error.message}`);
     const page = (r.data ?? []).map((x) => toRow(x as Record<string, unknown>));
     out.push(...page);
