@@ -82,7 +82,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5499/kosh_test npm run test:conc
 - Supabase Pro প্ল্যানে daily backup পাওয়া যায়। আর্থিক ডেটার জন্য এটা চালু রাখা উচিত।
 
 ## ৫. Go-live checklist
-- [ ] সব migration (001 → সর্বশেষ, বর্তমানে 016) ক্রমে চলেছে, কোনো error নেই
+- [ ] সব migration (001 → সর্বশেষ, বর্তমানে 017) ক্রমে চলেছে, কোনো error নেই
 - [ ] SQL Editor-এ `select has_table_privilege('service_role','public.payments','TRUNCATE');` → `false`
 - [ ] Public signup বন্ধ, Site URL + Redirect URLs ঠিক, Email OTP Expiration = 86400, password minimum = 8
 - [ ] Vercel-এ `NEXT_PUBLIC_SITE_URL` বসানো
@@ -93,6 +93,12 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5499/kosh_test npm run test:conc
 - [ ] একটি ফি আদায় → PDF receipt → void → বকেয়া ফেরত
 - [ ] **Phase 2b MFA must be done before any real remittance is approved.** (Super Admin-এর two-step verification চালু ও approve/reject-এর আগে বাধ্যতামূলক — না হলে আসল টাকার কোনো remittance approve করবেন না।)
 - [ ] একটি remittance জমা → Super Admin approve → Available কমেছে
+
+### Phase 9 — আসল ডেটা/টাকার আগে যে সিদ্ধান্ত ও কাজ বাকি (Phase 4c-তে যোগ)
+- [ ] **Supabase প্ল্যান — আসল ডেটা ঢোকানোর আগে সিদ্ধান্ত নিন।** Free-এ কোনো downloadable backup বা point-in-time recovery নেই, আর প্রায় এক সপ্তাহ নিষ্ক্রিয় থাকলে project *pause* হয়ে যায় (হাতে restore না করা পর্যন্ত app বন্ধ)। বিকল্প: (ক) Pro প্ল্যান (daily backup, pause হয় না), অথবা (খ) Free-এ থেকে নিয়মিত `pg_dump` নিজের নিরাপদ জায়গায় (scheduled, restore একবার পরীক্ষা করা)। বিস্তারিত: `docs/plans/performance-budget.md` → Hosting limits।
+- [ ] **Vercel প্ল্যান — প্রতিষ্ঠান থেকে টাকা নেওয়ার আগে সিদ্ধান্ত নিন।** Hobby শুধু non-commercial ব্যবহারের জন্য (Vercel-এর শর্ত)। প্রতিষ্ঠানগুলোকে charge করা শুরু করলে Pro (বা অন্য host) লাগবে। Region `sin1` থাকবে।
+- [x] **Approve-এর সময় DB-তে Available আবার যাচাই** — migration 016 (`review_remittance` lock-এর ভেতরে Available − অন্য pending দেখে; কম হলে `insufficient_balance_at_approval`)। যাচাই: Free-এর চেয়ে বড় একটি pending জমা approve করলে পরিষ্কার error আসে, কিছু বদলায় না।
+- [ ] **ভুলে approve হওয়া remittance-এর reversal flow** — এখনো তৈরি হয়নি (4c merge-এর পর পরিকল্পনা)। এটা না হওয়া পর্যন্ত ভুল approve ঠিক করার কোনো নিরাপদ পথ নেই, তাই আসল টাকার approve শুরুর আগে এটা লাগবে (MFA-র মতোই)।
 - [ ] `service_role` key ব্রাউজারের Network ট্যাব বা সোর্সে কোথাও নেই (DevTools-এ `service_role` খুঁজে দেখুন)
 
 ## ৬. Design ও UI
