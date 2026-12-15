@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { SuperAdminShell } from "@/components/shell/app-shell";
 import { superAdminNav } from "@/components/shell/nav-config";
+import { NavPathOverride } from "@/components/shell/nav";
 import { InstitutionDetailView } from "@/components/institutions/institution-detail-view";
 import type { AdminRow } from "@/components/admins/admins-panel";
 import type { Locale } from "@/i18n/config";
@@ -19,11 +20,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const sp = await searchParams;
   const sample = sp.v === "sample";
   return (
-    <SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0, "/dev/ui/sa-institutions")} institutionCount={5}
+    <NavPathOverride path="/institutions"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0, "/dev/ui/sa-institutions")} institutionCount={5}
       user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com" }}>
       <InstitutionDetailView inst={realProfile(0, sp.inactive === "1")} row={(sample ? SAMPLE_ROWS : REAL_EMPTY_ROWS)[0]}
         available={sample ? "253500.00" : "0.00"} months={sampleMonths(2026, sample)} admins={sample ? SAMPLE_ADMINS : []}
         emailMode="link" locale={(await getLocale()) as Locale} year={2026} today="2026-12-14" created={sp.created === "1"} />
-    </SuperAdminShell>
+    </SuperAdminShell></NavPathOverride>
   );
 }

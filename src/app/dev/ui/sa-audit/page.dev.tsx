@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { SuperAdminShell } from "@/components/shell/app-shell";
 import { superAdminNav } from "@/components/shell/nav-config";
+import { NavPathOverride } from "@/components/shell/nav";
 import { AuditView } from "@/components/audit/audit-view";
 import { readAuditParams, type AuditRow } from "@/lib/audit";
 import type { Locale } from "@/i18n/config";
@@ -31,11 +32,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const p = readAuditParams(sp, true);
   const rows = sp.v === "none" ? [] : ROWS.filter((r) => (!p.action || r.action === p.action) && (!p.actor || r.actorId === p.actor));
   return (
-    <SuperAdminShell {...superAdminNav(await getTranslations("nav"), 4)} institutionCount={5}
+    <NavPathOverride path="/audit-logs"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), 4)} institutionCount={5}
       user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com" }}>
       <AuditView basePath="/dev/ui/sa-audit" isSuper p={p} rows={rows} count={sp.v === "none" ? 0 : 137} failed={sp.v === "fail"}
         institutions={REAL_EMPTY_ROWS} actors={[{ id: SA, full_name: "Super Admin" }, { id: IA, full_name: "Mizanur Rahman" }, { id: IB, full_name: "Shirin Sultana" }]}
         locale={(await getLocale()) as Locale} minYear={2017} maxYear={2026} />
-    </SuperAdminShell>
+    </SuperAdminShell></NavPathOverride>
   );
 }

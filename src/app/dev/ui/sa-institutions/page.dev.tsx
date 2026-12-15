@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { SuperAdminShell } from "@/components/shell/app-shell";
 import { superAdminNav } from "@/components/shell/nav-config";
+import { NavPathOverride } from "@/components/shell/nav";
 import { InstitutionsView, parseInstitutionsQuery } from "@/components/institutions/institutions-view";
 import type { InstitutionFormResult } from "@/actions/institutions";
 import type { Msg } from "@/i18n/msg";
@@ -20,10 +21,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const err: InstitutionFormResult | undefined = sp.err ? { error: ti("fixFields") as Msg,
     fields: { code: ti("codeTaken") as Msg, eiin: tv("eiin") as Msg } } : undefined;
   return (
-    <SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0, "/dev/ui/sa-overview")} institutionCount={rows.length}
+    <NavPathOverride path="/institutions"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0, "/dev/ui/sa-overview")} institutionCount={rows.length}
       user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com" }}>
       <InstitutionsView rows={rows} admins={admins} locale={(await getLocale()) as Locale} year={2026}
         query={parseInstitutionsQuery(sp)} showAdd={sp.add === "1"} addPreview={err} />
-    </SuperAdminShell>
+    </SuperAdminShell></NavPathOverride>
   );
 }

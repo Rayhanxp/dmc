@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { SuperAdminShell } from "@/components/shell/app-shell";
 import { superAdminNav } from "@/components/shell/nav-config";
+import { NavPathOverride } from "@/components/shell/nav";
 import { ReportsView } from "@/components/reports/reports-view";
 import { readParams, type ReportData } from "@/lib/reports";
 import { subMoney, sumMoney } from "@/lib/money";
@@ -45,10 +46,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       : p.report === "institutions" ? { kind: "institutions" as const, rows: [] } : { ...sample(p.report), rows: [], count: 0 } as ReportData)
     : sample(p.report);
   return (
-    <SuperAdminShell {...superAdminNav(await getTranslations("nav"), 4)} institutionCount={5}
+    <NavPathOverride path="/reports"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), 4)} institutionCount={5}
       user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com" }}>
       <ReportsView basePath="/dev/ui/sa-reports" isSuper p={p} data={data} failed={data === null} institutions={REAL_EMPTY_ROWS}
         locale={(await getLocale()) as Locale} minYear={2017} maxYear={2026} />
-    </SuperAdminShell>
+    </SuperAdminShell></NavPathOverride>
   );
 }

@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { SuperAdminShell } from "@/components/shell/app-shell";
 import { superAdminNav } from "@/components/shell/nav-config";
+import { NavPathOverride } from "@/components/shell/nav";
 import { OverviewView } from "@/components/overview/overview-view";
 import { resolvePeriod } from "@/lib/period";
 import type { Locale } from "@/i18n/config";
@@ -18,10 +19,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const rows = v === "none" ? [] : v === "sample" ? SAMPLE_ROWS : REAL_EMPTY_ROWS;
   const pending = v === "sample" ? SAMPLE_PENDING : NO_PENDING;
   return (
-    <SuperAdminShell {...superAdminNav(await getTranslations("nav"), pending.count, "/dev/ui/sa-overview")} institutionCount={rows.length}
+    <NavPathOverride path="/dev/ui/sa-overview"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), pending.count, "/dev/ui/sa-overview")} institutionCount={rows.length}
       user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com" }}>
       <OverviewView period={period} today={today} locale={(await getLocale()) as Locale} rows={rows}
         prevCollections={v === "sample" ? "5960000.00" : "0.00"} pending={pending} months={sampleMonths(period.year, v === "sample")} />
-    </SuperAdminShell>
+    </SuperAdminShell></NavPathOverride>
   );
 }

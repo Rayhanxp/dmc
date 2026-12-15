@@ -2,16 +2,27 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { logout } from "@/actions/auth";
 import { Icon } from "@/components/ui/icons";
 import { LanguageChoices } from "@/components/ui/language-toggle";
 import { ThemeChoices } from "@/components/ui/theme-toggle";
 import { isActive, type NavGroup, type NavItem } from "./types";
 
+/** Dev previews (/dev/ui/*) render a real page under another URL; this tells the nav which page it stands for. Never set in production. */
+const NavPath = createContext<string | null>(null);
+export function NavPathOverride({ path, children }: { path: string; children: ReactNode }) {
+  return <NavPath.Provider value={path}>{children}</NavPath.Provider>;
+}
+function useNavPath(): string {
+  const override = useContext(NavPath);
+  const path = usePathname();
+  return override ?? path;
+}
+
 /** Sidebar links. On tablets only the icons show, so each link carries its label as title + aria-label. */
 export function SidebarNav({ groups, cta }: { groups: NavGroup[]; cta?: NavItem }) {
-  const path = usePathname();
+  const path = useNavPath();
   const t = useTranslations("shell");
   const soon = useTranslations("common")("soon");
   return (
@@ -44,7 +55,7 @@ export function SidebarNav({ groups, cta }: { groups: NavGroup[]; cta?: NavItem 
 
 /** Name of the current page, from the nav config. */
 export function PageTitle({ groups, extra = [], className }: { groups: NavGroup[]; extra?: NavItem[]; className?: string }) {
-  const path = usePathname();
+  const path = useNavPath();
   const hit = [...extra, ...groups.flatMap((g) => g.items)].find((n) => isActive(path, n.href));
   return <span className={className}>{hit?.label ?? ""}</span>;
 }
@@ -54,7 +65,7 @@ export function PageTitle({ groups, extra = [], className }: { groups: NavGroup[
  * page, the theme choice and sign-out. `menuButton` renders the topbar hamburger that opens the same sheet.
  */
 export function MobileNav({ groups, tabs, cta }: { groups: NavGroup[]; tabs: NavItem[]; cta?: NavItem }) {
-  const path = usePathname();
+  const path = useNavPath();
   const t = useTranslations();
   const [open, setOpen] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
