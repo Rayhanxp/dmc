@@ -394,6 +394,25 @@ a.li:hover { background: var(--sf2); }
 .set-body { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .set-body > [id], .set-body .cd[id] { scroll-margin-top: 80px; }
 .set-body .cd > .hd { padding: 22px 24px 6px; }
+/* IA Settings (PR 5.1): sections not built yet, class/fee table actions, class default-fee and template dialogs. */
+.set-soon { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; color: var(--mu); opacity: .7; cursor: not-allowed; white-space: nowrap; }
+.set-body .cd > .hd.wrap { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.hd-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.row-actions { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.t tbody tr.muted-row > td, .t tbody tr.muted-row > th, .t tbody tr.muted-row b { color: var(--mu); }
+.t tbody tr.muted-row b { font-weight: 500; }
+.sec-note { padding: 10px 24px 18px; margin: 0; }
+.mr-auto { margin-right: auto; }
+.cf-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--bd); }
+.cf-row:last-of-type { border-bottom: 0; }
+.cf-check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; padding: 6px 0; }
+.cf-check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--pr); flex: none; }
+.cf-check > span { display: flex; flex-direction: column; min-width: 0; }
+.cf-check .hint { font-size: 12px; }
+.cf-check.dis { cursor: default; opacity: .6; }
+.tp-group { border: 0; padding: 0; margin: 0 0 6px; }
+.tp-group > legend { padding: 0; margin-bottom: 4px; }
+@media (max-width: 520px) { .cf-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 .in.ro { display: flex; align-items: center; background: var(--sf2); color: var(--mu); cursor: default; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Payment submissions (SA-Payments.dc.html): list + review panel side by side on wide screens. */
 .pay-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }

@@ -34,9 +34,12 @@ let pass = 0, fail = 0;
 const check = (name, cond, extra = "") => { cond ? pass++ : fail++; console.log((cond ? "PASS " : "FAIL ") + name + (cond ? "" : "  " + extra)); };
 
 // setup rows per tenant (as each admin)
-let r = await as(U.a, "authenticated", `insert into classes(institution_id,name) values ('${IA}','Class A1') returning id`);
+// 019: classes are written only through create_class (audited); a direct INSERT is refused.
+let r = await as(U.a, "authenticated", `insert into classes(institution_id,name) values ('${IA}','Direct') returning id`);
+check("direct INSERT into classes denied (019)", !r.ok, JSON.stringify(r));
+r = await as(U.a, "authenticated", `select create_class('Class A1') id`);
 check("A can create class in own institution", r.ok, r.err); const clsA = r.rows?.[0]?.id;
-r = await as(U.b, "authenticated", `insert into classes(institution_id,name) values ('${IB}','Class B1') returning id`);
+r = await as(U.b, "authenticated", `select create_class('Class B1') id`);
 const clsB = r.rows?.[0]?.id;
 r = await as(U.a, "authenticated", `insert into students(institution_id,student_code,full_name,class_id) values ('${IA}','DMC-0001','Rahim','${clsA}') returning id`);
 check("A can create student", r.ok, r.err); const stA = r.rows?.[0]?.id;
@@ -79,10 +82,12 @@ r = await as(U.a, "authenticated", `select link_institution_admin('${U.b}','x','
 check("link_institution_admin not callable by clients", !r.ok);
 
 // fees
-r = await as(U.a, "authenticated", `insert into fee_types(institution_id,name,frequency,default_amount) values ('${IA}','Tuition','monthly',1500) returning id`);
+r = await as(U.a, "authenticated", `insert into fee_types(institution_id,name,frequency,default_amount) values ('${IA}','Direct','monthly',1500)`);
+check("direct INSERT into fee_types denied (019)", !r.ok, JSON.stringify(r));
+r = await as(U.a, "authenticated", `select create_fee_type('Tuition','monthly',1500) id`);
 check("fee type created", r.ok, r.err); const ft = r.rows?.[0]?.id;
-r = await as(U.a, "authenticated", `insert into fee_types(institution_id,name,frequency,default_amount) values ('${IA}','Bad','monthly',0)`);
-check("fee amount 0 rejected", !r.ok);
+r = await as(U.a, "authenticated", `select create_fee_type('Bad','monthly',0)`);
+check("fee amount 0 rejected", !r.ok && /invalid_amount/.test(r.err), r.err);
 r = await as(U.a, "authenticated", `insert into fee_assignments(institution_id,student_id,fee_type_id,amount,start_month) values ('${IA}','${stA}','${ft}',1500,'2026-12-01')`);
 check("fee assignment created", r.ok, r.err);
 r = await as(U.a, "authenticated", `insert into fee_assignments(institution_id,student_id,fee_type_id,amount,start_month) values ('${IA}','${stA}','${ft}',1500,'2026-12-15')`);
