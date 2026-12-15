@@ -4,6 +4,7 @@
 import initial from "../../../../scripts/institutions.initial.json";
 import type { InstitutionProfile, InstitutionRow, MonthPoint, PendingSummary } from "@/lib/institution-data";
 import { nextMonth } from "@/lib/report-math";
+import type { RemittanceOverview, ReviewInfo, SubmissionRow } from "@/lib/remittance-data";
 
 type Inst = { code: string; name: string; name_bn: string; address: string; board_college_code?: string };
 const REAL = (initial.institutions as Inst[]);
@@ -58,3 +59,33 @@ export function realProfile(n: number, inactive = false): InstitutionProfile {
     status: inactive ? "inactive" : "active", status_reason: inactive ? "Session closed for renovation (sample)" : null,
   };
 }
+
+// ── Payment submissions (dev preview only; invented amounts and references) ──
+
+const SUB: [number, string, string, SubmissionRow["method"], string, SubmissionRow["status"], string, string | null][] = [
+  // [institution index, ps, amount, method, period, status, submitted, reference]
+  [0, "PS-0148", "100000.00", "bank", "2026-11-01", "pending", "2026-12-07T05:10:00Z", "TRX-88231947"],
+  [2, "PS-0147", "180000.00", "bkash", "2026-11-01", "pending", "2026-12-08T09:00:00Z", "9K3X4F7QLM"],
+  [1, "PS-0146", "200000.00", "bank", "2026-11-01", "pending", "2026-12-09T08:05:00Z", "TRX-88231950"],
+  [4, "PS-0145", "140000.00", "cash", "2026-11-01", "pending", "2026-12-09T11:20:00Z", null],
+  [3, "PS-0144", "120000.00", "bank", "2026-10-01", "approved", "2026-12-02T04:30:00Z", "TRX-88230011"],
+  [0, "PS-0143", "75000.00", "nagad", "2026-10-01", "approved", "2026-11-28T10:00:00Z", "NG7781230"],
+  [1, "PS-0142", "50000.00", "bank", "2026-10-01", "rejected", "2026-12-01T09:45:00Z", "TRX-88229870"],
+  [2, "PS-0141", "60000.50", "cash", "2026-10-01", "approved", "2026-11-25T07:15:00Z", null],
+];
+export const SAMPLE_SUBMISSIONS: SubmissionRow[] = SUB.map(([i, ps, amount, method, period, status, at, ref], n) => ({
+  id: `00000000-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`, psNo: ps, institutionId: REAL_EMPTY_ROWS[i].id,
+  instName: REAL[i].name, instNameBn: REAL[i].name_bn, instCode: REAL[i].code, amount, period, method,
+  paidOn: at.slice(0, 10), reference: ref, note: null, status, submittedAt: at,
+  reviewedAt: status === "pending" ? null : "2026-12-03T06:00:00Z", reviewNote: status === "rejected" ? "Reference does not match the bank statement" : null,
+}));
+export const SAMPLE_REM_OVERVIEW: RemittanceOverview = {
+  pendingCount: 4, pendingTotal: "620000.00", approvedMonthCount: 1, approvedMonthTotal: "120000.00",
+  rejectedMonthCount: 1, rejectedMonthTotal: "50000.00", receivedTotal: "4345000.00",
+  counts: { pending: 4, approved: 31, rejected: 3, all: 38 },
+};
+export const EMPTY_REM_OVERVIEW: RemittanceOverview = {
+  pendingCount: 0, pendingTotal: "0.00", approvedMonthCount: 0, approvedMonthTotal: "0.00", rejectedMonthCount: 0, rejectedMonthTotal: "0.00",
+  receivedTotal: "0.00", counts: { pending: 0, approved: 0, rejected: 0, all: 0 },
+};
+export const SAMPLE_REVIEW_INFO: ReviewInfo = { available: "222500.00", receivedTotal: "4345000.00", referenceUses: 0, submitter: "Kamal Hossain" };

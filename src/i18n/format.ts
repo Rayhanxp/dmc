@@ -16,6 +16,11 @@ export function formatDate(d: Date | string | number, locale: Locale): string {
   return fmt(locale, { day: "numeric", month: MONTH[locale], year: "numeric" }).format(toDate(d));
 }
 
+/** 14 Dec · 14 ডিসেম্বর (no year: for lists where the year is clear from context) */
+export function formatDayMonth(d: Date | string | number, locale: Locale): string {
+  return fmt(locale, { day: "numeric", month: MONTH[locale] }).format(toDate(d));
+}
+
 /** 14 Dec 2026, 10:12 · 14 ডিসেম্বর, 2026 · 10:12 */
 export function formatDateTime(d: Date | string | number, locale: Locale): string {
   const x = toDate(d);

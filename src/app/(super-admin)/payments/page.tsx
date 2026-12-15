@@ -1,48 +1,22 @@
 import { getLocale } from "next-intl/server";
-import { formatDateTime } from "@/i18n/format";
 import { createClient } from "@/lib/supabase/server";
-import { formatBDT, formatBDTFixed } from "@/lib/money";
-import { Chip } from "@/components/ui/kpi";
-import { ReviewActions } from "./review-actions";
+import { PaymentsView } from "@/components/payments/payments-view";
+import { loadInstitutionOptions, loadRemittanceOverview, loadReviewInfo, loadSubmission, loadSubmissions, parseSubmissionsQuery } from "@/lib/remittance-data";
+import { dhakaToday } from "@/lib/period";
+import type { Locale } from "@/i18n/config";
 
-type Row = { id: string; amount: number; note: string | null; status: string; submitted_at: string; review_note: string | null; institutions: { name: string; code: string } };
+export const dynamic = "force-dynamic";
 
-export default async function Payments() {
-  const supabase = await createClient();
-  const { data } = await supabase.from("remittance_submissions")
-    .select("id, amount, note, status, submitted_at, review_note, institutions(name, code)").order("submitted_at", { ascending: false }).limit(200);
-  const rows = (data ?? []) as unknown as Row[];
-  const pending = rows.filter((r) => r.status === "pending");
-  const done = rows.filter((r) => r.status !== "pending");
-  const locale = await getLocale();
-  return (
-    <>
-      <div><h1 className="h1">Payment Submissions</h1><div className="sub">প্রতিষ্ঠানের remittance আবেদন রিভিউ করুন</div></div>
-      <section className="cd">
-        <div className="hd" style={{ paddingBottom: 12 }}><span className="ch1">অপেক্ষমাণ</span><Chip tone={pending.length ? "wn" : "nt"}>{pending.length}</Chip></div>
-        {pending.length === 0 ? <p className="empty">কোনো অপেক্ষমাণ আবেদন নেই</p> : pending.map((r) => (
-          <div key={r.id} style={{ padding: "14px 18px", borderTop: "1px solid var(--bd)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-              <span className="nm"><span className="av">{r.institutions.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("")}</span><span><b>{r.institutions.name}</b><small>{r.institutions.code} · {formatDateTime(r.submitted_at, locale)}{r.note ? ` · ${r.note}` : ""}</small></span></span>
-              <span style={{ fontSize: 20, fontWeight: 600 }}>{formatBDT(r.amount)}</span>
-            </div>
-            <ReviewActions id={r.id} />
-          </div>
-        ))}
-      </section>
-      <section className="cd">
-        <div className="hd" style={{ paddingBottom: 12 }}><span className="ch1">ইতিহাস</span></div>
-        <div className="tw"><table className="t">
-          <thead><tr><th>প্রতিষ্ঠান</th><th>তারিখ</th><th>নোট</th><th className="r">পরিমাণ</th><th>অবস্থা</th></tr></thead>
-          <tbody>
-            {done.map((r) => (
-              <tr key={r.id}><td>{r.institutions.name}</td><td>{formatDateTime(r.submitted_at, locale)}</td><td>{r.review_note ?? "—"}</td><td className="r">{formatBDTFixed(r.amount)}</td>
-                <td><Chip tone={r.status === "approved" ? "ok" : "er"}>{r.status === "approved" ? "Approved" : "Rejected"}</Chip></td></tr>
-            ))}
-            {!done.length && <tr><td colSpan={5} className="empty">এখনো কিছু নেই</td></tr>}
-          </tbody>
-        </table></div>
-      </section>
-    </>
-  );
+// Queries: overview + one list page + institutions in parallel, then the selected submission's facts (≤ 5, rule B4).
+export default async function Payments({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const query = parseSubmissionsQuery(await searchParams);
+  const sb = await createClient();
+  const [overview, list, institutions, locale] = await Promise.all([
+    loadRemittanceOverview(sb, query.inst), loadSubmissions(sb, query), loadInstitutionOptions(sb), getLocale(),
+  ]);
+  // Selected: the one in ?id= (may be on another page or tab), else the first row of this page.
+  const selected = query.id ? (list.rows.find((r) => r.id === query.id) ?? await loadSubmission(sb, query.id)) : (list.rows[0] ?? null);
+  const info = selected ? await loadReviewInfo(sb, selected.id) : null;
+  return <PaymentsView query={query} locale={locale as Locale} today={dhakaToday()} overview={overview} rows={list.rows} total={list.total}
+    institutions={institutions} selected={selected} info={info} />;
 }

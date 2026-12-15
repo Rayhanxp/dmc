@@ -4,7 +4,7 @@ import { formatDate } from "@/i18n/format";
 import type { SessionProfile } from "@/lib/auth";
 import { SecuritySection } from "./security-section";
 
-/** Shared body of /settings/security (Super Admin) and /account/security (Institution Admin). */
+/** Body of /account/security (Institution Admin). The Super Admin has it inside /settings. */
 export async function SecurityPage({ me }: { me: SessionProfile }) {
   const [t, locale] = await Promise.all([getTranslations("security"), getLocale()]);
   return (

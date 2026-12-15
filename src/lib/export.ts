@@ -19,6 +19,7 @@ export function toCsv(r: ReportResult): string {
       return c.type === "money" ? moneyText(v) : q(safe(String(v)));
     }).join(","));
   }
+  if (r.note) lines.push("", q(safe(r.note))); // the report's basis / caveat travels with the file
   return "﻿" + lines.join("\r\n"); // BOM so Excel reads Bengali correctly
 }
 
@@ -34,5 +35,6 @@ export async function toXlsx(r: ReportResult): Promise<Buffer> {
       out[c.key] = c.type === "money" ? Number(moneyText(v)) : v === null || v === undefined ? "" : safe(String(v)); }
     ws.addRow(out);
   }
+  if (r.note) { ws.addRow({}); ws.addRow([safe(r.note)]).font = { italic: true }; } // the report's basis / caveat travels with the file
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

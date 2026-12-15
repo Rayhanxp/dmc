@@ -1,0 +1,89 @@
+# Performance budget (standing rule)
+
+Kosh must stay fast as the data grows. The goal is that key pages are **usable in about 2–3 s on a mid-range
+Android phone over 4G**. "Key pages" are the Overview, Institutions, Payment submissions, Reports, and the
+Institution Admin's Dashboard, Collect and Students pages.
+This file turns that goal into numbers we can check. Every PR uses the checklist in `.github/pull_request_template.md`.
+
+## 1. Budgets
+
+| # | What | Budget | How it is checked |
+|---|---|---|---|
+| B1 | Rows per list request | Default **25** (50 where the artboard shows more), max **100**. Never an unbounded `select` on a growing table. | Code review; every loader on a growing table uses `.range()` / `limit`. |
+| B2 | Totals and aggregates | Computed **in the database** (NUMERIC, views/functions), never by summing rows in JS. JS only adds a handful of already-aggregated values (≤ 1 row per institution). | Code review; `sumMoney` only runs over ≤ 1 row per institution or per month. |
+| B3 | Indexes | Every column used to filter, sort or join on a growing table has an index that matches the query (multi-column order: equality columns first, then the sort column). | Migration review; `EXPLAIN` in the load test (B8) shows no sequential scan on a growing table. |
+| B4 | Queries per page | ≤ **6** database round trips per page render, in at most **2 sequential waves** (auth, then data in parallel with `Promise.all`). No N+1: no query inside a loop over rows. | Code review of the page's loader. |
+| B5 | Client JS per route | **First Load JS ≤ 170 kB** per route (the `next build` table); shared chunks ≤ **110 kB**. Heavy libraries (charts, Excel, PDF) are never in a shared or page bundle: server only, or `next/dynamic` lazy-loaded. | `npx next build` route table, pasted into the PR for the changed routes. |
+| B6 | Server response | Page HTML (TTFB) **≤ 600 ms** p75 for a warm function in the same region as the database. | Vercel preview, browser DevTools → Network (document request), 3 loads. |
+| B7 | Phone experience | Lighthouse (mobile, simulated slow 4G, 4× CPU): **LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1**. | Chrome DevTools → Lighthouse on the logged-in Vercel preview (pages need a session, so the CLI cannot log in). |
+| B8 | Database at scale | With synthetic data of **10,000 students and 100,000 payments** (5 institutions), every list/aggregate query used by a key page runs in **≤ 50 ms**, and Reports in ≤ 300 ms. | Load test on a **separate** database (section 3). |
+
+"Growing tables" means `students`, `fee_obligations`, `payments`, `payment_allocations`, `other_incomes`, `expenses`,
+`remittance_submissions` and `audit_logs`. `institutions` and `institution_admins` stay small, so reading them
+whole is fine.
+
+## 2. Status today (main after 4a)
+
+- **Region mismatch (fixed in 4b).** Supabase is in `ap-southeast-1` (Singapore), but Vercel ran the functions
+  in `iad1` (Washington, USA). Every database or Auth call crossed the Pacific (~200 ms each way), and the
+  middleware's `getUser()` alone costs one such call per navigation. `vercel.json` now pins the functions to
+  `sin1` (Singapore).
+- **B5 over budget:** `/dashboard` (252 kB), `/reports` and `/statements` (248 kB) ship `recharts` in the page
+  bundle. Reports are fixed in **4c** (CSS charts like the Overview, or `next/dynamic`). The Dashboard is fixed
+  in **Phase 5**.
+- **B1 to fix:** the legacy Payments, Audit log, Students and Statements pages read without pagination. Payments
+  is fixed in **4b**, Reports and Audit log in **4c**, and the Institution Admin pages in **Phase 5**.
+- Existing indexes (migrations 001–011) cover institution + status/date. Class-wise student filters and new sort
+  orders get their indexes when those screens are built (Phase 5).
+
+## 3. Load testing: never on the real project
+
+Dummy data **never** goes into the real Supabase project (`dmc`). Load tests use one of these:
+
+1. **PGlite** (already used by `npm run test:db`): an in-memory Postgres in Node, with all migrations applied.
+   A `supabase/tests/perf/` script generates the synthetic data (10k students, 100k payments, matching
+   obligations and allocations), then runs every key query with `EXPLAIN ANALYZE` and checks B3/B8.
+   It is fully local: nothing leaves the machine. **Built in Phase 5**, together with the Students screens.
+2. **Local Supabase** (`npx supabase start`, Docker on your machine) for end-to-end page timing with the real
+   API and Auth. Same seed generator.
+3. **Scratch Supabase project** (a second free project, never the `dmc` one). This is only if you want to test
+   over the internet.
+
+Every seed script must refuse to run unless the URL is `localhost`/`127.0.0.1` or the project ref is listed in
+`PERF_SCRATCH_REF`, and it must also refuse when that ref equals the production ref.
+
+## 4. Who checks what, when
+
+| Phase | Performance work |
+|---|---|
+| 4b | This document, the PR template check, the `sin1` region, a paginated Payment submissions page (B1, B4), and bundle sizes in the PR. |
+| 4c | Reports off `recharts` (B5); Reports, Audit log and export queries paginated or aggregated in SQL (B1, B2); first Lighthouse run on the phone pass (B7). |
+| Profiles/classes plan | Index and pagination strategy for students and classes, part of the plan (B1, B3). |
+| 5 | PGlite load test with 10k/100k (B8); Students, Collect, Statements and Dashboard within budget (B1–B5). |
+| 8 | Full re-check of B1–B8 on every page; slow-query review. |
+| 9 | Lighthouse on production (B7); decide on plans (section 5). |
+
+## 5. Limits that come from the free plans
+
+These are as of this writing; the plans change, so check the pricing pages before you decide.
+
+**Supabase Free**
+- **Pausing:** a project with no activity for about a week is *paused* and must be restored by hand in the
+  dashboard. It does **not** wake up on the next request, and until then the app is down. With daily use this
+  should not happen, but holidays can trigger it. The database does *not* sleep between normal requests.
+- **Small shared compute** (about 0.5 GB RAM, shared CPU): enough for 5 institutions. Heavy reports over many
+  years of data will be slower than on paid compute.
+- **500 MB database**: years of data for 5 institutions. The audit log grows fastest, so watch the usage page.
+- **Backups:** Free has no downloadable daily backups and no point-in-time recovery. For financial data this is
+  the strongest reason to upgrade before real money is recorded. It is about safety, not speed.
+
+**Vercel Hobby**
+- **Non-commercial use only** (Vercel's terms). A SaaS that institutions use for their business is likely to
+  need Pro. This is a terms issue, not speed.
+- **Cold starts:** after a few idle minutes the first request starts a new function instance and pays an extra
+  ~0.5–2 s. Paid plans reduce this only partly; steady traffic matters more than the plan.
+- **Function time limits** are lower on Hobby. This matters only for very large Excel/PDF exports.
+- The **region** (`sin1`) can be chosen on Hobby, so that fix is free.
+
+**Not plan limits (we fix these ourselves):** region mismatch, unpaginated queries, totals summed in JS, large
+client bundles, missing indexes.

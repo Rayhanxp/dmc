@@ -4,18 +4,20 @@ import { useTranslations } from "next-intl";
 import { changePassword, signOutOtherDevices } from "@/actions/password";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
-import { Field, Input } from "@/components/ui/field";
+import { Chip } from "@/components/ui/chip";
+import { Field, Input, Switch } from "@/components/ui/field";
 import { ConfirmDialog, Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import type { ActionResult } from "@/i18n/msg";
 
 /**
  * Settings → Security (Super Admin and Institution Admin). `lastChanged` is pre-formatted on the server
- * (Latin digits, Asia/Dhaka). Two-step verification arrives in Phase 2b, so it is not shown yet.
+ * (Latin digits, Asia/Dhaka). Two-step verification arrives in Phase 2b: until then its row is shown disabled ("Soon").
  */
 export function SecuritySection({ lastChanged }: { lastChanged: string | null }) {
   const t = useTranslations("security");
   const tp = useTranslations("password");
+  const tc = useTranslations("common");
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);
@@ -28,6 +30,10 @@ export function SecuritySection({ lastChanged }: { lastChanged: string | null })
   return (
     <section className="cd sec">
       <div className="sh1">{t("title")}</div>
+      <div className="tr" aria-disabled="true">
+        <div><b>{t("mfa")} <Chip tone="nt">{tc("soon")}</Chip></b><span className="hint">{t("mfaHint")}</span></div>
+        <Switch checked={false} onChange={() => undefined} disabled label={t("mfaSoonAria")} />
+      </div>
       <div className="tr">
         <div><b>{t("password")}</b><span className="hint">{lastChanged ? t("lastChanged", { when: lastChanged }) : t("neverChanged")}</span></div>
         <Button onClick={() => setOpen(true)}>{t("changePassword")}</Button>
