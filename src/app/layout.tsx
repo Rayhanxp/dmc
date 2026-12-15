@@ -22,11 +22,16 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // The theme is rendered on the server from the cookie, so there is no flash. "system" leaves the attribute off
   // and the CSS follows prefers-color-scheme.
-  const [pref, locale] = await Promise.all([getThemePref(), getLocale()]);
+  const [pref, locale, t] = await Promise.all([getThemePref(), getLocale(), getTranslations("common")]);
+  // docs/STAGING.md: the staging project sets NEXT_PUBLIC_KOSH_ENV=staging, so nobody mistakes it for the real app.
+  const staging = process.env.NEXT_PUBLIC_KOSH_ENV === "staging";
   return (
     <html lang={locale} data-theme={pref === "system" ? undefined : pref} className={`${inter.variable} ${bengali.variable}`} suppressHydrationWarning>
       {/* Client components get the current language's messages only (next-intl passes them from here). */}
-      <body><NextIntlClientProvider>{children}</NextIntlClientProvider></body>
+      <body>
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        {staging && <div className="env-badge" role="note">{t("stagingBadge")}</div>}
+      </body>
     </html>
   );
 }

@@ -12,7 +12,8 @@
     "noDataYet": "No data yet",
     "all": "All",
     "show": "Show",
-    "appDescription": "Multi-institution financial management"
+    "appDescription": "Multi-institution financial management",
+    "stagingBadge": "STAGING · test data"
   },
   "language": {
     "label": "Language",
@@ -192,7 +193,8 @@
       "student_class_change": "Student class changed",
       "student_fee_set": "Student fee changed",
       "fee_types_from_template": "Fee categories added from template",
-      "class_fee_charge": "One-time fee charged to a class"
+      "class_fee_charge": "One-time fee charged to a class",
+      "staging_seed": "Synthetic data added (staging)"
     },
     "sub": "Every money action and account change, newest first. Entries cannot be edited or deleted.",
     "filtersAria": "Audit log filters",

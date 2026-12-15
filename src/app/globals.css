@@ -664,3 +664,7 @@ ol.hist .hint { font-size: 12px; }
   .st-go { width: 100%; }
   .st-go .bt { flex: 1; justify-content: center; }
 }
+
+/* docs/STAGING.md: shown on every page of the staging deployment only (NEXT_PUBLIC_KOSH_ENV=staging). */
+.env-badge { position: fixed; left: 50%; top: 0; transform: translateX(-50%); z-index: 1000; pointer-events: none; padding: 2px 10px; border-radius: 0 0 6px 6px;
+  background: #B45309; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .04em; opacity: .92; }

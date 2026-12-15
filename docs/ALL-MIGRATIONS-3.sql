@@ -926,9 +926,19 @@ language sql stable security invoker set search_path = public as $$
   where s.id = p_id;
 $$;
 
+-- Settings reads both template lists in ONE query (keeps the page at ≤ 6 queries, rule 12). security invoker: RLS.
+create function school_templates() returns jsonb
+language sql stable security invoker set search_path = public as $$
+  select jsonb_build_object(
+    'classes', coalesce((select jsonb_agg(jsonb_build_object('key', key, 'name', name, 'name_bn', name_bn, 'level', level, 'board', board)
+      order by sort_order) from class_templates), '[]'),
+    'fees', coalesce((select jsonb_agg(jsonb_build_object('key', key, 'name', name, 'name_bn', name_bn, 'frequency', frequency,
+      'admission_only', admission_only) order by sort_order) from fee_type_templates), '[]'));
+$$;
+
 do $$ declare f text; begin
   foreach f in array array[
-    'create_fee_type(text, fee_frequency, numeric, text, boolean)', 'update_fee_type(uuid, text, fee_frequency, numeric, text, boolean)',
+    'school_templates()', 'create_fee_type(text, fee_frequency, numeric, text, boolean)', 'update_fee_type(uuid, text, fee_frequency, numeric, text, boolean)',
     'add_fee_types_from_template(jsonb)', 'set_student_fee(uuid, uuid, numeric, date)',
     'charge_class_fee(uuid, text, uuid, date, numeric, boolean)', 'student_profile(uuid)'] loop
     execute format('revoke all on function %s from public, anon', f);
