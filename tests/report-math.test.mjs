@@ -1,7 +1,7 @@
 // Unit test: exact money sums (src/lib/money.ts helpers + src/lib/report-math.ts). Run: npm run test:unit.
 // Every case here is one where JavaScript floats give a wrong answer; the old code used Number() and `+`.
 import { compareMoney, fromPaisa, moneyToChartNumber, subMoney, sumMoney } from "../src/lib/money.ts";
-import { nextMonth, sumMonthly } from "../src/lib/report-math.ts";
+import { nextMonth } from "../src/lib/report-math.ts";
 
 let passed = 0, failed = 0;
 const eq = (name, got, want) => {
@@ -40,24 +40,8 @@ eq("sort desc by money (was b - a on floats)", ["9.99", "100.00", "10.01", "0.30
 // --- chart-only number (geometry, never maths) ---
 eq("chart number", moneyToChartNumber(sumMoney(["0.1", "0.2"])), 0.3);
 
-// --- sumMonthly (what reports + dashboards use) ---
+// --- months (monthly totals themselves are summed in SQL: report_monthly, migration 017) ---
 eq("nextMonth year rollover", nextMonth("2026-12"), "2027-01");
-const rows = [
-  // three institutions, same month; amounts chosen so float sums drift
-  { month: "2026-11-01", collections: "0.10", other_income: "0.20", expenses: "0.30" },
-  { month: "2026-11-01", collections: "0.20", other_income: "0.10", expenses: "0.00" },
-  { month: "2026-11-01", collections: "1245000.70", other_income: null, expenses: "312500.40" },
-  { month: "2026-12-01", collections: "0.01", other_income: "0.02", expenses: "0.03" },
-];
-eq("monthly sums are exact and net is exact", sumMonthly(rows, "2026-10", "2026-12"), [
-  { month: "2026-10", collections: "0.00", other_income: "0.00", expenses: "0.00", net: "0.00" },
-  { month: "2026-11", collections: "1245001.00", other_income: "0.30", expenses: "312500.70", net: "932500.60" },
-  { month: "2026-12", collections: "0.01", other_income: "0.02", expenses: "0.03", net: "0.00" },
-]);
-eq("rows outside the range are ignored", sumMonthly([{ month: "2027-01-01", collections: "5", other_income: "0", expenses: "0" }], "2026-12", "2026-12"),
-  [{ month: "2026-12", collections: "0.00", other_income: "0.00", expenses: "0.00", net: "0.00" }]);
-const many = Array.from({ length: 5000 }, () => ({ month: "2026-12-01", collections: "0.01", other_income: "0.01", expenses: "0.01" }));
-eq("5,000 tiny rows", sumMonthly(many, "2026-12", "2026-12")[0], { month: "2026-12", collections: "50.00", other_income: "50.00", expenses: "50.00", net: "50.00" });
 
 console.log(failed ? `report-math: ${failed} failed, ${passed} passed` : `report-math: ${passed} passed, 0 failed`);
 if (failed) process.exit(1);

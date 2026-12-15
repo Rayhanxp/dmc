@@ -277,6 +277,7 @@ select.in { appearance: none; padding-right: 34px; background-image: url("data:i
 .seg > .on { background: var(--sf); color: var(--tx); box-shadow: var(--sh); }
 :root[data-theme="dark"] .seg > .on { box-shadow: 0 0 0 1px var(--bd); }
 .seg.full { display: flex; } .seg.full > a, .seg.full > button { flex: 1; text-align: center; padding: 7px 10px; }
+.seg.full.rv-quick { flex-wrap: nowrap; } .seg.full.rv-quick > button { flex: 1 1 0; min-width: 0; white-space: normal; padding: 7px 6px; line-height: 1.3; } /* reject quick reasons: one row, long labels wrap inside (Modals.dc.html) */
 .tabs { display: flex; gap: 4px; padding: 0 16px; overflow-x: auto; overflow-y: hidden; box-shadow: inset 0 -1px 0 var(--bd); }
 /* Underline drawn with inset shadows, not border + negative margin: nothing pokes outside the box, so no stray scrollbar. */
 .tabs > a, .tabs > button { padding: 12px 10px; font-weight: 500; font-size: 13.5px; color: var(--mu); border: 0; display: flex; gap: 8px; align-items: center; background: transparent; cursor: pointer; white-space: nowrap; flex: none; }
@@ -421,6 +422,38 @@ a.li:hover { background: var(--sf2); }
   .pay-grid.explicit .pay-list { display: none; }
   .pay-grid.explicit .rv-back { display: inline-flex; }
 }
+/* Reports (4c): filter card, month selects, notes. */
+/* Audit log: details read as labelled text, never raw JSON. */
+.ad { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; line-height: 1.5; color: var(--tx); }
+.ad-l { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.ad-l > span { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ad-k { color: var(--mu); }
+.ad-t { overflow-wrap: anywhere; }
+.li .m .ad { margin-top: 4px; }
+.au-list td, .au-list tbody th { vertical-align: top; }
+.rp-chart { padding-bottom: 18px; }
+.chart-ph { height: 280px; border-radius: 8px; background: var(--sf2); }
+.rp-form { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: flex-end; padding: 16px 18px; }
+.rp-month { border: 0; padding: 0; margin: 0; flex: 0 1 260px; }
+.rp-month legend { padding: 0; margin-bottom: 6px; font-size: 12.5px; font-weight: 500; }
+.rp-month .dsel select.y { flex: 0 0 92px; }
+.rp-inst { flex: 0 1 280px; }
+.rp-go { flex: none; }
+.rp-form > .hint { margin: 0; }
+.rp-lg { padding: 10px 18px 0 62px; }
+.rp-note { margin: 0; }
+.rp-total-m { display: none; }
+.rp-void .num { text-decoration: line-through; color: var(--mu); }
+.rp-end { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.rp-end .hint { font-size: 11.5px; }
+.kp .kv .full { cursor: default; }
+@media (max-width: 759px) {
+  .rp-form { padding: 14px; }
+  .rp-month, .rp-inst { flex: 1 1 100%; }
+  .rp-go { flex: 1 1 100%; justify-content: center; }
+  .rp-lg { padding-left: 18px; }
+  .rp-total-m { display: flex; justify-content: space-between; padding: 12px 16px; border-top: 1px solid var(--bd); font-weight: 600; }
+}
 @media (max-width: 759px) { .pay-explicit > .ph-hd, .pay-explicit > .row.kpis { display: none; } } /* phone: the review screen alone (Mobile.dc.html) */
 @media (max-width: 759px) { .colc .xl span { overflow: visible; } .colc .xl span:nth-child(even) { visibility: hidden; } } /* every other month label on phones */
 .ch-note { font-size: 12px; color: var(--mu); padding: 10px 18px 0; }
@@ -509,13 +542,17 @@ a.li:hover { background: var(--sf2); }
 @media (max-width: 759px) { .tb .desk { display: none; } .tb .mob .mob-t { font-size: 16px; font-weight: 600; } }
 
 /* phone refinements (Mobile.dc.html) */
-.kv .short { display: none; }
+.kv .kx { display: none; }
+.kx summary { list-style: none; cursor: pointer; display: inline-block; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 5px; text-decoration-color: var(--mu); }
+.kx summary::-webkit-details-marker { display: none; }
+.kx summary:focus-visible { outline: 2px solid var(--pr); outline-offset: 2px; border-radius: 4px; }
+.kx-full { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--tx); white-space: nowrap; }
 @media (max-width: 759px) {
   .row.qas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .row.qas .qa { flex-direction: column; gap: 6px; padding: 6px 2px; background: transparent; border: 0; box-shadow: none; font-size: 12px; text-align: center; justify-content: flex-start; }
   .row.qas .qa .i { width: 40px; height: 40px; border-radius: 10px; }
-  .kv.has-short .full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
-  .kv.has-short .short { display: inline; }
+  .kv.has-short .full { display: none; }
+  .kv.has-short .kx { display: block; }
   .alert { padding: 10px 12px; gap: 10px; flex-wrap: nowrap; }
   .alert > .ic { display: none; }
   .alert .body { min-width: 0; font-size: 13px; }
@@ -527,6 +564,17 @@ a.li:hover { background: var(--sf2); }
   .seg > a, .seg > button { white-space: nowrap; flex: none; }
   .ph-hd.keep .h1 { font-size: 19px; }
   .ph-hd .acts:empty { display: none; }
+  /* header controls never widen the page: the period choice stays one row and scrolls sideways if it must */
+  .ph-hd .acts { max-width: 100%; min-width: 0; }
+  .ph-hd .acts > .seg { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; max-width: 100%; }
+  .ph-hd .acts > .seg::-webkit-scrollbar { display: none; }
+  .ph-hd .acts > .seg > * { flex: 1 0 auto; white-space: nowrap; padding: 5px 9px; }
+  /* touch targets: small controls keep their look, the tappable area grows to 44px (Mobile.dc.html rule) */
+  .seg > a, .seg > button, .bt.sm { position: relative; }
+  .seg > a::after, .seg > button::after, .bt.sm::after { content: ""; position: absolute; inset: -8px -2px; }
+  .kp { position: relative; }
+  .kx summary::after { content: ""; position: absolute; inset: 0; }
+  .srch { min-height: 44px; }
 }
 .sheet .chk { margin-left: auto; color: var(--pr); display: inline-flex; }
 @media (min-width: 760px) and (max-width: 1199px) { .row.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }

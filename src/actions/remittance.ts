@@ -21,6 +21,8 @@ export async function reviewSubmission(input: { id: string; approve: boolean; no
     if (/not_pending/.test(error.message)) return { error: t("notPending") };
     if (/note_required/.test(error.message)) return { error: t("reasonRequired") };
     if (/submission_not_found/.test(error.message)) return { error: t("notFound") };
+    // Migration 016: the balance is re-checked at approval, inside the institution lock.
+    if (/insufficient_balance_at_approval/.test(error.message)) return { error: t("notEnoughNow") };
     console.error("review_remittance failed:", error.code, error.message);
     return { error: t("failed") };
   }

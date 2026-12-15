@@ -88,4 +88,4 @@ export const EMPTY_REM_OVERVIEW: RemittanceOverview = {
   pendingCount: 0, pendingTotal: "0.00", approvedMonthCount: 0, approvedMonthTotal: "0.00", rejectedMonthCount: 0, rejectedMonthTotal: "0.00",
   receivedTotal: "0.00", counts: { pending: 0, approved: 0, rejected: 0, all: 0 },
 };
-export const SAMPLE_REVIEW_INFO: ReviewInfo = { available: "222500.00", receivedTotal: "4345000.00", referenceUses: 0, submitter: "Kamal Hossain" };
+export const SAMPLE_REVIEW_INFO: ReviewInfo = { available: "222500.00", receivedTotal: "4345000.00", referenceUses: 0, submitter: "Kamal Hossain", freeAtApproval: "222500.00" };

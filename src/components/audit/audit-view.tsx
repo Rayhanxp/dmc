@@ -1,0 +1,127 @@
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+import type { Locale } from "@/i18n/config";
+import { formatDate, formatDateTime, formatMonth, institutionName } from "@/i18n/format";
+import { formatBDTFixed } from "@/lib/money";
+import { AUDIT_GROUPS, AUDIT_PAGE, SUPER_ACTIONS, type AuditParams, type AuditRow } from "@/lib/audit";
+import { EmptyState, Notice, PageHeader } from "@/components/ui/feedback";
+import { Pagination } from "@/components/ui/pagination";
+import { DataTable, ListRow, type Column } from "@/components/ui/table";
+import { Icon } from "@/components/ui/icons";
+import { MonthField } from "@/components/ui/month-field";
+
+type Inst = { id: string; name: string; name_bn: string | null };
+export type AuditViewProps = {
+  basePath: string; isSuper: boolean; p: AuditParams; rows: AuditRow[]; count: number; failed: boolean;
+  institutions: Inst[]; actors: { id: string; full_name: string }[]; locale: Locale; minYear: number; maxYear: number;
+};
+
+/** Keys in the order they read best; long free text (reason, note, address) goes on its own line. */
+const ORDER = ["code", "name", "name_bn", "receipt_no", "ps_no", "amount", "method", "period", "paid_on", "reference", "category", "source",
+  "status", "full_name", "eiin", "board_college_code", "established_year", "phone"] as const;
+const LONG = ["reason", "note", "address"] as const;
+
+const shown = (d: Record<string, unknown>) => Object.keys(d).filter((k) => d[k] !== null && d[k] !== "");
+export const hasDetails = (d: Record<string, unknown>) => shown(d).length > 0;
+
+/** `details` JSON → labelled, localized text. Unknown keys still show (as key: value), never as raw JSON. */
+export function AuditDetails({ d, locale }: { d: Record<string, unknown>; locale: Locale }) {
+  const t = useTranslations("audit.fields");
+  const tm = useTranslations("payments.method");
+  const ti = useTranslations("institution");
+  const value = (k: string, v: unknown): ReactNode => {
+    const s = String(v);
+    if (k === "amount") return <span className="num">{formatBDTFixed(s)}</span>;
+    if (k === "method") return tm.has(s as "cash") ? tm(s as "cash") : s;
+    if (k === "period") return formatMonth(s.slice(0, 7), locale);
+    if (k === "paid_on") return formatDate(s, locale);
+    if (k === "status") return s === "active" ? ti("active") : s === "inactive" ? ti("inactive") : s;
+    return s;
+  };
+  const label = (k: string) => (t.has(k as "amount") ? t(k as "amount") : k);
+  const keys = shown(d);
+  const known = new Set<string>([...ORDER, ...LONG]);
+  const inline = [...ORDER.filter((k) => keys.includes(k)), ...keys.filter((k) => !known.has(k))];
+  const long = LONG.filter((k) => keys.includes(k));
+  if (!inline.length && !long.length) return null;
+  return (
+    <div className="ad">
+      {inline.length > 0 && (
+        <div className="ad-l">
+          {inline.map((k) => <span key={k}><span className="ad-k">{label(k)}</span> {value(k, d[k])}</span>)}
+        </div>
+      )}
+      {long.map((k) => <div key={k} className="ad-t"><span className="ad-k">{label(k)}</span> {String(d[k])}</div>)}
+    </div>
+  );
+}
+
+/** Audit log (Super Admin `/audit-logs`, Institution Admin `/audit`). Pure view; the URL is the state (GET form). */
+export function AuditView({ basePath, isSuper, p, rows, count, failed, institutions, actors, locale, minYear, maxYear }: AuditViewProps) {
+  const t = useTranslations("audit");
+  const tc = useTranslations("shell");
+  const actionLabel = (a: string) => (t.has(`actions.${a}` as "actions.create") ? t(`actions.${a}` as "actions.create") : a);
+  const who = (r: AuditRow) => r.who ?? (!r.actorId ? t("system") : SUPER_ACTIONS.has(r.action) ? t("superAdmin") : t("otherAdmin"));
+  const inst = (r: AuditRow) => (r.inst ? institutionName(r.inst, locale) : null);
+  const pageCount = Math.max(1, Math.ceil(count / AUDIT_PAGE));
+  const params: Record<string, string | undefined> = { from: p.from, to: p.to, inst: p.inst ?? undefined, actor: p.actor ?? undefined, action: p.action ?? undefined };
+  const filtered = !!(p.inst || p.actor || p.action);
+
+  const cols: Column<AuditRow>[] = [
+    { key: "t", header: t("time"), cell: (r) => <span className="num nw">{formatDateTime(r.at, locale)}</span>, width: "150px" },
+    { key: "a", header: t("action"), cell: (r) => <b className="nw">{actionLabel(r.action)}</b>, rowHeader: true },
+    { key: "w", header: t("who"), cell: (r) => who(r) },
+    ...(isSuper ? [{ key: "i", header: t("institution"), cell: (r: AuditRow) => inst(r) ?? <span className="hint">—</span> }] : []),
+    { key: "d", header: t("details"), cell: (r) => (hasDetails(r.details) ? <AuditDetails d={r.details} locale={locale} /> : <span className="hint">—</span>), width: "40%" },
+  ];
+
+  return (
+    <>
+      <PageHeader title={t("title")} sub={t("sub")} />
+      <form method="get" action={basePath} className="cd rp-form" aria-label={t("filtersAria")}>
+        <MonthField label={t("from")} prefix="f" value={p.from} minYear={minYear} maxYear={maxYear} />
+        <MonthField label={t("to")} prefix="t" value={p.to} minYear={minYear} maxYear={maxYear} />
+        <label className="fl rp-inst"><span className="flb">{t("action")}</span>
+          <select className="in" name="action" defaultValue={p.action ?? ""}>
+            <option value="">{t("actionAll")}</option>
+            {(Object.keys(AUDIT_GROUPS) as (keyof typeof AUDIT_GROUPS)[]).map((g) => (
+              <optgroup key={g} label={t(`groups.${g}`)}>
+                {AUDIT_GROUPS[g].map((a) => <option key={a} value={a}>{actionLabel(a)}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        {isSuper && (
+          <label className="fl rp-inst"><span className="flb">{t("institution")}</span>
+            <select className="in" name="inst" defaultValue={p.inst ?? ""}>
+              <option value="">{tc("allInstitutions")}</option>
+              {institutions.map((i) => <option key={i.id} value={i.id}>{institutionName(i, locale)}</option>)}
+            </select>
+          </label>
+        )}
+        {isSuper && (
+          <label className="fl rp-inst"><span className="flb">{t("who")}</span>
+            <select className="in" name="actor" defaultValue={p.actor ?? ""}>
+              <option value="">{t("actorAll")}</option>
+              {actors.map((a) => <option key={a.id} value={a.id}>{a.full_name}</option>)}
+            </select>
+          </label>
+        )}
+        <button type="submit" className="bt p rp-go"><Icon name="search" />{t("apply")}</button>
+      </form>
+
+      {failed && <Notice tone="er">{t("loadError")}</Notice>}
+      {!failed && (
+        <section className="cd clip au-list">
+          <DataTable caption={t("title")} columns={cols} rows={rows} rowKey={(r) => r.id}
+            state={rows.length === 0 ? { kind: "empty", icon: "shield", title: filtered ? t("emptyFiltered") : t("empty") } : undefined}
+            mobile={(r) => <ListRow title={actionLabel(r.action)}
+              meta={<>{[who(r), isSuper ? inst(r) : null, formatDateTime(r.at, locale)].filter(Boolean).join(" · ")}<AuditDetails d={r.details} locale={locale} /></>} />} />
+          <Pagination page={p.page} pageCount={pageCount} total={count} basePath={basePath} params={params} />
+        </section>
+      )}
+      {!failed && rows.length === 0 && p.page > 1 && <EmptyState title={t("pastEnd")} />}
+      <p className="hint rp-note">{t("note", { from: formatMonth(p.from, locale), to: formatMonth(p.to, locale) })}</p>
+    </>
+  );
+}

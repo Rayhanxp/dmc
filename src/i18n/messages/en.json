@@ -156,6 +156,47 @@
       "password_set": "Password set",
       "password_reset": "Password reset",
       "password_changed": "Password changed"
+    },
+    "sub": "Every money action and account change, newest first. Entries cannot be edited or deleted.",
+    "filtersAria": "Audit log filters",
+    "from": "From",
+    "to": "To",
+    "apply": "Show",
+    "actionAll": "All actions",
+    "actorAll": "Everyone",
+    "emptyFiltered": "No entries match these filters.",
+    "pastEnd": "This page is past the last entry.",
+    "note": "{from} – {to}. Times are Asia/Dhaka.",
+    "system": "System",
+    "superAdmin": "Super Admin",
+    "otherAdmin": "Another admin",
+    "groups": {
+      "money": "Money",
+      "remittance": "Remittance",
+      "accounts": "Institutions & accounts"
+    },
+    "fields": {
+      "amount": "Amount",
+      "receipt_no": "Receipt",
+      "ps_no": "PS no.",
+      "method": "Method",
+      "period": "For month",
+      "paid_on": "Paid on",
+      "reference": "Reference",
+      "category": "Category",
+      "source": "Source",
+      "status": "Status",
+      "reason": "Reason:",
+      "note": "Note:",
+      "address": "Address:",
+      "name": "Name",
+      "name_bn": "Bangla name",
+      "code": "Code",
+      "full_name": "Name",
+      "eiin": "EIIN",
+      "board_college_code": "Board code",
+      "established_year": "Established",
+      "phone": "Phone"
     }
   },
   "charts": {
@@ -166,6 +207,9 @@
   },
   "reports": {
     "title": "Reports",
+    "sub": "Income, collections, dues and institution totals. Every total is calculated in the database.",
+    "typesAria": "Report type",
+    "filtersAria": "Report filters",
     "names": {
       "monthly": "Monthly income & expenses",
       "payments": "Collections",
@@ -175,9 +219,63 @@
     "from": "From",
     "to": "To",
     "institution": "Institution",
-    "loadError": "Could not load the report.",
+    "apply": "Show report",
+    "excel": "Excel",
+    "csv": "CSV",
+    "institutionsNoFilter": "All-time totals for every institution. No date range applies.",
+    "loadError": "Could not load the report. Try again; if it keeps failing, tell the developer.",
     "empty": "No data",
-    "truncated": "Showing the first {count} on screen. Download CSV or Excel for all rows."
+    "emptyPayments": "No payments in these months",
+    "emptyDues": "No student owes anything",
+    "clamped": "A report covers at most {n} months. The start month was moved.",
+    "rangeNote": "{from} – {to}.",
+    "range": "{from} – {to}",
+    "total": "Total",
+    "chartTitle": "Collections vs expenses",
+    "chartAria": "Bar chart of fee collections and expenses per month",
+    "chartEmpty": "No collections or expenses in these months.",
+    "kpi": {
+      "collected": "Collected (confirmed)",
+      "receipts": "Receipts",
+      "voided": "Voided receipts",
+      "outstanding": "Total outstanding",
+      "owing": "Students owing"
+    },
+    "col": {
+      "month": "Month",
+      "collections": "Fee collections",
+      "otherIncome": "Other income",
+      "expenses": "Expenses",
+      "net": "Net",
+      "receipt": "Receipt",
+      "date": "Date",
+      "institution": "Institution",
+      "studentId": "Student ID",
+      "student": "Student",
+      "method": "Method",
+      "amount": "Amount",
+      "status": "Status",
+      "class": "Class",
+      "totalDue": "Total due",
+      "paid": "Paid",
+      "outstanding": "Outstanding",
+      "oldest": "Oldest unpaid month",
+      "code": "Code",
+      "approved": "Approved remittance",
+      "pending": "Pending remittance",
+      "available": "Available"
+    },
+    "status": {
+      "confirmed": "Confirmed",
+      "voided": "Voided"
+    },
+    "notes": {
+      "monthly": "Months follow Asia/Dhaka time. Voided entries are excluded. Remittance is an internal transfer, not income or expense.",
+      "payments": "Voided payments are listed too, marked in the Status column; only confirmed ones count in the total.",
+      "dues": "Current position (today). A date range does not apply.",
+      "institutions": "All-time totals up to today. Available = collections + other income − expenses − approved remittance."
+    },
+    "exportTruncated": "This file stops at {max} rows. Narrow the months or pick one institution to get the rest."
   },
   "email": {
     "_note": "Supabase email templates cannot call t(); Phase 2's npm run email:templates builds the bilingual HTML from these. The template inserts the link itself.",
@@ -678,8 +776,8 @@
       "rejectedOn": "Rejected on",
       "reviewNote": "Reason",
       "checks": "Automatic checks",
-      "checkBalanceOk": "Amount is within the institution’s available balance",
-      "checkBalanceOver": "Amount is more than the institution’s available balance ({available})",
+      "checkBalanceOk": "Amount is within what the institution can send now (available minus its other pending submissions)",
+      "checkBalanceOver": "Amount is more than the institution can send now ({available}: available minus its other pending submissions). Approval will be refused.",
       "checkNoReference": "No reference was given",
       "checkReferenceNew": "Reference has not been used before",
       "checkReferenceUsed": "{count, plural, one {Reference was used once before} other {Reference was used {n} times before}}",
@@ -702,7 +800,20 @@
       "notPending": "This submission was already reviewed. The page has the latest status.",
       "reasonRequired": "Write a reason of at least 3 characters.",
       "notFound": "This submission no longer exists.",
-      "failed": "The review could not be saved. Please try again."
+      "failed": "The review could not be saved. Please try again.",
+      "quick": "Quick reason",
+      "quickLabels": {
+        "slip": "Slip unclear",
+        "reference": "Reference mismatch",
+        "amount": "Wrong amount"
+      },
+      "reasons": {
+        "slip": "The payment slip is not clear. Please send a clearer copy.",
+        "reference": "The reference does not match our bank or mobile banking record.",
+        "amount": "The amount does not match the money we received."
+      },
+      "quickHint": "Fills in the message below; you can still edit it.",
+      "notEnoughNow": "The institution no longer has enough balance for this amount (other pending submissions count too). Nothing was approved. Reject it with a reason, or wait until the balance covers it."
     }
   },
   "settings": {

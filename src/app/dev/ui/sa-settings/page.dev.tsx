@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { SuperAdminShell } from "@/components/shell/app-shell";
 import { superAdminNav } from "@/components/shell/nav-config";
+import { NavPathOverride } from "@/components/shell/nav";
 import { SettingsView, type AuditPreviewRow } from "@/components/settings/settings-view";
 import type { Locale } from "@/i18n/config";
 import { REAL_EMPTY_ROWS } from "../sa-sample";
@@ -21,10 +22,10 @@ const AUDIT: AuditPreviewRow[] = [
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   return (
-    <SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0)} institutionCount={5}
+    <NavPathOverride path="/settings"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0)} institutionCount={5}
       user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com" }}>
       <SettingsView name="Super Admin" email="owner@example.com" lastChanged="2 Nov 2026"
         audit={sp.v === "none" ? [] : AUDIT} locale={(await getLocale()) as Locale} />
-    </SuperAdminShell>
+    </SuperAdminShell></NavPathOverride>
   );
 }

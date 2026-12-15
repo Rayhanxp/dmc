@@ -22,17 +22,19 @@ This file turns that goal into numbers we can check. Every PR uses the checklist
 `remittance_submissions` and `audit_logs`. `institutions` and `institution_admins` stay small, so reading them
 whole is fine.
 
-## 2. Status today (main after 4a)
+## 2. Status (updated in 4c)
 
 - **Region mismatch (fixed in 4b).** Supabase is in `ap-southeast-1` (Singapore), but Vercel ran the functions
   in `iad1` (Washington, USA). Every database or Auth call crossed the Pacific (~200 ms each way), and the
   middleware's `getUser()` alone costs one such call per navigation. `vercel.json` now pins the functions to
   `sin1` (Singapore).
-- **B5 over budget:** `/dashboard` (252 kB), `/reports` and `/statements` (248 kB) ship `recharts` in the page
-  bundle. Reports are fixed in **4c** (CSS charts like the Overview, or `next/dynamic`). The Dashboard is fixed
-  in **Phase 5**.
-- **B1 to fix:** the legacy Payments, Audit log, Students and Statements pages read without pagination. Payments
-  is fixed in **4b**, Reports and Audit log in **4c**, and the Institution Admin pages in **Phase 5**.
+- **B5 — ✅ fixed in 4c.** `/reports` and `/statements` use CSS bars (no chart library), and the Institution Admin
+  dashboard loads `recharts` through `next/dynamic` (own chunk, after the page is interactive). First Load JS:
+  `/dashboard` 252 → 121 kB, `/reports` and `/statements` 248 → 120 kB; the largest route is now 131 kB.
+- **B1:** Payments fixed in **4b**; Reports (50 rows, totals in SQL — migration 017) and Audit log (50 rows, each
+  filter on an index) fixed in **4c**. The Institution Admin Students/Collect pages follow in **Phase 5**.
+- **B3 (4c):** migration 017 adds the date indexes the reports and the 014 period totals were missing
+  (`payments.paid_at`, `other_incomes`/`expenses` by date and institution+date, `audit_logs` by action and actor).
 - Existing indexes (migrations 001–011) cover institution + status/date. Class-wise student filters and new sort
   orders get their indexes when those screens are built (Phase 5).
 
