@@ -134,5 +134,56 @@ res = await race(A, [`select void_payment('${p0.id}', 'Race void vs remit')`, `s
 f = await fin();
 check("C7: void vs remittance race never leaves a negative balance", Number(f.x) >= 0 && Number(f.a) >= 0, `${JSON.stringify(f)} results=${JSON.stringify(res.map(r=>r.ok?'ok':r.err.slice(0,40)))}`);
 
+// ---- Migration 016: approve-time balance re-check, under real concurrency (fresh institution B) ----
+const B = id(), IB = id();
+await admin.query(`insert into auth.users(id,email) values ('${B}','b'); insert into profiles values ('${B}','B','institution_admin',true,now());
+  insert into institutions(id,name,code) values ('${IB}','Inst B','WTI-002'); insert into institution_admins values ('${B}','${IB}');`);
+const one = async (uid, sql) => (await race(uid, [sql]))[0];
+const finB = async () => (await q(`select available::numeric a, pending_remittance::numeric p, approved_remittance::numeric r from _financials('${IB}')`))[0];
+
+// C8: approve vs void of the income that backs it, at the same moment: the void is refused, the approval stands.
+const incB = (await one(B, `select record_income('Donation', 1000, '2026-12-01', null, '${id()}') id`)).rows[0].id;
+const subB = (await one(B, `select submit_remittance(1000, null, '${id()}') id`)).rows[0].id;
+res = await Promise.all([race(SA, [`select review_remittance('${subB}', true, null)`]), race(B, [`select void_income('${incB}', 'Race void vs approve')`])]);
+let fb = await finB();
+check("C8: approve vs void race: approval succeeds", res[0][0].ok, res[0][0].err);
+check("C8: approve vs void race: void refused (funds_committed)", !res[1][0].ok && /funds_committed/.test(res[1][0].err), res[1][0].err);
+check("C8: available exactly 0, never negative", Number(fb.a) === 0, JSON.stringify(fb));
+
+// C9: balance dropped outside the functions; approve one submission while the other is being rejected, many times.
+//     Whatever order the lock gives, approved money never exceeds what the institution has.
+let c9bad = 0, c9ok = 0;
+for (let round = 0; round < 10; round++) {
+  await one(B, `select record_income('Donation', 1000, '2026-12-01', null, '${id()}')`);
+  const x = (await one(B, `select submit_remittance(500, null, '${id()}') id`)).rows[0].id;
+  const y = (await one(B, `select submit_remittance(500, null, '${id()}') id`)).rows[0].id;
+  await admin.query(`insert into expenses (institution_id, category, amount, expense_date, client_request_id, created_by)
+    values ('${IB}', 'Raw', 400, '2026-12-01', '${id()}', '${B}')`); // now available 600, pending 1000
+  const rr = await race(SA, [`select review_remittance('${x}', true, null)`, `select review_remittance('${y}', false, 'Race reject')`]);
+  if (rr[0].ok) c9ok++;
+  else if (!/insufficient_balance_at_approval/.test(rr[0].err)) c9bad++;
+  if (!rr[1].ok) c9bad++;
+  fb = await finB();
+  if (Number(fb.a) < 0) c9bad++;
+  // clean up the round: whatever is still pending gets rejected, and the leftover balance is spent so rounds stay independent
+  for (const p of await q(`select id from remittance_submissions where institution_id='${IB}' and status='pending'`))
+    await one(SA, `select review_remittance('${p.id}', false, 'Round cleanup')`);
+  fb = await finB();
+  if (Number(fb.a) > 0) await admin.query(`insert into expenses (institution_id, category, amount, expense_date, client_request_id, created_by)
+    values ('${IB}', 'Raw', ${fb.a}, '2026-12-01', '${id()}', '${B}')`);
+}
+check("C9: approve vs reject race x10: only insufficient_balance_at_approval or success, balance never negative", c9bad === 0, `bad=${c9bad}`);
+console.log(`info C9: ${c9ok}/10 rounds approved (the reject took the lock first), the rest refused at approval`);
+
+// C10: 10 parallel approvals of the same over-budget submission: all refused, nothing written.
+await one(B, `select record_income('Donation', 1000, '2026-12-01', null, '${id()}')`);
+const z = (await one(B, `select submit_remittance(1000, null, '${id()}') id`)).rows[0].id;
+await admin.query(`insert into expenses (institution_id, category, amount, expense_date, client_request_id, created_by)
+  values ('${IB}', 'Raw', 1, '2026-12-01', '${id()}', '${B}')`);
+res = await race(SA, Array.from({ length: 10 }, () => `select review_remittance('${z}', true, null)`));
+check("C10: 10 parallel approvals of an over-budget submission: all refused", res.every((x) => !x.ok && /insufficient_balance_at_approval/.test(x.err)),
+  JSON.stringify(res.map((x) => (x.ok ? "ok" : x.err.slice(0, 40))).slice(0, 3)));
+check("C10: no approval row written", (await q(`select count(*)::int n from remittance_approvals where submission_id='${z}'`))[0].n === 0);
+
 await admin.end();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

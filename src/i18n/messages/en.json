@@ -678,8 +678,8 @@
       "rejectedOn": "Rejected on",
       "reviewNote": "Reason",
       "checks": "Automatic checks",
-      "checkBalanceOk": "Amount is within the institution’s available balance",
-      "checkBalanceOver": "Amount is more than the institution’s available balance ({available})",
+      "checkBalanceOk": "Amount is within what the institution can send now (available minus its other pending submissions)",
+      "checkBalanceOver": "Amount is more than the institution can send now ({available}: available minus its other pending submissions). Approval will be refused.",
       "checkNoReference": "No reference was given",
       "checkReferenceNew": "Reference has not been used before",
       "checkReferenceUsed": "{count, plural, one {Reference was used once before} other {Reference was used {n} times before}}",
@@ -714,7 +714,8 @@
         "reference": "The reference does not match our bank or mobile banking record.",
         "amount": "The amount does not match the money we received."
       },
-      "quickHint": "Fills in the message below; you can still edit it."
+      "quickHint": "Fills in the message below; you can still edit it.",
+      "notEnoughNow": "The institution no longer has enough balance for this amount (other pending submissions count too). Nothing was approved. Reject it with a reason, or wait until the balance covers it."
     }
   },
   "settings": {

@@ -158,7 +158,7 @@ function ReviewPanel({ s, info, locale, instName, backHref, methodLabel, statusC
   const check = (ok: boolean, text: string) => (
     <li className={ok ? "ok" : "wn"}><Icon name={ok ? "check" : "warn"} aria-hidden /><span>{text}</span></li>
   );
-  const within = info ? compareMoney(s.amount, info.available) <= 0 : true;
+  const within = info ? compareMoney(s.amount, info.freeAtApproval) <= 0 : true;
   return (
     <aside className="cd rv" aria-labelledby="rv-ps">
       <Link href={backHref} className="bt g sm rv-back"><Icon name="chevleft" />{t("back")}</Link>
@@ -188,7 +188,7 @@ function ReviewPanel({ s, info, locale, instName, backHref, methodLabel, statusC
           <div>
             <div className="rv-k">{t("checks")}</div>
             <ul className="rv-checks">
-              {check(within, within ? t("checkBalanceOk") : t("checkBalanceOver", { available: formatBDTFixed(info.available) }))}
+              {check(within, within ? t("checkBalanceOk") : t("checkBalanceOver", { available: formatBDTFixed(info.freeAtApproval) }))}
               {check(!!s.reference && info.referenceUses === 0, !s.reference ? t("checkNoReference")
                 : info.referenceUses === 0 ? t("checkReferenceNew") : t("checkReferenceUsed", { n: String(info.referenceUses), count: info.referenceUses }))}
               {check(true, t("checkPending"))}

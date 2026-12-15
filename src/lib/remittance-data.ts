@@ -37,7 +37,8 @@ export type RemittanceOverview = {
   counts: Record<Tab, number>;
 };
 
-export type ReviewInfo = { available: string; receivedTotal: string; referenceUses: number; submitter: string | null };
+/** freeAtApproval = Available − pending of OTHER submissions: exactly what review_remittance checks (migration 016). */
+export type ReviewInfo = { available: string; receivedTotal: string; referenceUses: number; submitter: string | null; freeAtApproval: string };
 
 const money = (v: unknown) => sumMoney([v as string | null]);
 const SELECT = "id, ps_no, institution_id, amount, period, method, paid_on, reference, note, status, submitted_at, reviewed_at, review_note, institutions(name, name_bn, code)";
@@ -122,7 +123,7 @@ export async function loadReviewInfo(sb: SupabaseClient, id: string): Promise<Re
   const o = ((r.data ?? []) as Record<string, unknown>[])[0];
   if (!o) return null;
   return { available: money(o.available), receivedTotal: money(o.received_total), referenceUses: Number(o.reference_uses ?? 0),
-    submitter: (o.submitter_name as string | null) ?? null };
+    submitter: (o.submitter_name as string | null) ?? null, freeAtApproval: money(o.free_at_approval) };
 }
 
 /** Institutions for the filter menu (small table: read whole). */

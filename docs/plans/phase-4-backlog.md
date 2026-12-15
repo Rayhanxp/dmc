@@ -16,6 +16,6 @@
 | 9 | Institution page | প্রোফাইল (ঠিকানা, ফোন, EIIN ইত্যাদি) এখনো সম্পাদনা করা যায় না — শুধু দেখা যায়। Edit form + `update_institution` SQL function (audited) পরের কোনো PR-এ; কোড কখনো বদলাবে না। | Claude (4a) |
 | 10 | Add institution | Artboard-এ email ও logo upload আছে, কিন্তু DB-তে এই ঘর নেই — dead control না রেখে বাদ দেওয়া হয়েছে। লাগলে নতুন migration দরকার। | Claude (4a) |
 | 11 | Payment submissions | Artboard-এ bank slip / document দেখানো আছে, কিন্তু file upload (Storage) এখনো নেই — dead link না রেখে অংশটি বাদ দেওয়া হয়েছে। Phase 7-এ। | Claude (4b) |
-| 12 | Payment submissions | `review_remittance` নিজে balance যাচাই করে না (submit-এর সময় cap হয়)। Review panel-এ amount > available হলে সতর্কতা দেখায়। Approve-এ balance check DB-তে আনতে চাইলে নতুন migration — developer-এর সিদ্ধান্ত। | Claude (4b) |
+| 12 | Payment submissions | `review_remittance` নিজে balance যাচাই করে না (submit-এর সময় cap হয়)। Review panel-এ amount > available হলে সতর্কতা দেখায়। Approve-এ balance check DB-তে আনতে চাইলে নতুন migration — developer-এর সিদ্ধান্ত। | Claude (4b) — **✅ 4c-তে সমাধান** (migration 016: approve-এর সময় lock-এর ভেতরে Available − অন্য pending যাচাই; panel-ও একই সংখ্যা দেখায়) |
 | 13 | Settings | নাম ও email শুধু দেখা যায় (read-only); সম্পাদনা profiles plan-এর অংশ। Receipts, Notifications ও "document বাধ্যতামূলক" setting Phase 7-এ। MFA row "শীঘ্রই" (Phase 2b)। | Claude (4b) |
 | 14 | Payment submissions | Remittance reversal নেই — approve/reject চূড়ান্ত। ভুল approve হলে কী হবে (reversal function) তা পরে ঠিক করতে হবে। | Claude (4b) |
