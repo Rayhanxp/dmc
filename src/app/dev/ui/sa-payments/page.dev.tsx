@@ -1,0 +1,28 @@
+import { getLocale, getTranslations } from "next-intl/server";
+import { SuperAdminShell } from "@/components/shell/app-shell";
+import { superAdminNav } from "@/components/shell/nav-config";
+import { PaymentsView } from "@/components/payments/payments-view";
+import { parseSubmissionsQuery } from "@/lib/remittance-data";
+import type { Locale } from "@/i18n/config";
+import { EMPTY_REM_OVERVIEW, REAL_EMPTY_ROWS, SAMPLE_REM_OVERVIEW, SAMPLE_REVIEW_INFO, SAMPLE_SUBMISSIONS } from "../sa-sample";
+
+export const metadata = { title: "Kosh · SA payment submissions preview (dev)" };
+
+// Dev-only preview of the real Payment submissions view. ?v=sample (default) | none; the list's own query params work
+// (tab, id); &over=1 shows a submission above the available balance with a reused reference.
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sp = await searchParams;
+  const none = sp.v === "none";
+  const query = parseSubmissionsQuery(sp);
+  const rows = none ? [] : SAMPLE_SUBMISSIONS.filter((r) => query.tab === "all" || r.status === query.tab);
+  const selected = none ? null : (query.id ? SAMPLE_SUBMISSIONS.find((r) => r.id === query.id) ?? null : rows[0] ?? null);
+  const info = sp.over === "1" ? { ...SAMPLE_REVIEW_INFO, available: "80000.00", referenceUses: 1 } : SAMPLE_REVIEW_INFO;
+  return (
+    <SuperAdminShell {...superAdminNav(await getTranslations("nav"), none ? 0 : 4)} institutionCount={5}
+      user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com" }}>
+      <PaymentsView query={query} locale={(await getLocale()) as Locale} today="2026-12-14"
+        overview={none ? EMPTY_REM_OVERVIEW : SAMPLE_REM_OVERVIEW} rows={rows} total={none ? 0 : query.tab === "pending" ? 4 : rows.length}
+        institutions={REAL_EMPTY_ROWS} selected={selected} info={selected ? info : null} />
+    </SuperAdminShell>
+  );
+}

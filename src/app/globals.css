@@ -383,6 +383,34 @@ a.li:hover { background: var(--sf2); }
 .tr .hint svg { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; }
 .tr .muted { color: var(--mu); }
 #admins { scroll-margin-top: 80px; }
+/* Payment submissions (SA-Payments.dc.html): list + review panel side by side on wide screens. */
+.pay-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (min-width: 1200px) { .pay-grid { grid-template-columns: minmax(0, 1fr) 400px; } .rv { position: sticky; top: 76px; } }
+.pay-tools { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--bd); align-items: center; }
+.pay-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--bd); }
+.rv { padding: 20px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rv.rv-empty { padding: 0; }
+.rv-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.rv-k { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--mu); font-weight: 600; }
+.rv-ps { font-size: 17px; font-weight: 600; margin-top: 2px; }
+.rv-amt { font-size: 30px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+.rv .tr { padding: 9px 0; align-items: flex-start; }
+.rv .hint-l { color: var(--mu); font-size: 13px; flex: none; max-width: 45%; }
+.rv-checks { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 13px; }
+.rv-checks li { display: flex; gap: 8px; align-items: flex-start; }
+.rv-checks li svg { width: 15px; height: 15px; flex: none; margin-top: 2px; }
+.rv-checks li.ok svg { color: var(--ok); }
+.rv-checks li.wn { color: var(--wn); }
+.rv-if { border: 1px solid var(--bd); border-radius: var(--r-lg); padding: 12px 14px; display: flex; flex-direction: column; }
+.rv-if .tr { padding: 6px 0; border: 0; font-size: 13px; }
+.rv-acts { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.rv-back { display: none; align-self: flex-start; }
+@media (max-width: 1199px) {
+  .pay-grid:not(.explicit) .rv { display: none; }
+  .pay-grid.explicit .pay-list { display: none; }
+  .pay-grid.explicit .rv-back { display: inline-flex; }
+}
+@media (max-width: 759px) { .pay-explicit > .ph-hd, .pay-explicit > .row.kpis { display: none; } } /* phone: the review screen alone (Mobile.dc.html) */
 @media (max-width: 759px) { .colc .xl span { overflow: visible; } .colc .xl span:nth-child(even) { visibility: hidden; } } /* every other month label on phones */
 .ch-note { font-size: 12px; color: var(--mu); padding: 10px 18px 0; }
 .ch-card { flex: 2 1 560px; min-width: 0; padding-bottom: 18px; }

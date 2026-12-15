@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
-import { expenseSchema, incomeSchema, remitSchema, reviewSchema, voidEntrySchema } from "@/lib/validators/finance";
+import { expenseSchema, incomeSchema, remitSchema, voidEntrySchema } from "@/lib/validators/finance";
 import type { FormState } from "@/actions/institutions";
 
 const MESSAGES: Record<string, string> = {
@@ -65,14 +65,3 @@ export async function submitRemittance(_: FormState, fd: FormData): Promise<Form
   return { ok: "আবেদন জমা হয়েছে। Super Admin-এর অনুমোদনের অপেক্ষায়।" };
 }
 
-export async function reviewRemittance(_: FormState, fd: FormData): Promise<FormState> {
-  await requireRole("super_admin");
-  const p = reviewSchema.safeParse(Object.fromEntries(fd));
-  if (!p.success) return { error: "অনুরোধ সঠিক নয়" };
-  const { error } = await (await createClient()).rpc("review_remittance", {
-    p_id: p.data.id, p_approve: p.data.approve === "true", p_note: p.data.note ?? "",
-  });
-  if (error) return { error: friendly(error.message) };
-  revalidatePath("/payments"); revalidatePath("/overview");
-  return { ok: p.data.approve === "true" ? "অনুমোদিত" : "বাতিল করা হয়েছে" };
-}
