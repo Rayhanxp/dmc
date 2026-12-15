@@ -51,11 +51,11 @@ await as(A, "authenticated", `select set_class_fees('${c12}', '[{"fee_type_id":"
 const bClass = await val(B, `select create_class('B class')`);
 
 // ── admission ──
-let r = await as(A, "authenticated", `select create_student(' R-001 ', '  Rahim   Uddin ', '${c11}', 'A', 7, 'Karim', '+880 1712-345678', 'Mirpur, Dhaka', date '2025-01-10') id`);
+let r = await as(A, "authenticated", `select create_student(' R-001 ', '  Rahim   Uddin ', '${c11}', 'A', 7, 'Karim', '+880 1712-345678', 'Mirpur, Dhaka', date '2025-01-10', p_fees_from => date '2026-03-01') id`);
 check("create_student works", r.ok, r.err);
 const s1 = r.rows?.[0]?.id;
 let row = await one(A, `select student_code, full_name, section, roll, guardian_phone, admitted_on::text, status from students where id='${s1}'`);
-check("stored trimmed; phone normalised to 01XXXXXXXXX; admitted_on kept (information only)",
+check("stored trimmed; phone normalised to 01XXXXXXXXX; admitted_on kept; fees from this month when asked",
   row?.student_code === "R-001" && row?.full_name === "Rahim Uddin" && row?.section === "A" && row?.roll === 7 && row?.guardian_phone === "01712345678"
   && row?.admitted_on === "2025-01-10" && row?.status === "active", JSON.stringify(row));
 let m = await months(s1);
