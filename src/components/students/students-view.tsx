@@ -1,0 +1,97 @@
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { PageHeader } from "@/components/ui/feedback";
+import { Chip, type Tone } from "@/components/ui/chip";
+import { Icon } from "@/components/ui/icons";
+import { Pagination } from "@/components/ui/pagination";
+import { DataTable, ListRow } from "@/components/ui/table";
+import { Tabs } from "@/components/ui/tabs";
+import { className } from "@/components/school/class-name";
+import type { Locale } from "@/i18n/config";
+import { compareMoney, formatBDTFixed } from "@/lib/money";
+import { STUDENT_PAGE, type ListParams, type StudentList, type StudentRow } from "@/lib/students-data";
+import type { StudentStatus } from "@/lib/validators/students";
+import { AddStudentButton, type Months } from "./student-dialogs";
+
+export const STATUS_TONE: Record<StudentStatus, Tone> = { active: "ok", inactive: "nt", graduated: "pr" };
+
+/** Students list (`/students`). Pure view: the URL is the state (GET form + link tabs), one page from SQL. */
+export function StudentsView({ data, p, months, locale, basePath = "/students" }: { data: StudentList; p: ListParams; months: Months; locale: Locale; basePath?: string }) {
+  const t = useTranslations("students");
+  const ts = useTranslations("students.status");
+  const classes = new Map(data.classes.map((c) => [c.id, c]));
+  const cls = (r: StudentRow) => {
+    const c = r.classId ? classes.get(r.classId) : undefined;
+    const name = c ? className(c, locale) : r.classId ? t("archivedClass") : null;
+    return [name, r.section ? t("sectionShort", { s: r.section }) : null].filter(Boolean).join(" · ") || null;
+  };
+  const params = { q: p.q ?? undefined, class: p.classId ?? undefined, section: p.section ?? undefined, status: p.status === "active" ? undefined : p.status };
+  const tabHref = (s: string) => {
+    const q = new URLSearchParams(Object.entries({ ...params, status: s === "active" ? undefined : s }).filter((e): e is [string, string] => !!e[1]));
+    return q.size ? `${basePath}?${q}` : basePath;
+  };
+  const all = data.counts.active + data.counts.inactive + data.counts.graduated;
+  const filtered = !!(p.q || p.classId || p.section);
+  const pageCount = Math.max(1, Math.ceil(data.total / STUDENT_PAGE));
+  const dues = (r: StudentRow) => compareMoney(r.outstanding, 0) > 0
+    ? <span className="num nw due">{formatBDTFixed(r.outstanding)}</span> : <span className="num hint">{formatBDTFixed(r.outstanding)}</span>;
+
+  return (
+    <>
+      <PageHeader title={t("title")} sub={t("sub")} actions={<AddStudentButton classes={data.classes} feeTypes={data.feeTypes} months={months} defaultClass={p.classId ?? undefined} />} />
+      <Tabs label={t("statusTabs")} value={p.status} items={[
+        { value: "active", label: ts("active"), count: data.counts.active, href: tabHref("active") },
+        { value: "inactive", label: ts("inactive"), count: data.counts.inactive, href: tabHref("inactive") },
+        { value: "graduated", label: ts("graduated"), count: data.counts.graduated, href: tabHref("graduated") },
+        { value: "all", label: t("all"), count: all, href: tabHref("all") },
+      ]} />
+      <form method="get" action={basePath} className="cd rp-form st-filter" role="search" aria-label={t("filtersAria")}>
+        {p.status !== "active" && <input type="hidden" name="status" value={p.status} />}
+        <label className="fl st-q"><span className="flb">{t("search")}</span>
+          <input className="in" type="search" name="q" defaultValue={p.q ?? ""} placeholder={t("searchPh")} maxLength={60} autoComplete="off" />
+        </label>
+        <label className="fl"><span className="flb">{t("class")}</span>
+          <select className="in" name="class" defaultValue={p.classId ?? ""}>
+            <option value="">{t("allClasses")}</option>
+            {data.classes.map((c) => <option key={c.id} value={c.id}>{className(c, locale)}</option>)}
+          </select>
+        </label>
+        <label className="fl"><span className="flb">{t("section")}</span>
+          <select className="in" name="section" defaultValue={p.section ?? ""}>
+            <option value="">{t("allSections")}</option>
+            {data.sections.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </label>
+        <div className="st-go">
+          <button type="submit" className="bt p"><Icon name="search" />{t("apply")}</button>
+          {filtered && <Link className="bt g" href={tabHref(p.status)}>{t("clear")}</Link>}
+        </div>
+      </form>
+
+      <section className="cd clip" aria-label={t("title")}>
+        <DataTable caption={t("title")} rows={data.rows} rowKey={(r) => r.id}
+          state={data.rows.length === 0 ? (all === 0
+            ? { kind: "empty", icon: "student", title: t("empty"), hint: t("emptyHint") }
+            : { kind: "empty", icon: "search", title: t("noMatch"), hint: t("noMatchHint") }) : undefined}
+          columns={[
+            { key: "n", header: t("colStudent"), rowHeader: true, cell: (r) => (
+              <div><Link href={`/students/${r.id}`} className="lnk"><b>{r.name}</b></Link><div className="hint num">{r.code}</div></div>) },
+            { key: "c", header: t("colClass"), cell: (r) => cls(r) ?? <span className="hint">—</span> },
+            { key: "r", header: t("colRoll"), align: "right", cell: (r) => (r.roll ? <span className="num">{r.roll}</span> : <span className="hint">—</span>) },
+            { key: "g", header: t("colGuardian"), cell: (r) => (r.guardianName || r.guardianPhone
+              ? <div>{r.guardianName}{r.guardianPhone && <div className="hint num">{r.guardianPhone}</div>}</div> : <span className="hint">—</span>) },
+            { key: "d", header: t("colDues"), align: "right", cell: dues },
+            ...(p.status === "all" ? [{ key: "s", header: t("colStatus"), cell: (r: StudentRow) => <Chip tone={STATUS_TONE[r.status]}>{ts(r.status)}</Chip> }] : []),
+          ]}
+          mobile={(r) => (
+            <Link href={`/students/${r.id}`} className="li-link">
+              <ListRow title={r.name} meta={[r.code, cls(r), r.roll ? t("rollShort", { r: r.roll }) : null].filter(Boolean).join(" · ")}
+                end={<>{dues(r)}{p.status === "all" && <div><Chip tone={STATUS_TONE[r.status]}>{ts(r.status)}</Chip></div>}</>} />
+            </Link>
+          )} />
+        <Pagination page={p.page} pageCount={pageCount} total={data.total} basePath={basePath} params={params} />
+      </section>
+      <p className="hint rp-note">{t("note")}</p>
+    </>
+  );
+}

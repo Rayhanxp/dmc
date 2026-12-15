@@ -1,0 +1,213 @@
+// Load test for the Students screens (performance budget B3/B8): synthetic 10,000 students and 100,000 payments
+// in 5 institutions, then every query the Students, Settings and Collect pages run, as the Institution Admin (RLS on).
+//
+//   node supabase/tests/perf/students-10k.mjs                       → in-memory PGlite (default; nothing leaves the machine)
+//   PERF_DATABASE_URL=postgres://postgres@localhost:5432/kosh_perf_test node supabase/tests/perf/students-10k.mjs
+//                                                                    → a THROWAWAY local Postgres (name must contain "test")
+//
+// Never point it at Supabase: it refuses any host but localhost/127.0.0.1, and it DROPS the public and auth schemas.
+// The data is synthetic and exists only in that throwaway database. Exit code 1 if a query is over budget or scans a
+// growing table sequentially.
+import { readFileSync, readdirSync } from "node:fs";
+
+const BUDGET_MS = 50;          // B8: list / page queries
+const AGG_BUDGET_MS = 300;     // B8: aggregates over a whole institution's history (Reports class)
+const GROWING = new Set(["students", "fee_obligations", "fee_assignments", "payments", "payment_allocations", "student_class_history", "audit_logs"]);
+const url = process.env.PERF_DATABASE_URL;
+
+let exec, query, close, engine;
+if (url) {
+  const u = new URL(url);
+  if (!["localhost", "127.0.0.1", "::1"].includes(u.hostname)) { console.error(`Refusing: host ${u.hostname} is not local.`); process.exit(2); }
+  if (!/test/i.test(u.pathname)) { console.error(`Refusing: database "${u.pathname.slice(1)}" does not contain "test".`); process.exit(2); }
+  const pg = (await import("pg")).default;
+  const c = new pg.Client({ connectionString: url }); await c.connect();
+  exec = (s) => c.query(s); query = (s, p) => c.query(s, p); close = () => c.end();
+  engine = "Postgres " + (await c.query("show server_version")).rows[0].server_version + " (local)";
+  await c.query(`drop schema if exists public cascade; create schema public; drop schema if exists auth cascade;
+    do $$ begin
+      if not exists (select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
+      if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
+      if not exists (select 1 from pg_roles where rolname='service_role') then create role service_role nologin bypassrls; end if;
+    end $$;
+    grant all on schema public to public;`);
+} else {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const { pgcrypto } = await import("@electric-sql/pglite/contrib/pgcrypto");
+  const { pg_trgm } = await import("@electric-sql/pglite/contrib/pg_trgm");
+  const db = new PGlite({ extensions: { pgcrypto, pg_trgm } });
+  exec = (s) => db.exec(s); query = (s, p) => db.query(s, p); close = () => db.close();
+  engine = "PGlite " + (await db.query("show server_version")).rows[0].server_version + " (in-memory, WASM)";
+  await db.exec("create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;");
+}
+await exec(`create schema auth; create table auth.users (id uuid primary key default gen_random_uuid(), email text, last_sign_in_at timestamptz);
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema auth to authenticated, anon, service_role; grant usage on schema public to anon, authenticated, service_role;`);
+const dir = new URL("../../migrations/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+for (const f of readdirSync(dir).sort()) await exec(readFileSync(dir + f, "utf8"));
+// A fixed clock (December 2026), like the DB tests.
+await exec(`create or replace function _today() returns date language sql stable as $$ select date '2026-12-15' $$`);
+
+// ── synthetic data (deterministic) ──
+// 5 institutions: one big (6,000 students) and four with 1,000 each = 10,000. 12 classes each, sections A–C, 90% active.
+// Per student: monthly tuition Jan–Dec 2026 + one admission fee = 13 obligations (130,000), and 10 payments
+// (100,000), each paying one tuition month in full (one allocation each); 2% of payments voided.
+const t0 = performance.now();
+await exec(`
+select setseed(0.42);
+insert into auth.users(id, email) select ('00000000-0000-4000-a000-00000000000' || i)::uuid, 'admin' || i from generate_series(1, 5) i;
+insert into profiles(id, full_name, role) select ('00000000-0000-4000-a000-00000000000' || i)::uuid, 'Admin ' || i, 'institution_admin' from generate_series(1, 5) i;
+insert into institutions(id, name, code) select ('00000000-0000-4000-b000-00000000000' || i)::uuid, 'Perf ' || i, 'PRF-00' || i from generate_series(1, 5) i;
+insert into institution_admins select ('00000000-0000-4000-a000-00000000000' || i)::uuid, ('00000000-0000-4000-b000-00000000000' || i)::uuid from generate_series(1, 5) i;
+insert into fee_types(institution_id, name, frequency, default_amount)
+  select i.id, f.name, f.freq::fee_frequency, f.amt from institutions i,
+  (values ('Tuition', 'monthly', 1200), ('Admission', 'one_time', 5000), ('Lab', 'monthly', 300)) f(name, freq, amt);
+insert into classes(institution_id, name, sort_order) select i.id, 'Class ' || n, n * 10 from institutions i, generate_series(1, 12) n;
+insert into class_fees(institution_id, class_id, fee_type_id, amount)
+  select c.institution_id, c.id, f.id, f.default_amount from classes c join fee_types f on f.institution_id = c.institution_id and f.name in ('Tuition', 'Admission');
+
+create temp table seed_s as
+  select gen_random_uuid() id, i.id inst, i.code, n,
+         case when i.code = 'PRF-001' then 6000 else 1000 end as size
+    from institutions i, generate_series(1, 6000) n
+   where n <= case when i.code = 'PRF-001' then 6000 else 1000 end;
+insert into students(id, institution_id, student_code, full_name, guardian_name, guardian_phone, class_id, section, roll, status, admitted_on)
+  select s.id, s.inst, '2026-' || lpad(s.n::text, 5, '0'),
+         (array['Rahim','Karim','Nusrat','Sadia','Tanvir','Imran','Farhana','Mehedi','Sumaiya','Arif','Jannat','Rakib','Tania','Hasan','Mitu'])[1 + (s.n * 7) % 15]
+           || ' ' || (array['Uddin','Ahmed','Islam','Hossain','Akter','Rahman','Khan','Chowdhury','Sarkar','Begum','Mia','Talukder'])[1 + (s.n * 11) % 12]
+           || ' ' || s.n,
+         'Guardian ' || s.n, '017' || lpad(((s.n * 7919 + ascii(right(s.code, 1)) * 13) % 100000000)::text, 8, '0'),
+         (select c.id from classes c where c.institution_id = s.inst and c.sort_order = 10 * (1 + s.n % 12)),
+         (array['A','B','C'])[1 + (s.n / 12) % 3], 1 + s.n / 36,
+         (case when s.n % 20 = 0 then 'inactive' when s.n % 20 = 1 then 'graduated' else 'active' end)::student_status,
+         date '2026-01-01'
+    from seed_s s;
+insert into fee_assignments(institution_id, student_id, fee_type_id, amount, start_month, end_month, ended_reason)
+  select s.inst, s.id, f.id, f.default_amount, date '2026-01-01',
+         case when s.n % 20 in (0, 1) and f.frequency = 'monthly' then date '2026-12-01' end,
+         case when s.n % 20 in (0, 1) and f.frequency = 'monthly' then 'status' end
+    from seed_s s join fee_types f on f.institution_id = s.inst and f.name in ('Tuition', 'Admission');
+insert into fee_obligations(institution_id, assignment_id, student_id, period, amount_due)
+  select fa.institution_id, fa.id, fa.student_id, m::date, fa.amount
+    from fee_assignments fa join fee_types f on f.id = fa.fee_type_id,
+         generate_series(date '2026-01-01', case when f.frequency = 'monthly' then date '2026-12-01' else date '2026-01-01' end, interval '1 month') m;
+insert into student_class_history(institution_id, student_id, kind, to_class_id, effective_month, changed_by)
+  select s.institution_id, s.id, 'admission', s.class_id, date '2026-01-01', ia.user_id
+    from students s join institution_admins ia on ia.institution_id = s.institution_id;
+
+create temp table seed_p as
+  select gen_random_uuid() id, o.id obligation, o.institution_id inst, o.student_id, o.amount_due, o.period,
+         row_number() over (partition by o.institution_id order by o.period, o.student_id) rn
+    from fee_obligations o join fee_assignments fa on fa.id = o.assignment_id join fee_types f on f.id = fa.fee_type_id
+   where f.name = 'Tuition' and o.period <= date '2026-10-01';
+insert into payments(id, institution_id, student_id, receipt_no, amount, method, paid_at, status, client_request_id, created_by, voided_at, voided_by, void_reason)
+  select p.id, p.inst, p.student_id, i.code || '-2026-' || lpad(p.rn::text, 6, '0'), p.amount_due,
+         (array['cash','bkash','nagad','bank'])[1 + p.rn % 4]::payment_method,
+         p.period + interval '4 days' + (p.rn % 600) * interval '1 minute',
+         case when p.rn % 50 = 0 then 'voided' else 'confirmed' end::payment_status, gen_random_uuid(), ia.user_id,
+         case when p.rn % 50 = 0 then p.period + interval '5 days' end, case when p.rn % 50 = 0 then ia.user_id end,
+         case when p.rn % 50 = 0 then 'Synthetic void' end
+    from seed_p p join institutions i on i.id = p.inst join institution_admins ia on ia.institution_id = p.inst;
+insert into payment_allocations(institution_id, payment_id, obligation_id, amount) select inst, id, obligation, amount_due from seed_p;
+analyze;`);
+const seedMs = performance.now() - t0;
+const counts = (await query(`select (select count(*) from students) s, (select count(*) from fee_obligations) o,
+  (select count(*) from payments) p, (select count(*) from payment_allocations) a`)).rows[0];
+
+// ── the queries, as the Institution Admin of the big institution ──
+const A = "00000000-0000-4000-a000-000000000001", INST = "00000000-0000-4000-b000-000000000001";
+await exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${A}', false);`);
+const pick = (await query(`select id, class_id, guardian_phone from students where institution_id = $1 and status = 'active' order by student_code limit 1 offset 2500`, [INST])).rows[0];
+
+/** Function body with its parameters as $n → a prepared statement, so EXPLAIN shows the real plan (SQL functions
+ *  with SET search_path are not inlined, so EXPLAIN of the call shows only "Function Scan"). */
+async function bodyOf(fn) {
+  const r = (await query(`select p.prosrc, p.proargnames, p.pronargs, pg_get_function_identity_arguments(p.oid) args
+    from pg_proc p where p.proname = $1 and p.pronamespace = 'public'::regnamespace`, [fn])).rows[0];
+  let sql = r.prosrc;
+  const names = (r.proargnames ?? []).slice(0, r.pronargs);
+  names.forEach((n, i) => { sql = sql.replace(new RegExp(`\\b${n}\\b`, "g"), `$${i + 1}`); });
+  const types = r.args ? r.args.split(", ").map((a) => a.split(" ").slice(1).join(" ")) : [];
+  return { sql: sql.trim().replace(/;$/, ""), types };
+}
+/** B3: a Seq Scan on a growing table that throws away most of what it reads (an index would have helped). A scan that
+ *  keeps most rows (e.g. one institution holding 60% of the table) is the right plan and is listed but not flagged. */
+const seqScans = (plan, out = []) => {
+  if (plan["Node Type"] === "Seq Scan" && GROWING.has(plan["Relation Name"])) {
+    const kept = plan["Actual Rows"] * (plan["Actual Loops"] ?? 1), removed = (plan["Rows Removed by Filter"] ?? 0) * (plan["Actual Loops"] ?? 1);
+    out.push({ rel: plan["Relation Name"], bad: removed > kept && removed > 1000 });
+  }
+  for (const p of plan.Plans ?? []) seqScans(p, out);
+  return out;
+};
+const lit = (v) => (v === null ? "null" : typeof v === "number" ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
+let n = 0;
+const results = [];
+async function measure(name, call, fn, args, budget = BUDGET_MS) {
+  // Warm once, then the median of 5 timed calls (client round trip, incl. JSON).
+  await query(call);
+  const times = [];
+  for (let i = 0; i < 5; i++) { const s = performance.now(); await query(call); times.push(performance.now() - s); }
+  times.sort((a, b) => a - b);
+  let explainSql;
+  if (fn) {
+    const { sql, types } = typeof fn === "string" ? await bodyOf(fn) : fn;
+    const stmt = `perf_${++n}`;
+    await exec(`prepare ${stmt}(${types.join(", ")}) as ${sql}`);
+    explainSql = `execute ${stmt}(${args.map(lit).join(", ")})`;
+  } else explainSql = call;
+  const explain = async () => {
+    const r = (await query(`explain (analyze, format json) ${explainSql}`)).rows[0]["QUERY PLAN"];
+    return typeof r === "string" ? JSON.parse(r) : r;
+  };
+  const plan = await explain();
+  const found = seqScans(plan[0].Plan);
+  // A wasteful scan: is there an index the planner could use? Re-plan with seq scans off; if the scan is gone, the index
+  // exists and the planner chose the scan on cost (small table). If it stays, an index is missing (B3 fails).
+  let missing = [];
+  if (found.some((x) => x.bad)) {
+    await exec("set enable_seqscan = off");
+    const again = seqScans((await explain())[0].Plan);
+    await exec("reset enable_seqscan");
+    missing = found.filter((x) => x.bad && again.some((y) => y.rel === x.rel)).map((x) => x.rel);
+  }
+  const scans = [...new Set(found.map((x) => x.rel + (missing.includes(x.rel) ? " (NO INDEX)" : x.bad ? " (cost choice; index ok)" : "")))];
+  const exe = plan[0]["Execution Time"];
+  results.push({ name, budget, median: times[2], exe, scans, ok: times[2] <= budget && missing.length === 0 });
+}
+/** student_list is plpgsql (EXECUTE … USING): EXPLAIN the exact SQL it builds, with the same parameters. */
+async function sl(cls, sec, st, q, lim, off) {
+  const sql = (await query(`select _student_list_sql($1, $2, $3, $4, $5) s`, [cls, sec, st, q, INST])).rows[0].s;
+  return [{ sql, types: ["uuid", "uuid", "text", "student_status", "text", "text", "int", "int"] },
+    [INST, cls, sec, st, q ? `%${q}%` : null, q ? `%${q.replace(/\D/g, "")}%` : null, lim, off]];
+}
+
+await measure("Students list, page 1 (active)", `select * from student_list(null, null, 'active', null, 50, 0, '${INST}')`, ...(await sl(null, null, "active", null, 50, 0)));
+await measure("Students list, page 51 (offset 2500)", `select * from student_list(null, null, 'active', null, 50, 2500, '${INST}')`, ...(await sl(null, null, "active", null, 50, 2500)));
+await measure("Students list, all statuses", `select * from student_list(null, null, null, null, 50, 0, '${INST}')`, ...(await sl(null, null, null, null, 50, 0)));
+await measure("Students list, class + section", `select * from student_list('${pick.class_id}', 'B', 'active', null, 50, 0, '${INST}')`, ...(await sl(pick.class_id, "B", "active", null, 50, 0)));
+await measure("Search: name 'nusrat'", `select * from student_list(null, null, 'active', 'nusrat', 50, 0, '${INST}')`, ...(await sl(null, null, "active", "nusrat", 50, 0)));
+await measure("Search: code '2026-0251'", `select * from student_list(null, null, null, '2026-0251', 50, 0, '${INST}')`, ...(await sl(null, null, null, "2026-0251", 50, 0)));
+await measure(`Search: phone '${pick.guardian_phone.slice(-6)}'`, `select * from student_list(null, null, null, '${pick.guardian_phone.slice(-6)}', 50, 0, '${INST}')`, ...(await sl(null, null, null, pick.guardian_phone.slice(-6), 50, 0)));
+await measure("Search: no match 'zzzz'", `select * from student_list(null, null, null, 'zzzz', 50, 0, '${INST}')`, ...(await sl(null, null, null, "zzzz", 50, 0)));
+await measure("Filters (status counts + sections)", `select student_filters('${INST}')`, "student_filters", [INST]);
+await measure("Profile (details, fees, dues, totals)", `select student_profile('${pick.id}')`, "student_profile", [pick.id]);
+await measure("Profile payments, page 1 (+count)", `select id, receipt_no, amount, method, paid_at, status, count(*) over () from payments
+  where institution_id = '${INST}' and student_id = '${pick.id}' order by paid_at desc, id limit 10`);
+await measure("Settings: class summary", `select * from class_summary('${INST}')`, "class_summary", [INST], AGG_BUDGET_MS);
+await measure("Collect (legacy): students owing", `select student_id, outstanding from v_student_dues where outstanding > 0`, null, null, AGG_BUDGET_MS);
+await exec("reset role");
+
+const pad = (s, w) => String(s).padEnd(w);
+console.log(`\nEngine: ${engine}`);
+console.log(`Data: ${counts.s} students, ${counts.o} obligations, ${counts.p} payments, ${counts.a} allocations (5 institutions; seeded in ${(seedMs / 1000).toFixed(1)} s)`);
+console.log(`As the Institution Admin of the biggest institution (6,000 students), RLS on. Median of 5 calls (client round trip);
+"plan exec" = EXPLAIN ANALYZE of the function body. A scan that discards most rows is re-planned with seq scans off:
+"(cost choice; index ok)" = the index exists and the planner chose the scan on cost; "(NO INDEX)" = B3 fails.\n`);
+console.log(pad("Query", 40) + pad("budget", 9) + pad("median", 10) + pad("plan exec", 11) + "seq scans");
+for (const r of results) console.log(pad(r.name, 40) + pad(r.budget + " ms", 9) + pad(r.median.toFixed(1) + " ms", 10) + pad(r.exe.toFixed(1) + " ms", 11)
+  + (r.scans.join(", ") || "none") + (r.ok ? "" : "   ← OVER"));
+const bad = results.filter((r) => !r.ok);
+console.log(`\n${results.length - bad.length}/${results.length} within budget`);
+await close();
+process.exit(bad.length ? 1 : 0);

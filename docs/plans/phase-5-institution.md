@@ -1,6 +1,6 @@
 # Plan: Phase 5 — Institution Admin screens
 
-**অবস্থা:** অনুমোদিত (developer), নিচের সিদ্ধান্তসহ। PR 5.1 শুরু হবে developer-এর আলাদা OK-র পর। Voucher layout (A বা B) developer বাছবেন; চূড়ান্ত voucher বানানো হবে PR 5.3-এ।
+**অবস্থা:** অনুমোদিত (developer), নিচের সিদ্ধান্তসহ। 5.1 merged (PR #16)। 5.2 চলছে। **Voucher: Variant B (A4, দুটি কপি)** — developer-এর সিদ্ধান্ত (§৪ক); বানানো হবে PR 5.3-এ।
 ভিত্তি: `docs/plans/profiles-classes.md` (অনুমোদিত), `design/IA-*.dc.html`, `design/Modals.dc.html`, `design/Mobile.dc.html`, `docs/plans/performance-budget.md`।
 
 ## ০. এখন কী আছে (main `64ab59e`)
@@ -46,10 +46,10 @@
 | PR | নাম | Migration | Screen | কেন এই ক্রমে |
 |---|---|---|---|---|
 | **5.1** | শ্রেণি আর ফি category | `019_classes_fee_types.sql` | S9, S10 | ছাত্র, ভর্তি আর promotion সব `class_fees`-এর ওপর নির্ভর করে |
-| **5.2** | ছাত্রছাত্রী | `020_students.sql` | S2, S3 | সমস্যা ১ ও ২-এর সমাধান; promotion-এর ভিত্তি (`change_student_class`, history) |
+| **5.2** | ছাত্রছাত্রী | `020a_student_graduated.sql` (**একা চালাতে হবে**), `020b_students.sql`, `020c_rls_initplan.sql` | S2, S3 | সমস্যা ১ ও ২-এর সমাধান; promotion-এর ভিত্তি (`change_student_class`, history); `graduated` status এখানে (D1) |
 | **5.3** | আদায়, receipt voucher, বকেয়া | হয়তো `021_collect.sql` (শুধু index/read function লাগলে) | S5, S6, S4 | ছাত্র ঠিক হলে তবেই আদায়; `/dues` nav চালু; developer-এর বাছাই করা voucher (§৪ক) |
 | **5.4** | আয়-খরচ (খরচের category সহ, D5) আর HQ-তে জমা | `0xx_expense_categories.sql` | S7, S8 | পুরনো `finance.ts`, `payments.ts` সরবে |
-| **5.6** | বর্ষশেষের promotion | `0xxa_student_graduated.sql` (enum `graduated`, **একা চালাতে হবে**) + `0xxb_promotion.sql` | S11 | সবচেয়ে ঝুঁকির; 5.2-এর class-change নিয়ম পরীক্ষিত হওয়ার পর |
+| **5.6** | বর্ষশেষের promotion | `0xx_promotion.sql` (`graduated` আগেই 5.2-এ এসেছে) | S11 | সবচেয়ে ঝুঁকির; 5.2-এর class-change নিয়ম পরীক্ষিত হওয়ার পর |
 | **5.5** | Dashboard | সম্ভবত নেই (`institution_period_totals` আছে) | S1 | সব data-র উৎস তৈরি হওয়ার পর শেষে; allowlist-এর `phase5` অংশ খালি হবে |
 
 > **অনুমোদিত ক্রম: 5.1 → 5.2 → 5.3 → 5.4 → 5.6 → 5.5।** Go-live তারিখে ক্রম বদলালে developer জানাবেন।
@@ -85,7 +85,7 @@
 ## ৪. সিদ্ধান্ত (developer, অনুমোদিত)
 | # | বিষয় | সিদ্ধান্ত |
 |---|---|---|
-| D1 | শেষ বর্ষ | নতুন status `graduated`; enum-এর জন্য আলাদা SQL ফাইল, **একা চালাতে হবে** (PR 5.6) |
+| D1 | শেষ বর্ষ | নতুন status `graduated`; enum-এর জন্য আলাদা SQL ফাইল `020a_student_graduated.sql`, **একা চালাতে হবে** (PR 5.2-এ আনা হয়েছে, developer-এর নির্দেশে) |
 | D2 | ফি frequency | শুধু মাসিক আর এককালীন। Design-এর "Per term / Yearly" disabled অবস্থায় "শীঘ্রই" লেখা থাকবে |
 | D3 | Payment-এর তারিখ | সবসময় আজ; v1-এ পেছানো যায় না। পরে বিকল্প: একই মাসের মধ্যে কারণসহ পেছানো |
 | D4 | Receipt prefix / নম্বর | শুধু দেখা (rule 10) |
@@ -94,12 +94,13 @@
 | D7 | Receipt-এর ভাষা | **শুধু ইংরেজি label** (বাংলা label নেই, প্রতিষ্ঠানের বাংলা নাম নেই)। ব্যবহারকারীর লেখা (ছাত্রের নাম, নোট, void-এর কারণ) যেমন লেখা হয়েছে তেমনই ছাপা হয়, বাংলাসহ, harfbuzz pipeline দিয়ে (#14)। CLAUDE.md আর MASTER-PROMPT সেই অনুযায়ী বদলানো হয়েছে |
 
 ## ৪ক. Receipt voucher (PR 5.3-এ বানানো হবে)
+- **সিদ্ধান্ত (developer): Variant B — A4, দুটি কপি** (Student copy / Office copy, মাঝে cut line)। Variant A বাদ।
 - **Sample:** `docs/samples/` — fixture থেকে বানানো (`scripts/receipt-samples/make.ts`), কোনো database ছোঁয় না; কাল্পনিক প্রতিষ্ঠান `SMP-000`।
   - **Variant A:** A5, একটি কপি — `receipt-A-a5.pdf`, `receipt-A-a5-void.pdf`
   - **Variant B:** A4-এ দুটি কপি (Student copy / Office copy, মাঝে cut line) — `receipt-B-a4-two-copies.pdf`, `receipt-B-a4-two-copies-void.pdf`
 - **দুটিতেই থাকে:** প্রতিষ্ঠানের নাম ও ঠিকানা (ফোন, EIIN); receipt নম্বর ও তারিখ; "Received from" (নাম), Student ID, class/section/roll; ফি-র সারি (বিবরণ, মাস, টাকা); মোট; ইংরেজিতে কথায় টাকা ("… taka only", lakh/crore, paisa থাকলে "and … paisa"); payment method ও reference; আগের বকেয়া → এবার দেওয়া → বর্তমান বকেয়া; নোট; "Received by" (আদায়কারীর নাম) আর "Authorized signature" লাইন; void হলে VOID watermark আর কারণ; footer (computer-generated, ছাপার সময়)।
 - **এখনো নয়:** QR code (যাচাইয়ের link) — পরের বিকল্প হিসেবে রাখা।
-- **PR 5.3-এ:** বাছাই করা variant `src/lib/pdf/receipt.ts`-এ; `amountInWords` unit test-সহ `src/lib`-এ; "আগের বকেয়া" = এই payment-এর আগের outstanding, "বর্তমান বকেয়া" = পরের (void হলে payment-এর সময়ের মান ছাপা হয়, আজকের নয়); sample script মুছে যাবে।
+- **PR 5.3-এ:** Variant B `src/lib/pdf/receipt.ts`-এ; `amountInWords` unit test-সহ `src/lib`-এ; "আগের বকেয়া" = এই payment-এর আগের outstanding, "বর্তমান বকেয়া" = পরের (void হলে payment-এর সময়ের মান ছাপা হয়, আজকের নয়); sample script মুছে যাবে।
 
 ## ৫. Phase 2b MFA — অবস্থান (অনুমোদিত)
 - **অনুমোদিত: Phase 5 → Phase 6 → Phase 2b MFA → Phase 7 → Phase 8।**
@@ -114,3 +115,21 @@
 - কোনো applied migration বদলানো হবে না; সব নতুন নম্বরে।
 - Remittance cap = Available − Pending; খরচও; void আটকায় যখন committed টাকা অরক্ষিত হয়। (সিদ্ধান্ত: রাখা)
 - আসল database-এ কোনো dummy data নয়; visual check শুধু dev-only sample পাতায়।
+
+## ৭. PR 5.2 — ছাত্রছাত্রী: যা হলো (DB নিয়ম)
+- **মাসের নিয়ম (সব SQL ঠিক করে, client নয়; মাস = Asia/Dhaka):**
+  - ভর্তি: ফি এই মাস বা পরের মাস থেকে (`p_fees_next`); কখনো পেছনের মাস নয়। ভর্তির তারিখ শুধু তথ্য।
+  - শ্রেণি বদল ও ছাত্রের নিজের মাসিক ফি বদল: **পরের মাস** থেকে (এই মাস আগে ধার্য হয়ে যায়); আগের মাস কখনো বদলায় না।
+  - নিষ্ক্রিয় / উত্তীর্ণ: এই মাস ধার্য থাকে, এরপর মাসিক ফি বন্ধ (`end_month` = এই মাস, `ended_reason = 'status'`); ভবিষ্যতের এককালীন ফি বন্ধ।
+  - আবার সক্রিয়: মাসিক ফি **এই মাস** থেকে আবার; নিষ্ক্রিয় মাসগুলোর কোনো বকেয়া নয় (back-dues bug-এর সমাধান)।
+- **লেখা শুধু audited SECURITY DEFINER function দিয়ে:** `create_student`, `update_student`, `set_student_status`, `change_student_class`, `set_student_fee`। `students` / `fee_assignments`-এ app-এর সরাসরি insert/update অধিকার নেই।
+- **পড়া:** `student_list` (server-side page, filter, search — trigram index), `student_filters`, `student_profile` (মোট হিসাব SQL-এ)।
+- **020c:** RLS policy-র helper (`is_super_admin()`, `my_institution_id()`, `auth.uid()`) `(select …)`-এ মোড়া → প্রতি query-তে একবার (আগে প্রতি row-এ)। Predicate হুবহু এক। Load test-এ ধরা পড়েছে।
+- **Load test:** `npm run test:perf` — PGlite বা throwaway local Postgres-এ synthetic 10,000 ছাত্র / 100,000 payment; আসল database কখনো নয়।
+
+### Rollback (PR 5.2)
+- **Code:** Vercel-এ আগের deployment-এ "Promote to production" (বা PR revert)। পুরনো code নতুন DB-র সঙ্গে চলে না (পুরনো `/students` সরাসরি insert করত, 020b-র পর তা বন্ধ) — তাই code rollback করলে নিচের DB rollback-ও লাগবে, অথবা code-ই সামনে রাখুন।
+- **020c (শুধু performance):** ফেরানো নিরাপদ, data ছোঁয় না — প্রতিটি policy আগের রূপে: `alter policy <name> on <table> using (is_super_admin() or institution_id = my_institution_id());` (institutions: `id = my_institution_id()`, profiles: `id = auth.uid() or is_super_admin()`, institution_admins: `user_id = auth.uid() or is_super_admin()`) আর `class_summary` 019-এর সংজ্ঞায়।
+- **020b:** নতুন column/টেবিল/function শুধু যোগ হয়েছে; পুরনো data বদলায়নি। ফেরাতে: `grant insert, update on students, fee_assignments to authenticated;` + 003-এর `students_ins/upd`, `fee_assignments_ins/upd` policy আবার তৈরি; নতুন function drop। নতুন column ও `student_class_history` রেখে দেওয়া নিরাপদ (পুরনো code সেগুলো পড়ে না)। কোনো ledger row (obligation/payment) মোছা হয় না।
+- **020a:** Postgres-এ enum মান মোছা যায় না; থাকলে ক্ষতি নেই। কোনো ছাত্র `graduated` হয়ে থাকলে rollback-এর আগে তাকে `inactive` করুন (audited function দিয়ে)।
+

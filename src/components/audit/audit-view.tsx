@@ -17,9 +17,10 @@ export type AuditViewProps = {
 };
 
 /** Keys in the order they read best; long free text (reason, note, address) goes on its own line. */
-const ORDER = ["code", "name", "name_bn", "count", "names", "level", "sort_order", "frequency", "receipt_no", "ps_no", "amount", "method", "period", "paid_on", "approved_at", "reference", "category", "source",
-  "status", "full_name", "eiin", "board_college_code", "established_year", "phone"] as const;
-const LONG = ["changes", "before", "after", "reason", "note", "address"] as const;
+const ORDER = ["code", "student_code", "name", "name_bn", "count", "names", "level", "sort_order", "frequency", "receipt_no", "ps_no", "amount", "method", "period", "paid_on", "approved_at", "reference", "category", "source",
+  "status", "class", "fee", "from", "to", "month", "fees_from", "full_name", "eiin", "board_college_code", "established_year", "phone"] as const;
+const LONG = ["changes", "fees", "before", "after", "reason", "note", "address"] as const;
+const STUDENT_STATUS = new Set(["active", "inactive", "graduated"]);
 
 const shown = (d: Record<string, unknown>) => Object.keys(d).filter((k) => d[k] !== null && d[k] !== "");
 export const hasDetails = (d: Record<string, unknown>) => shown(d).length > 0;
@@ -31,6 +32,7 @@ export function AuditDetails({ d, locale }: { d: Record<string, unknown>; locale
   const ti = useTranslations("institution");
   const tf = useTranslations("school.fees");
   const tl = useTranslations("school.classes.levels");
+  const ts = useTranslations("students.status");
   const value = (k: string, v: unknown): ReactNode => {
     if (v === null || v === undefined || v === "") return "—";
     if (Array.isArray(v)) return v.map((x) => String(x)).join(", ");
@@ -40,13 +42,16 @@ export function AuditDetails({ d, locale }: { d: Record<string, unknown>; locale
     if (k === "method") return tm.has(s as "cash") ? tm(s as "cash") : s;
     if (k === "frequency") return s === "monthly" ? tf("monthly") : s === "one_time" ? tf("oneTime") : s;
     if (k === "level") return tl.has(s as "degree") ? tl(s as "degree") : s;
-    if (k === "period") return formatMonth(s.slice(0, 7), locale);
-    if (k === "paid_on" || k === "approved_at") return formatDate(s, locale);
+    if (k === "period" || k === "month" || k === "fees_from") return formatMonth(s.slice(0, 7), locale);
+    if (k === "paid_on" || k === "approved_at" || k === "admitted_on") return formatDate(s, locale);
     if (k === "status") return s === "active" ? ti("active") : s === "inactive" ? ti("inactive") : s;
+    if ((k === "from" || k === "to") && STUDENT_STATUS.has(s)) return ts(s as "active");
     return s;
   };
-  /** `changes` {field: [old, new]} → "Field: old → new"; `before`/`after` {fee name: amount} → "Name ৳ x". */
+  /** `changes` {field: [old, new]} → "Field: old → new"; `before`/`after`/`fees` {fee name: amount} → "Name ৳ x";
+   *  a student's own fee (`student_fee_set`) has a bare amount in `before`/`after`. */
   const long = (k: string, v: unknown): ReactNode => {
+    if ((k === "before" || k === "after") && (typeof v === "number" || typeof v === "string") && v !== "") return <span className="num">{formatBDTFixed(String(v))}</span>;
     if (!v || typeof v !== "object" || Array.isArray(v)) return String(v);
     const entries = Object.entries(v as Record<string, unknown>);
     if (k === "changes") {
