@@ -101,4 +101,19 @@ const idx = (await db.query(`select indexname from pg_indexes where schemaname='
 const want = ["payments_paid_at_idx", "other_incomes_inst_date_idx", "other_incomes_date_idx", "expenses_inst_date_idx", "expenses_date_idx", "audit_logs_action_created_idx", "audit_logs_actor_created_idx"];
 check("all 017 indexes exist", want.every((w) => idx.includes(w)), want.filter((w) => !idx.includes(w)).join(","));
 
+// Audit log page (4c): RLS scope and the filters' indexes.
+r = await as(A, "authenticated", `select count(*)::int n, count(*) filter (where institution_id <> '${IA}')::int other from audit_logs`);
+check("IA reads only own institution's audit rows", r.ok && r.rows[0].n >= 2 && r.rows[0].other === 0, JSON.stringify(r));
+r = await as(A, "authenticated", `select count(*)::int n from audit_logs where institution_id = '${IB}'`);
+check("IA filtering by another institution gets nothing", r.ok && r.rows[0].n === 0, JSON.stringify(r));
+r = await as(SA, "authenticated", `select count(*)::int n from audit_logs where action = 'record_payment'`);
+check("SA reads every institution's audit rows", r.ok && r.rows[0].n === 3, JSON.stringify(r));
+const plan = async (where) => (await db.query(`explain select id from audit_logs where ${where} order by created_at desc limit 50`)).rows.map((x) => x["QUERY PLAN"]).join(" ");
+await db.exec("set enable_seqscan = off");
+let pl = await plan("action = 'record_payment'");
+check("action filter uses audit_logs_action_created_idx", pl.includes("audit_logs_action_created_idx"), pl);
+pl = await plan(`actor_id = '${A}'`);
+check("actor filter uses audit_logs_actor_created_idx", pl.includes("audit_logs_actor_created_idx"), pl);
+await db.exec("reset enable_seqscan");
+
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

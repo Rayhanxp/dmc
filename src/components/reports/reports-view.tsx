@@ -12,6 +12,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { DataTable, ListRow, type Column } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { Icon } from "@/components/ui/icons";
+import { MonthField } from "@/components/ui/month-field";
 
 type Inst = { id: string; name: string; name_bn: string | null };
 export type ReportsViewProps = {
@@ -20,26 +21,6 @@ export type ReportsViewProps = {
 };
 
 const Money = ({ v }: { v: string }) => <span className="num">{formatBDTFixed(v)}</span>;
-
-/** Year + month as two plain selects inside a labelled group: no browser date input, follows the app language, works without JS. */
-function MonthField({ label, prefix, value, minYear, maxYear }: { label: string; prefix: "f" | "t"; value: string; minYear: number; maxYear: number }) {
-  const tm = useTranslations("months");
-  const tu = useTranslations("ui");
-  const y = +value.slice(0, 4), m = +value.slice(5, 7);
-  return (
-    <fieldset className="fl rp-month">
-      <legend>{label}</legend>
-      <div className="dsel">
-        <select className="in" name={`${prefix}m`} aria-label={`${label} · ${tu("month")}`} defaultValue={m}>
-          {Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>{tm(`long${i + 1}` as "long1")}</option>)}
-        </select>
-        <select className="in y" name={`${prefix}y`} aria-label={`${label} · ${tu("year")}`} defaultValue={y}>
-          {Array.from({ length: maxYear - minYear + 1 }, (_, i) => maxYear - i).map((yy) => <option key={yy} value={yy}>{yy}</option>)}
-        </select>
-      </div>
-    </fieldset>
-  );
-}
 
 /** Income (collections) vs expenses per month, CSS bars (no chart library). Exact figures in the tooltip and the table. */
 function MonthlyBars({ months, locale }: { months: { month: string; collections: string; expenses: string }[]; locale: Locale }) {

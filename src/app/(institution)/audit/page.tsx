@@ -1,7 +1,16 @@
 import { getTranslations } from "next-intl/server";
-import { AuditTable } from "@/components/shared/audit-table";
+import { requireRole } from "@/lib/auth";
+import { AuditView } from "@/components/audit/audit-view";
+import { loadAuditPage } from "@/components/audit/load-audit";
 
-export default async function Audit() {
-  const t = await getTranslations("audit");
-  return (<><h1 className="mb-6 text-2xl font-semibold text-slate-900">{t("title")}</h1><AuditTable showInstitution={false} /></>);
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  return { title: `Kosh · ${(await getTranslations("audit"))("title")}` };
+}
+
+export default async function Audit({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  await requireRole("institution_admin");
+  const props = await loadAuditPage(await searchParams, "/audit", false);
+  return <AuditView {...props} />;
 }

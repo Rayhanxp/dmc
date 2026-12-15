@@ -423,6 +423,14 @@ a.li:hover { background: var(--sf2); }
   .pay-grid.explicit .rv-back { display: inline-flex; }
 }
 /* Reports (4c): filter card, month selects, notes. */
+/* Audit log: details read as labelled text, never raw JSON. */
+.ad { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; line-height: 1.5; color: var(--tx); }
+.ad-l { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.ad-l > span { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ad-k { color: var(--mu); }
+.ad-t { overflow-wrap: anywhere; }
+.li .m .ad { margin-top: 4px; }
+.au-list td, .au-list tbody th { vertical-align: top; }
 .rp-chart { padding-bottom: 18px; }
 .rp-form { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: flex-end; padding: 16px 18px; }
 .rp-month { border: 0; padding: 0; margin: 0; flex: 0 1 260px; }

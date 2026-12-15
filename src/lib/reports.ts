@@ -45,17 +45,24 @@ export function dhakaMonth(offset = 0): string {
   return addMonths(`${now.getUTCFullYear()}-${pad(now.getUTCMonth() + 1)}`, offset);
 }
 
-/** Defaults: the last 6 months. Swapped if reversed, never past this month, at most MAX_MONTHS (older end moves). */
-export function readParams(raw: Record<string, string | undefined>, isSuper: boolean): ReportParams {
-  const p = paramsSchema.parse(raw);
+type MonthInput = { from?: string; to?: string; fy?: number; fm?: number; ty?: number; tm?: number };
+/** Month range from the URL: swapped if reversed, never past this month, at most `max` months (older end moves). */
+export function monthRange(p: MonthInput, back: number, max = MAX_MONTHS): { from: string; to: string; clamped: boolean } {
   const now = dhakaMonth(0);
-  let from = p.fy && p.fm ? `${p.fy}-${pad(p.fm)}` : p.from ?? addMonths(now, -5);
+  let from = p.fy && p.fm ? `${p.fy}-${pad(p.fm)}` : p.from ?? addMonths(now, -back);
   let to = p.ty && p.tm ? `${p.ty}-${pad(p.tm)}` : p.to ?? now;
   if (from > to) [from, to] = [to, from];
   if (to > now) to = now;
   if (from > to) from = to;
   let clamped = false;
-  if (from < addMonths(to, -(MAX_MONTHS - 1))) { from = addMonths(to, -(MAX_MONTHS - 1)); clamped = true; }
+  if (from < addMonths(to, -(max - 1))) { from = addMonths(to, -(max - 1)); clamped = true; }
+  return { from, to, clamped };
+}
+
+/** Defaults: the last 6 months, at most MAX_MONTHS. */
+export function readParams(raw: Record<string, string | undefined>, isSuper: boolean): ReportParams {
+  const p = paramsSchema.parse(raw);
+  const { from, to, clamped } = monthRange(p, 5);
   const report = p.report === "institutions" && !isSuper ? "monthly" : p.report;
   return { report, from, to, inst: isSuper ? p.inst ?? null : null, page: p.page, format: p.format, clamped };
 }
