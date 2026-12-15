@@ -1,5 +1,6 @@
 import type { ClassOption, FeeOption, StudentList, StudentProfile, StudentRow } from "@/lib/students-data";
 import type { Months } from "@/components/students/student-dialogs";
+import type { ChargeSample } from "@/components/students/charge-class-dialog";
 
 // Dev-only sample for the Students previews (PR 5.2). Invented names, codes, phones and amounts; never written to any database.
 
@@ -75,4 +76,10 @@ export const PROFILE_INACTIVE: StudentProfile = {
   student: { ...PROFILE.student, status: "inactive", statusReason: "Moved to another town", statusChangedAt: "2026-12-14T08:00:00Z" },
   assignments: PROFILE.assignments.map((a) => (a.frequency === "monthly" ? { ...a, end: "2026-12-01", endedReason: "status" as const, ...(a.start > "2026-12-01" ? { active: false } : {}) }
     : a.start > "2026-12-01" ? { ...a, active: false, endedReason: "status" as const } : a)),
+};
+
+/** "Charge a class" preview: Exam Fee for Class 12, January (numbers invented). */
+export const CHARGE: ChargeSample = {
+  classId: "c2", section: "", feeTypeId: "f3", month: "2027-01", amount: "1500.00",
+  preview: { students: 74, already: 3, cancelled: 1, new: 70, amount: "1500.00", total: "105000.00", month: "2027-01-01", created: 0 },
 };

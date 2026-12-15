@@ -22,8 +22,11 @@ import type { Months } from "./student-dialogs";
  * student / category / month, audited). Admission-only and monthly categories are not offered (SQL refuses them too).
  * Months: this month … +11 (a past month is never touched).
  */
-export function ChargeClassButton({ classes, feeTypes, sections, months, defaultClass }: {
-  classes: ClassOption[]; feeTypes: FeeOption[]; sections: string[]; months: Months; defaultClass?: string;
+/** Dev previews only (`/dev/ui/ia-students?v=charge`): open with these values and this preview already shown. */
+export type ChargeSample = { classId: string; section: string; feeTypeId: string; month: string; amount: string; preview: ChargePreview };
+
+export function ChargeClassButton({ classes, feeTypes, sections, months, defaultClass, sample }: {
+  classes: ClassOption[]; feeTypes: FeeOption[]; sections: string[]; months: Months; defaultClass?: string; sample?: ChargeSample;
 }) {
   const t = useTranslations("students.charge");
   const tc = useTranslations("common");
@@ -52,8 +55,9 @@ export function ChargeClassButton({ classes, feeTypes, sections, months, default
   };
   const show = () => {
     const cls = defaultClass && classes.some((c) => c.id === defaultClass) ? defaultClass : "";
-    setV({ classId: cls, section: "", feeTypeId: "", month: months.this.slice(0, 7), amount: "" });
-    setPreview(null); setRes({}); setOpen(true);
+    setV(sample ? { classId: sample.classId, section: sample.section, feeTypeId: sample.feeTypeId, month: sample.month, amount: sample.amount }
+      : { classId: cls, section: "", feeTypeId: "", month: months.this.slice(0, 7), amount: "" });
+    setPreview(sample?.preview ?? null); setRes({}); setOpen(true);
   };
   const call = async (confirm: boolean) => {
     setBusy(true); setRes({});
