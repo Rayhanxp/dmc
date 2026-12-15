@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
-import { MonthlyChart } from "@/components/charts/monthly-chart";
+import { MonthlyChartLazy as MonthlyChart } from "@/components/charts/monthly-chart-lazy";
 import { Kpi } from "@/components/ui/kpi";
 import { Icon } from "@/components/ui/icons";
 import { formatBDT } from "@/lib/money";
