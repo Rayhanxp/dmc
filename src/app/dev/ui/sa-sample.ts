@@ -4,6 +4,7 @@
 import initial from "../../../../scripts/institutions.initial.json";
 import type { InstitutionProfile, InstitutionRow, MonthPoint, PendingSummary } from "@/lib/institution-data";
 import { nextMonth } from "@/lib/report-math";
+import type { RemRow, RemSummary, ReviewContext } from "@/lib/remittance-data";
 
 type Inst = { code: string; name: string; name_bn: string; address: string; board_college_code?: string };
 const REAL = (initial.institutions as Inst[]);
@@ -58,3 +59,37 @@ export function realProfile(n: number, inactive = false): InstitutionProfile {
     status: inactive ? "inactive" : "active", status_reason: inactive ? "Session closed for renovation (sample)" : null,
   };
 }
+
+// ── Payment submissions (sample only) ──
+
+const inst = (n: number) => ({ name: REAL[n].name, name_bn: REAL[n].name_bn, code: REAL[n].code });
+const rem = (k: number, n: number, ps: string, period: string, method: RemRow["method"], amount: string, sent: string,
+  status: RemRow["status"], ref: string | null, reviewNote: string | null = null): RemRow => ({
+  id: `30000000-0000-4000-8000-0000000001${String(k).padStart(2, "0")}`, psNo: ps, institutionId: REAL_EMPTY_ROWS[n].id, institution: inst(n),
+  amount, period: `${period}-01`, method, paidOn: sent.slice(0, 10), reference: ref, note: null, status, submittedAt: sent,
+  reviewedAt: status === "pending" ? null : "2026-12-10T08:00:00Z", reviewNote,
+});
+/** The design artboard's rows, on the real five institutions. */
+export const SAMPLE_REMITTANCES: RemRow[] = [
+  rem(48, 0, "PS-0148", "2026-11", "bank", "100000.00", "2026-12-07T05:10:00Z", "pending", "TRX-88231947"),
+  rem(47, 2, "PS-0147", "2026-11", "bkash", "180000.00", "2026-12-08T09:30:00Z", "pending", "BK7H2K91QZ"),
+  rem(46, 1, "PS-0146", "2026-11", "bank", "200000.00", "2026-12-09T08:05:00Z", "pending", "DBBL-55120"),
+  rem(45, 3, "PS-0145", "2026-11", "cash", "140000.00", "2026-12-09T11:20:00Z", "pending", null),
+  rem(44, 4, "PS-0144", "2026-10", "bank", "120000.00", "2026-12-02T05:30:00Z", "approved", "CITY-30017"),
+  rem(43, 0, "PS-0143", "2026-10", "nagad", "75000.00", "2026-11-28T10:00:00Z", "approved", "NG-772190"),
+  rem(42, 1, "PS-0142", "2026-10", "bank", "50000.00", "2026-12-01T10:02:00Z", "rejected", "DBBL-55004", "The reference does not match our bank record."),
+  rem(41, 2, "PS-0141", "2026-10", "cash", "60000.00", "2026-11-25T07:40:00Z", "approved", null),
+];
+export const SAMPLE_REM_SUMMARY: RemSummary = {
+  pendingTotal: "620000.00", pendingCount: 4, approvedMonthTotal: "120000.00", approvedMonthCount: 1,
+  rejectedMonthTotal: "50000.00", rejectedMonthCount: 1, receivedTotal: "4345000.00",
+  tabs: { pending: 4, approved: 31, rejected: 3, all: 38 },
+};
+export const EMPTY_REM_SUMMARY: RemSummary = {
+  pendingTotal: "0.00", pendingCount: 0, approvedMonthTotal: "0.00", approvedMonthCount: 0,
+  rejectedMonthTotal: "0.00", rejectedMonthCount: 0, receivedTotal: "0.00", tabs: { pending: 0, approved: 0, rejected: 0, all: 0 },
+};
+export const SAMPLE_REVIEW_CONTEXT: ReviewContext = {
+  available: "222500.00", availableAfter: "122500.00", receivedTotal: "4345000.00", receivedAfter: "4445000.00",
+  withinBalance: true, referenceReuseCount: 0, submittedBy: "Kamal Hossain",
+};

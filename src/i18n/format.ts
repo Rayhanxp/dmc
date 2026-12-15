@@ -16,6 +16,13 @@ export function formatDate(d: Date | string | number, locale: Locale): string {
   return fmt(locale, { day: "numeric", month: MONTH[locale], year: "numeric" }).format(toDate(d));
 }
 
+/** 14 Dec · 14 ডিসেম্বর (the year only when it is not `currentYear`). For compact table cells. */
+export function formatShortDate(d: Date | string | number, locale: Locale, currentYear: number): string {
+  const x = toDate(d);
+  const y = +fmt(locale, { year: "numeric" }).format(x).replace(/\D/g, "");
+  return y === currentYear ? fmt(locale, { day: "numeric", month: MONTH[locale] }).format(x) : formatDate(x, locale);
+}
+
 /** 14 Dec 2026, 10:12 · 14 ডিসেম্বর, 2026 · 10:12 */
 export function formatDateTime(d: Date | string | number, locale: Locale): string {
   const x = toDate(d);

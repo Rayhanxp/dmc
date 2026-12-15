@@ -2,8 +2,6 @@
   "_readme": "Files not yet moved to t(). This list may only SHRINK: scripts/check-i18n.mjs fails if a listed file is clean or gone, and ESLint's no-literal-string rule is off only for these files. Each phase migrates its own files and deletes them here.",
   "byPhase": {
     "phase4": [
-      "src/app/(super-admin)/payments/page.tsx",
-      "src/app/(super-admin)/payments/review-actions.tsx",
       "src/lib/reports.ts"
     ],
     "phase5": [
@@ -42,8 +40,6 @@
     "src/app/(institution)/students/[id]/page.tsx",
     "src/app/(institution)/students/page.tsx",
     "src/app/(institution)/submissions/page.tsx",
-    "src/app/(super-admin)/payments/page.tsx",
-    "src/app/(super-admin)/payments/review-actions.tsx",
     "src/lib/pdf/receipt.ts",
     "src/lib/reports.ts",
     "src/lib/validators/finance.ts",

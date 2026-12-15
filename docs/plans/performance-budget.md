@@ -37,7 +37,7 @@
 
 | Phase | যাচাই |
 |---|---|
-| 4b | এই নিয়ম + PR template check। Payment submissions: server-side pagination (25), tab count ও KPI DB function-এ (migration 015), নতুন index। |
+| 4b | এই নিয়ম + PR template check। Payment submissions: server-side pagination (25), tab count ও KPI DB function-এ (migration 015), নতুন index; export 1,000-এর batch-এ। |
 | 4c | Reports: server-side pagination + DB aggregate; chart lazy-load; mobile pass-এ Lighthouse সংখ্যা। 4a-র JS-এ যোগফল (নিচে "জানা ঋণ") ঠিক করা। |
 | 5 | Students / Collect / Fees: সব list paginated, search-এর index (`student_code`, নাম), class filter-এর index; কোনো N+1 নয়। |
 | 6 | Settings/profile: ছোট পাতা, শুধু B5/B7। |

@@ -519,3 +519,31 @@ a.li:hover { background: var(--sf2); }
 .chk { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; }
 .chk input { width: 16px; height: 16px; accent-color: var(--pr); }
 .t small.ell, small.ell { display: block; max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Payment submissions (design/SA-Payments.dc.html) ── */
+
+.ps-k { flex: 1 1 200px; padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ps-k .v { font-size: 22px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-k.wn { border-color: var(--wn); } .ps-k.wn .v { color: var(--wn); } .ps-k.ok .v { color: var(--ok); }
+.ps-grid { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.ps-list { flex: 2 1 580px; min-width: 0; }
+.ps-panel { flex: 1 1 360px; min-width: 0; max-width: 460px; padding: 20px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 76px; }
+.ps-panel > .empty { padding: 24px 8px; }
+.ps-filters { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--bd); align-items: center; }
+.ps-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--bd); }
+.ps-no { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.ps-amt { font-size: 30px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+.ck { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; } .ck .ic { color: var(--ok); margin-top: 2px; } .ck.wn .ic { color: var(--wn); }
+.ps-if { border: 1px solid var(--bd); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.ps-ifr { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; } .ps-ifr span { color: var(--mu); } .ps-ifr b { font-weight: 600; }
+.ps-close { display: none; }
+.ps-k .v .short { display: none; }
+@media (max-width: 759px) {
+  .ps-k .v.has-short .full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+  .ps-k .v.has-short .short { display: inline; }
+}
+@media (max-width: 1099px) {
+  .ps-panel { max-width: none; flex-basis: 100%; }
+  .ps-grid.has-sel .ps-panel { order: -1; }   /* a chosen submission opens above the list on narrow screens */
+  .ps-grid.has-sel .ps-close { display: inline-flex; }
+}

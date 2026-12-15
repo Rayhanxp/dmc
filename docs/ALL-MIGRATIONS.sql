@@ -1384,7 +1384,7 @@ revoke all on function remittance_summary(uuid, date, text) from public, anon;
 grant execute on function remittance_summary(uuid, date, text) to authenticated;
 
 -- One page of submissions. p_status null = all. Pending: oldest first (review queue); others: newest first.
--- p_limit is capped at 50. total_count = rows matching the filters (for "Showing 1–25 of N").
+-- p_limit is capped at 1000 (the screen asks for 25; the export reads batches of 1000). total_count = rows matching the filters (for "Showing 1–25 of N").
 create function remittance_list(p_status remittance_status default null, p_institution uuid default null,
   p_period date default null, p_q text default null, p_limit int default 25, p_offset int default 0)
 returns table (id uuid, ps_no text, institution_id uuid, institution_name text, institution_name_bn text, institution_code text,
@@ -1398,7 +1398,7 @@ language sql stable security invoker set search_path = public as $$
   where (p_status is null or r.status = p_status) and _remittance_match(r, p_institution, p_period, p_q)
   order by case when p_status = 'pending' then r.submitted_at end asc,
            r.submitted_at desc, r.id
-  limit least(greatest(coalesce(p_limit, 25), 1), 50) offset greatest(coalesce(p_offset, 0), 0);
+  limit least(greatest(coalesce(p_limit, 25), 1), 1000) offset greatest(coalesce(p_offset, 0), 0);
 $$;
 revoke all on function remittance_list(remittance_status, uuid, date, text, int, int) from public, anon;
 grant execute on function remittance_list(remittance_status, uuid, date, text, int, int) to authenticated;

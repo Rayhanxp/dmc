@@ -18,6 +18,3 @@ export const remitSchema = z.object({
 export const voidEntrySchema = z.object({
   kind: z.enum(["income", "expense"]), id: z.string().uuid(), reason: z.string().trim().min(5, "কারণ কমপক্ষে ৫ অক্ষর").max(300),
 });
-export const reviewSchema = z.object({
-  id: z.string().uuid(), approve: z.enum(["true", "false"]), note: z.string().trim().max(300).optional(),
-});

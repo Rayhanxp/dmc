@@ -31,7 +31,7 @@ export async function toXlsx(r: ReportResult): Promise<Buffer> {
   for (const row of r.rows) {
     const out: Record<string, string | number | null> = {};
     for (const c of r.columns) { const v = row[c.key]; // Excel stores numbers as doubles, so one conversion of the exact 2-decimal string happens here, with no arithmetic.
-      out[c.key] = c.type === "money" ? Number(moneyText(v)) : v === null || v === undefined ? "" : safe(String(v)); }
+      out[c.key] = v === null || v === undefined ? "" : c.type === "money" ? Number(moneyText(v)) : safe(String(v)); }
     ws.addRow(out);
   }
   return Buffer.from(await wb.xlsx.writeBuffer());

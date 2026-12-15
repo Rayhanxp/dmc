@@ -577,5 +577,155 @@
       "submit": "Create institution",
       "codePlaceholder": "DMC-001"
     }
+  },
+  "payments": {
+    "title": "Payment submissions",
+    "sub": "Money your institutions say they sent you. Only approved submissions count as received.",
+    "tabsAria": "Submission status",
+    "tabs": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "all": "All"
+    },
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "method": {
+      "cash": "Cash",
+      "bkash": "bKash",
+      "nagad": "Nagad",
+      "bank": "Bank transfer",
+      "other": "Other"
+    },
+    "kpi": {
+      "pending": "Pending review",
+      "approvedMonth": "Approved this month",
+      "rejectedMonth": "Rejected this month",
+      "received": "Total received, all time",
+      "receivedSub": "Internal transfer, not income",
+      "submissions": "{count, plural, one {{n} submission} other {{n} submissions}}"
+    },
+    "filters": {
+      "search": "Search by PS number or reference",
+      "searchAria": "Search submissions by PS number or reference",
+      "institution": "Institution: {value}",
+      "institutionAria": "Filter by institution, now: {value}",
+      "period": "Period: {value}",
+      "periodAria": "Filter by accounting month, now: {value}",
+      "any": "All",
+      "clear": "Clear filters"
+    },
+    "col": {
+      "id": "ID",
+      "institution": "Institution",
+      "period": "Period",
+      "method": "Method",
+      "amount": "Amount",
+      "sent": "Sent",
+      "status": "Status"
+    },
+    "showing": "Showing {from}–{to} of {total}",
+    "showingNone": "No submissions",
+    "empty": {
+      "pending": "Nothing waiting for review",
+      "approved": "No approved submissions yet",
+      "rejected": "No rejected submissions",
+      "all": "No submissions yet",
+      "noMatch": "No submission matches these filters",
+      "hint": "Institution admins send money from their Submit payment page; it appears here for you to approve."
+    },
+    "export": {
+      "label": "Export history",
+      "aria": "Export the submissions shown (with the current tab and filters)",
+      "xlsx": "Excel (.xlsx)",
+      "csv": "CSV (.csv)",
+      "title": "Payment submissions",
+      "colPs": "PS number",
+      "colInstitution": "Institution",
+      "colCode": "Code",
+      "colPeriod": "Accounting period",
+      "colMethod": "Method",
+      "colReference": "Reference",
+      "colPaidOn": "Payment date",
+      "colSubmitted": "Submitted",
+      "colStatus": "Status",
+      "colReviewed": "Reviewed",
+      "colReviewNote": "Review note",
+      "colAmount": "Amount (BDT)",
+      "truncated": "Only the first {n} rows were exported. Narrow the filters to export the rest."
+    },
+    "review": {
+      "aria": "Review submission",
+      "title": "Review submission",
+      "titleDone": "Submission",
+      "close": "Close the review panel",
+      "amountToApprove": "Amount to approve",
+      "amount": "Amount",
+      "institution": "Institution",
+      "period": "Accounting period",
+      "paidOn": "Payment date",
+      "method": "Method",
+      "reference": "Reference",
+      "submittedBy": "Submitted by",
+      "submittedAt": "Submitted at",
+      "note": "Note from the admin",
+      "reviewedAt": "Reviewed at",
+      "reviewNote": "Review note",
+      "rejectReason": "Reason given",
+      "approve": "Approve payment",
+      "reject": "Reject…",
+      "finalNote": "Approving or rejecting is final and recorded in the audit log. Mistakes are corrected with a reversal entry.",
+      "approvedNote": "Approved: counted as money you received. This is final.",
+      "rejectedNote": "Rejected: never counted as received. The admin can correct it and submit again.",
+      "noneTitle": "Choose a submission",
+      "noneHint": "Pick a row to see its details and approve or reject it.",
+      "nonePending": "Nothing is waiting for review right now.",
+      "noteRequired": "Write a reason for the admin (at least 3 characters).",
+      "badRequest": "This request is not valid. Reload the page and try again.",
+      "notPending": "This submission was already reviewed. Reload the page to see its status.",
+      "notFound": "Submission not found.",
+      "failed": "Could not save the review. Try again.",
+      "approvedToast": "Payment approved",
+      "rejectedToast": "Submission rejected"
+    },
+    "checks": {
+      "title": "Automatic checks",
+      "balanceOk": "Amount is within the institution's available balance",
+      "balanceLow": "Amount is more than the institution's available balance ({available})",
+      "referenceNew": "Reference has not been used before",
+      "noReference": "No reference was given",
+      "referenceUsed": "{count, plural, one {Reference was used in {n} earlier submission} other {Reference was used in {n} earlier submissions}}",
+      "notReviewed": "Not previously approved or rejected"
+    },
+    "ifApproved": {
+      "title": "If approved",
+      "available": "{name} available balance",
+      "received": "Your received total"
+    },
+    "approveDialog": {
+      "title": "Approve {amount}?",
+      "final": "Approval is final and logged. It cannot be approved twice. To undo, you create a reversal entry."
+    },
+    "rejectDialog": {
+      "title": "Reject {ps}?",
+      "confirm": "Reject submission",
+      "quick": "Quick reason",
+      "message": "Message to the admin",
+      "placeholder": "Explain what to fix so they can resubmit",
+      "quickLabels": {
+        "slip": "Slip unclear",
+        "reference": "Reference mismatch",
+        "amount": "Wrong amount"
+      },
+      "reasons": {
+        "slip": "The payment slip is not clear. Please send a clearer copy.",
+        "reference": "The reference does not match our bank or mobile banking record.",
+        "amount": "The amount does not match the money we received."
+      },
+      "final": "Rejected money is never counted as received. The institution's balance stays unchanged."
+    }
   }
 }
