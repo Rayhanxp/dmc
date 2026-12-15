@@ -80,7 +80,7 @@ scripts/i18n-legacy-allowlist.json
 | **তারিখ** | `format.ts` দিয়ে। `bn` হলে `bn-BD-u-nu-latn` (যেমন "14 ডিসেম্বর 2026, 10:12"), `en` হলে `en-GB` ("14 Dec 2026, 10:12")। দুই ক্ষেত্রেই `timeZone: 'Asia/Dhaka'` আর **Latin সংখ্যা**। |
 | **টাকা** | `formatBDT` আগের মতোই, locale-এর ওপর নির্ভর করে না: ৳, lakh grouping, Latin সংখ্যা। |
 | **প্রতিষ্ঠানের নাম** | `institutionName(i, locale)`: `en` হলে `name`, `bn` হলে `name_bn ?? name`। Shell-এর query-তে `name_bn` যোগ হবে। |
-| **PDF / receipt** | **সবসময় দুই ভাষায়, admin-এর ভাষা যা-ই হোক।** `getTranslations({ locale: 'bn', namespace: 'pdf' })` আর `({ locale: 'en' … })` দুটো একসাথে ব্যবহার হবে। Receipt-এর কোড বদলাবে PDF PR-এ। এই PR-এ `receipt.ts` legacy allowlist-এ থাকবে। |
+| **PDF / receipt** | ~~সবসময় দুই ভাষায়~~ **বদলেছে (Phase 5 plan): label শুধু ইংরেজিতে; ব্যবহারকারীর লেখা (নাম, নোট, কারণ) যেমন লেখা হয়েছে তেমনই, বাংলাসহ।** পুরনো নিয়ম: `getTranslations({ locale: 'bn', namespace: 'pdf' })` আর `({ locale: 'en' … })` দুটো একসাথে ব্যবহার হবে। Receipt-এর কোড বদলাবে PDF PR-এ। এই PR-এ `receipt.ts` legacy allowlist-এ থাকবে। |
 | **Supabase email template** | এগুলো Dashboard-এ থাকা static HTML, সেখানে `t()` চলে না। তাই **Phase 2-এ** `email.*` messages থেকে একটা script (`npm run email:templates`) দুই ভাষার HTML তৈরি করবে, আর আপনি সেটা Dashboard-এ paste করবেন। Messages-ই একমাত্র উৎস থাকবে। |
 | **CSV/XLSX export-এর কলাম** | Default: admin-এর UI ভাষা অনুযায়ী। Phase 4-এ report rebuild করার সময় হবে। দুই ভাষায় চাইলে বলবেন। |
 
@@ -138,7 +138,7 @@ English mode-এ এই page-গুলো খুললে menu আর shell Engl
   - সব user-facing লেখা `t()` দিয়ে যাবে।
   - `bn` আর `en` key একই থাকবে।
   - Latin সংখ্যা ব্যবহার হবে।
-  - PDF সবসময় দুই ভাষায়।
+  - ~~PDF সবসময় দুই ভাষায়।~~ বদলেছে: receipt-এর label শুধু ইংরেজিতে (Phase 5 plan দেখুন)।
   - নতুন কোডে hardcoded লেখা দিলে CI fail করবে।
 - `docs/MASTER-PROMPT.md`-এ একই নিয়ম। সাথে Phase 4 আর 5-এ legacy page migrate করার কাজ।
 
