@@ -2,15 +2,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { addTemplateClasses, saveClass, saveClassFees, saveFeeType, setClassArchived, setFeeTypeActive, type FormResult } from "@/actions/classes";
+import { addFeeTemplates, addTemplateClasses, saveClass, saveClassFees, saveFeeType, setClassArchived, setFeeTypeActive, type FormResult } from "@/actions/classes";
 import { Button } from "@/components/ui/button";
 import { Field, Input, MoneyInput, Select } from "@/components/ui/field";
 import { Notice } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icons";
 import { ConfirmDialog, Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
-import type { ClassRow, FeeTypeRow, TemplateRow } from "@/lib/school-data";
-import { className, LEVELS } from "./class-name";
+import type { ClassRow, FeeTemplateRow, FeeTypeRow, TemplateRow } from "@/lib/school-data";
+import { className, feeName, LEVELS } from "./class-name";
 
 // Client side of Settings → Fee categories / Classes. Each dialog calls one server action (one audited SQL
 // function), shows field errors next to the field, then refreshes the server-rendered page.
@@ -44,17 +44,20 @@ function useSave() {
 export function FeeTypeButton({ row, assigned }: { row?: FeeTypeRow; /** Students have this category: billing is locked. */ assigned?: boolean }) {
   const t = useTranslations("school.fees");
   const tc = useTranslations("common");
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const { busy, res, setRes, run } = useSave();
-  const [v, setV] = useState({ name: row?.name ?? "", frequency: row?.frequency ?? "monthly", amount: row?.amount ?? "" });
+  const init = () => ({ name: row?.name ?? "", nameBn: row?.nameBn ?? "", frequency: row?.frequency ?? "monthly", amount: row?.amount ?? "", admissionOnly: row?.admissionOnly ?? false });
+  const [v, setV] = useState(init);
   const f = res.fields ?? {};
-  const show = () => { setV({ name: row?.name ?? "", frequency: row?.frequency ?? "monthly", amount: row?.amount ?? "" }); setRes({}); setOpen(true); };
-  const submit = async () => { if (await run(() => saveFeeType({ id: row?.id, ...v }))) setOpen(false); };
+  const show = () => { setV(init()); setRes({}); setOpen(true); };
+  const submit = async () => { if (await run(() => saveFeeType({ id: row?.id, ...v, admissionOnly: v.frequency === "one_time" && v.admissionOnly }))) setOpen(false); };
   const formId = `fee-${row?.id ?? "new"}`;
+  const label = row ? feeName(row, locale) : "";
   return (
     <>
-      {row ? <Button size="sm" onClick={show} aria-label={t("editAria", { name: row.name })}>{t("edit")}</Button>
+      {row ? <Button size="sm" onClick={show} aria-label={t("editAria", { name: label })}>{t("edit")}</Button>
         : <Button variant="primary" icon="plus" onClick={show} aria-haspopup="dialog">{t("new")}</Button>}
       <Modal open={open} onClose={() => !busy && setOpen(false)} busy={busy} title={row ? t("dialogEdit") : t("dialogNew")} description={t("dialogSub")}
         initialFocus={`#${formId}-name`}
@@ -66,8 +69,11 @@ export function FeeTypeButton({ row, assigned }: { row?: FeeTypeRow; /** Student
         </>}>
         <form id={formId} noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {res.error && <Notice tone="er">{res.error}</Notice>}
-          <Field label={t("name")} required error={f.name} id={`${formId}-name`}>
+          <Field label={t("name")} required error={f.name} hint={t("nameHint")} id={`${formId}-name`}>
             <Input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} maxLength={60} autoComplete="off" />
+          </Field>
+          <Field label={t("nameBn")} optional error={f.nameBn} hint={t("nameBnHint")}>
+            <Input value={v.nameBn} onChange={(e) => setV({ ...v, nameBn: e.target.value })} maxLength={60} autoComplete="off" lang="bn" />
           </Field>
           <Field label={t("billing")} required error={f.frequency} hint={assigned ? t("billingLocked") : undefined}>
             <Select value={v.frequency} disabled={assigned} onChange={(e) => setV({ ...v, frequency: e.target.value as FeeTypeRow["frequency"] })}>
@@ -81,11 +87,19 @@ export function FeeTypeButton({ row, assigned }: { row?: FeeTypeRow; /** Student
           <Field label={t("defaultAmount")} required error={f.amount} hint={t("defaultHint")}>
             <MoneyInput value={v.amount} onChange={(e) => setV({ ...v, amount: e.target.value })} maxLength={11} />
           </Field>
+          <div>
+            <label className={`cf-check ${v.frequency !== "one_time" ? "dis" : ""}`} htmlFor={`${formId}-adm`}>
+              <input id={`${formId}-adm`} type="checkbox" disabled={v.frequency !== "one_time"} checked={v.frequency === "one_time" && v.admissionOnly}
+                onChange={(e) => setV({ ...v, admissionOnly: e.target.checked })} aria-describedby={`${formId}-adm-hint`} />
+              <span><b>{t("admissionOnly")}</b><span className="hint" id={`${formId}-adm-hint`}>{v.frequency === "one_time" ? t("admissionOnlyHint") : t("admissionOnlyMonthly")}</span></span>
+            </label>
+            {f.admissionOnly && <span className="hint bad" role="alert">{f.admissionOnly}</span>}
+          </div>
         </form>
       </Modal>
       {row && (
         <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} tone={row.active ? "er" : "ok"}
-          title={row.active ? t("archiveTitle", { name: row.name }) : t("restoreTitle", { name: row.name })}
+          title={row.active ? t("archiveTitle", { name: label }) : t("restoreTitle", { name: label })}
           description={row.active ? t("archiveBody") : t("restoreBody")}
           confirmLabel={row.active ? t("archive") : t("restore")}
           onConfirm={async () => {
@@ -95,6 +109,59 @@ export function FeeTypeButton({ row, assigned }: { row?: FeeTypeRow; /** Student
             setOpen(false);
           }} />
       )}
+    </>
+  );
+}
+
+/** "Add from template": the standard fee categories (021). The admin types each default amount; existing ones are skipped. */
+export function FeeTemplateButton({ templates, existing }: { templates: FeeTemplateRow[]; existing: FeeTypeRow[] }) {
+  const t = useTranslations("school.fees");
+  const tc = useTranslations("common");
+  const locale = useLocale();
+  const [open, setOpen] = useState(false);
+  const { busy, res, setRes, run } = useSave();
+  const [picked, setPicked] = useState<Record<string, { on: boolean; amount: string }>>({});
+  const lower = (x: string | null | undefined) => (x ?? "").trim().toLowerCase();
+  // Same "already there" rule as the SQL function: template key, or the same English or Bengali name (archived included).
+  const have = (x: FeeTemplateRow) => existing.some((f) => f.templateKey === x.key || lower(f.name) === lower(x.name) || (!!f.nameBn && lower(f.nameBn) === lower(x.name_bn)));
+  const show = () => { setPicked({}); setRes({}); setOpen(true); };
+  const chosen = templates.filter((x) => picked[x.key]?.on && !have(x));
+  const submit = async () => { if (await run(() => addFeeTemplates({ items: chosen.map((x) => ({ key: x.key, amount: picked[x.key].amount })) }))) setOpen(false); };
+  const f = res.fields ?? {};
+  return (
+    <>
+      <Button icon="layers" onClick={show} aria-haspopup="dialog">{t("template")}</Button>
+      <Modal open={open} onClose={() => !busy && setOpen(false)} busy={busy} title={t("templateTitle")} description={t("templateSub")}
+        footer={<><Button onClick={() => setOpen(false)} disabled={busy}>{tc("cancel")}</Button>
+          <Button variant="primary" loading={busy} disabled={chosen.length === 0} onClick={() => void submit()}>{t("templateAdd", { n: chosen.length })}</Button></>}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {res.error && <Notice tone="er">{res.error}</Notice>}
+          {Object.values(f).length > 0 && <Notice tone="er">{Object.values(f)[0]}</Notice>}
+          {templates.map((x) => {
+            const exists = have(x);
+            const s = picked[x.key] ?? { on: false, amount: "" };
+            const id = `ftp-${x.key}`;
+            const main = locale === "bn" ? x.name_bn : x.name;
+            const other = locale === "bn" ? x.name : x.name_bn;
+            return (
+              <div key={x.key} className="cf-row">
+                <label htmlFor={id} className={`cf-check ${exists ? "dis" : ""}`}>
+                  <input id={id} type="checkbox" disabled={exists} checked={exists || s.on}
+                    onChange={(e) => setPicked({ ...picked, [x.key]: { ...s, on: e.target.checked } })} />
+                  <span><b>{main}</b><span className="hint">
+                    <span lang={locale === "bn" ? "en" : "bn"}>{other}</span> · {x.frequency === "monthly" ? t("monthly") : t("oneTime")}
+                    {x.admission_only ? ` · ${t("admissionOnly")}` : ""}{exists ? ` · ${t("templateHave")}` : ""}</span></span>
+                </label>
+                <div className="cf-amt">
+                  <MoneyInput aria-label={t("templateAmountAria", { name: main })} placeholder={t("amountPh")} value={s.amount} disabled={exists || !s.on}
+                    onChange={(e) => setPicked({ ...picked, [x.key]: { ...s, amount: e.target.value } })} maxLength={11} />
+                </div>
+              </div>
+            );
+          })}
+          <div className="infob" role="note"><Icon name="info" /><span>{t("templateNote")}</span></div>
+        </div>
+      </Modal>
     </>
   );
 }
@@ -200,10 +267,10 @@ export function ClassFeesButton({ row, feeTypes }: { row: ClassRow; feeTypes: Fe
               <div key={f.id} className="cf-row">
                 <label className="cf-check" htmlFor={id}>
                   <input id={id} type="checkbox" checked={s.on} onChange={(e) => setV({ ...v, [f.id]: { ...s, on: e.target.checked } })} />
-                  <span><b>{f.name}</b><span className="hint">{f.frequency === "monthly" ? tf("monthly") : tf("oneTime")}{!f.active ? ` · ${tf("archived")}` : ""}</span></span>
+                  <span><b>{feeName(f, locale)}</b><span className="hint">{f.frequency === "monthly" ? tf("monthly") : tf("oneTime")}{f.admissionOnly ? ` · ${tf("admissionOnly")}` : ""}{!f.active ? ` · ${tf("archived")}` : ""}</span></span>
                 </label>
                 <div className="cf-amt">
-                  <MoneyInput aria-label={t("feeAmountAria", { name: f.name })} value={s.amount} disabled={!s.on}
+                  <MoneyInput aria-label={t("feeAmountAria", { name: feeName(f, locale) })} value={s.amount} disabled={!s.on}
                     onChange={(e) => setV({ ...v, [f.id]: { ...s, amount: e.target.value } })} maxLength={11} />
                 </div>
               </div>

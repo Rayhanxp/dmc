@@ -9,7 +9,7 @@ import { Notice } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icons";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
-import { className } from "@/components/school/class-name";
+import { className, feeName } from "@/components/school/class-name";
 import { formatMonth } from "@/i18n/format";
 import type { Locale } from "@/i18n/config";
 import { compareMoney, formatBDTFixed } from "@/lib/money";
@@ -20,7 +20,7 @@ import type { StudentStatus } from "@/lib/validators/students";
 // (when fees start or stop). The months shown here (`months`) are the same Dhaka months, read on the server.
 
 export type Months = { this: string; next: string; today: string };
-type Who = { id: string; name: string; code: string; status: StudentStatus; classId: string | null; className: string | null };
+type Who = { id: string; name: string; code: string; status: StudentStatus; classId: string | null; className: string | null; /** Admitted in Kosh this month (021). */ admittedThisMonth?: boolean };
 
 function useSave() {
   const toast = useToast();
@@ -145,9 +145,9 @@ export function AddStudentButton({ classes, feeTypes, months, defaultClass }: { 
                 <div key={x.id} className="cf-row">
                   <label className="cf-check" htmlFor={id}>
                     <input id={id} type="checkbox" checked={s.on} onChange={(e) => setFees({ ...fees, [x.id]: { ...s, on: e.target.checked } })} />
-                    <span><b>{x.name}</b><span className="hint">{x.frequency === "monthly" ? tf("monthly") : tf("oneTime")}</span></span>
+                    <span><b>{feeName(x, locale)}</b><span className="hint">{x.frequency === "monthly" ? tf("monthly") : tf("oneTime")}{x.admissionOnly ? ` · ${tf("admissionOnly")}` : ""}</span></span>
                   </label>
-                  <div className="cf-amt"><MoneyInput aria-label={t("feeAmountAria", { name: x.name })} value={s.amount} disabled={!s.on} maxLength={11}
+                  <div className="cf-amt"><MoneyInput aria-label={t("feeAmountAria", { name: feeName(x, locale) })} value={s.amount} disabled={!s.on} maxLength={11}
                     onChange={(e) => setFees({ ...fees, [x.id]: { ...s, amount: e.target.value } })} /></div>
                 </div>
               );
@@ -267,7 +267,7 @@ export function ClassChangeButton({ student, classes, feeTypes, months }: { stud
             <div className="cd pad" aria-live="polite">
               <div className="lb">{t("newFees", { month: next })}</div>
               {monthly.length === 0 ? <p className="hint">{t("noFees")}</p> : (
-                <ul className="plain">{monthly.map((f) => <li key={f.feeTypeId} className="row-between"><span>{f.type?.name}</span><span className="num">{formatBDTFixed(f.amount)}</span></li>)}</ul>
+                <ul className="plain">{monthly.map((f) => <li key={f.feeTypeId} className="row-between"><span>{f.type ? feeName(f.type, locale) : ""}</span><span className="num">{formatBDTFixed(f.amount)}</span></li>)}</ul>
               )}
               {oneTime > 0 && <p className="hint">{t("oneTimeSkipped", { n: oneTime })}</p>}
             </div>
@@ -295,7 +295,10 @@ export function StudentFeeButton({ student, feeTypes, months, row }: { student: 
   const [amount, setAmount] = useState(row?.amount ?? "");
   const [month, setMonth] = useState(ym(row?.start ?? months.this));
   const { busy, res, setRes, run } = useSave();
-  const type = feeTypes.find((x) => x.id === feeId) ?? (row ? { id: row.feeTypeId, name: row.name, frequency: row.frequency, amount: row.amount } : undefined);
+  const type = feeTypes.find((x) => x.id === feeId) ?? (row ? { id: row.feeTypeId, name: row.name, nameBn: row.nameBn, frequency: row.frequency, amount: row.amount, admissionOnly: row.admissionOnly } : undefined);
+  // Admission & Registration (admission-only) can be added by hand only right after admission, in the same month (021).
+  const choices = feeTypes.filter((x) => !x.admissionOnly || student.admittedThisMonth);
+  const rowName = row ? feeName(row, locale) : "";
   const oneTime = type?.frequency === "one_time";
   const next = formatMonth(ym(months.next), locale);
   const monthOptions = Array.from({ length: 12 }, (_, i) => {
@@ -311,9 +314,9 @@ export function StudentFeeButton({ student, feeTypes, months, row }: { student: 
   const formId = `sfee-${student.id}-${row?.id ?? "new"}`;
   return (
     <>
-      {row ? <Button size="sm" onClick={show} disabled={disabled} aria-label={t("changeAria", { name: row.name })}>{t("change")}</Button>
+      {row ? <Button size="sm" onClick={show} disabled={disabled} aria-label={t("changeAria", { name: rowName })}>{t("change")}</Button>
         : <Button size="sm" icon="plus" onClick={show} disabled={disabled} title={disabled ? t("onlyActive") : undefined}>{t("add")}</Button>}
-      <Modal open={open} onClose={() => !busy && setOpen(false)} busy={busy} title={row ? t("changeTitle", { name: row.name }) : t("addTitle")}
+      <Modal open={open} onClose={() => !busy && setOpen(false)} busy={busy} title={row ? t("changeTitle", { name: rowName }) : t("addTitle")}
         description={oneTime ? t("oneTimeSub") : t("monthlySub", { month: next })}
         footer={<>
           {row && <Button variant="danger" icon="archive" onClick={() => void save(true)} disabled={busy} className="mr-auto">{oneTime ? t("cancelFee") : t("stop", { month: next })}</Button>}
@@ -326,7 +329,7 @@ export function StudentFeeButton({ student, feeTypes, months, row }: { student: 
             <Field label={t("category")} required error={res.fields?.feeTypeId}>
               <Select value={feeId} onChange={(e) => { setFeeId(e.target.value); setAmount(feeTypes.find((x) => x.id === e.target.value)?.amount ?? ""); }}>
                 <option value="">{t("pick")}</option>
-                {feeTypes.map((x) => <option key={x.id} value={x.id}>{x.name} · {x.frequency === "monthly" ? tf("monthly") : tf("oneTime")}</option>)}
+                {choices.map((x) => <option key={x.id} value={x.id}>{feeName(x, locale)} · {x.frequency === "monthly" ? tf("monthly") : tf("oneTime")}</option>)}
               </Select>
             </Field>
           )}

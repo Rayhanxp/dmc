@@ -6,7 +6,7 @@ import { Chip } from "@/components/ui/chip";
 import { Kpi } from "@/components/ui/kpi";
 import { Pagination } from "@/components/ui/pagination";
 import { DataTable, ListRow } from "@/components/ui/table";
-import { className } from "@/components/school/class-name";
+import { className, feeName } from "@/components/school/class-name";
 import type { Locale } from "@/i18n/config";
 import { formatDate, formatDateTime, formatMonth } from "@/i18n/format";
 import { compareMoney, formatBDTFixed } from "@/lib/money";
@@ -24,7 +24,7 @@ export function StudentProfileView({ data, months, locale, page, readOnly }: { d
   const tm = useTranslations("payments.method");
   const s = data.student;
   const clsName = s.className ? className({ name: s.className, name_bn: s.classNameBn }, locale) : null;
-  const who = { id: s.id, name: s.name, code: s.code, status: s.status, classId: s.classId, className: clsName };
+  const who = { id: s.id, name: s.name, code: s.code, status: s.status, classId: s.classId, className: clsName, admittedThisMonth: s.admittedThisMonth };
   const active = s.status === "active";
   const owes = compareMoney(data.totals.outstanding, 0) > 0;
   const current = data.assignments.filter((a) => isCurrent(a, data.thisMonth));
@@ -42,18 +42,18 @@ export function StudentProfileView({ data, months, locale, page, readOnly }: { d
     <DataTable caption={caption} rows={rows} rowKey={(d) => d.period + d.name}
       columns={[
         { key: "m", header: t("colMonth"), rowHeader: true, cell: (d) => <span className="nw">{formatMonth(ym(d.period), locale)}</span> },
-        { key: "f", header: t("colFee"), cell: (d) => d.name },
+        { key: "f", header: t("colFee"), cell: (d) => feeName(d, locale) },
         { key: "d", header: t("colDue"), align: "right", cell: (d) => <span className="num nw">{formatBDTFixed(d.due)}</span> },
         { key: "p", header: t("colPaid"), align: "right", cell: (d) => <span className="num nw">{formatBDTFixed(d.paid)}</span> },
         { key: "o", header: t("colOutstanding"), align: "right", cell: (d) => <span className={`num nw ${compareMoney(d.outstanding, 0) > 0 ? "due" : "hint"}`}>{formatBDTFixed(d.outstanding)}</span> },
       ]}
-      mobile={(d) => <ListRow title={`${formatMonth(ym(d.period), locale)} · ${d.name}`} meta={t("dueMeta", { due: formatBDTFixed(d.due), paid: formatBDTFixed(d.paid) })}
+      mobile={(d) => <ListRow title={`${formatMonth(ym(d.period), locale)} · ${feeName(d, locale)}`} meta={t("dueMeta", { due: formatBDTFixed(d.due), paid: formatBDTFixed(d.paid) })}
         end={<span className={compareMoney(d.outstanding, 0) > 0 ? "due" : "hint"}>{formatBDTFixed(d.outstanding)}</span>} />} />
   );
 
   const feeRow = (a: Assignment, editable: boolean) => (
     <li key={a.id} className="fee-li">
-      <div className="m"><b>{a.name}</b><span className="hint">{freq(a)} · {span(a)}{ended(a) ? ` · ${ended(a)}` : ""}</span></div>
+      <div className="m"><b>{feeName(a, locale)}</b><span className="hint">{freq(a)} · {span(a)}{ended(a) ? ` · ${ended(a)}` : ""}</span></div>
       <span className="num nw">{formatBDTFixed(a.amount)}</span>
       {editable && !readOnly && <StudentFeeButton student={who} feeTypes={data.feeTypes} months={months} row={a} />}
     </li>

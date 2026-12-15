@@ -6,10 +6,11 @@ import type { Months } from "@/components/students/student-dialogs";
 export const MONTHS: Months = { this: "2026-12-01", next: "2027-01-01", today: "2026-12-15" };
 
 export const FEES: FeeOption[] = [
-  { id: "f1", name: "Monthly tuition", frequency: "monthly", amount: "1200.00" },
-  { id: "f4", name: "Computer lab", frequency: "monthly", amount: "300.00" },
-  { id: "f2", name: "Admission fee", frequency: "one_time", amount: "5000.00" },
-  { id: "f3", name: "Exam fee", frequency: "one_time", amount: "1500.00" },
+  { id: "f1", name: "Monthly Tuition Fee", nameBn: "মাসিক বেতন", frequency: "monthly", amount: "1200.00", admissionOnly: false },
+  { id: "f4", name: "Computer lab", nameBn: null, frequency: "monthly", amount: "300.00", admissionOnly: false },
+  { id: "f2", name: "Admission & Registration Fee", nameBn: "ভর্তি ও রেজিস্ট্রেশন ফি", frequency: "one_time", amount: "5000.00", admissionOnly: true },
+  { id: "f3", name: "Exam Fee", nameBn: "পরীক্ষা ফি", frequency: "one_time", amount: "1500.00", admissionOnly: false },
+  { id: "f5", name: "Form Fill-up Fee", nameBn: "ফরম ফিলআপ ফি", frequency: "one_time", amount: "2500.00", admissionOnly: false },
 ];
 
 export const CLASSES: ClassOption[] = [
@@ -36,26 +37,26 @@ export const PROFILE: StudentProfile = {
   student: {
     id: ID, code: "2026-0012", name: "Nusrat Jahan", classId: "c1", className: "Class 11 (HSC BMT)", classNameBn: "একাদশ শ্রেণি (এইচএসসি বিএমটি)",
     section: "A", roll: 12, guardianName: "Abdul Karim", guardianPhone: "01712345678", address: "House 12, Road 4, Mirpur 10, Dhaka",
-    admittedOn: "2026-07-01", status: "active", statusReason: null, statusChangedAt: null,
+    admittedOn: "2026-07-01", status: "active", statusReason: null, statusChangedAt: null, admittedThisMonth: false,
   },
   assignments: [
-    { id: "a1", feeTypeId: "f1", name: "Monthly tuition", frequency: "monthly", amount: "1200.00", start: "2026-07-01", end: "2026-12-01", active: true, endedReason: "fee_change" },
-    { id: "a5", feeTypeId: "f1", name: "Monthly tuition", frequency: "monthly", amount: "1000.00", start: "2027-01-01", end: null, active: true, endedReason: null },
-    { id: "a2", feeTypeId: "f4", name: "Computer lab", frequency: "monthly", amount: "300.00", start: "2026-07-01", end: null, active: true, endedReason: null },
-    { id: "a3", feeTypeId: "f2", name: "Admission fee", frequency: "one_time", amount: "5000.00", start: "2026-07-01", end: null, active: true, endedReason: null },
-    { id: "a4", feeTypeId: "f3", name: "Exam fee", frequency: "one_time", amount: "1500.00", start: "2027-02-01", end: null, active: true, endedReason: null },
+    { id: "a1", feeTypeId: "f1", name: "Monthly Tuition Fee", nameBn: "মাসিক বেতন", admissionOnly: false, frequency: "monthly", amount: "1200.00", start: "2026-07-01", end: "2026-12-01", active: true, endedReason: "fee_change" },
+    { id: "a5", feeTypeId: "f1", name: "Monthly Tuition Fee", nameBn: "মাসিক বেতন", admissionOnly: false, frequency: "monthly", amount: "1000.00", start: "2027-01-01", end: null, active: true, endedReason: null },
+    { id: "a2", feeTypeId: "f4", name: "Computer lab", nameBn: null, admissionOnly: false, frequency: "monthly", amount: "300.00", start: "2026-07-01", end: null, active: true, endedReason: null },
+    { id: "a3", feeTypeId: "f2", name: "Admission & Registration Fee", nameBn: "ভর্তি ও রেজিস্ট্রেশন ফি", admissionOnly: true, frequency: "one_time", amount: "5000.00", start: "2026-07-01", end: null, active: true, endedReason: null },
+    { id: "a4", feeTypeId: "f3", name: "Exam Fee", nameBn: "পরীক্ষা ফি", admissionOnly: false, frequency: "one_time", amount: "1500.00", start: "2027-02-01", end: null, active: true, endedReason: null },
   ],
   history: [{ kind: "admission", from: null, fromBn: null, to: "Class 11 (HSC BMT)", toBn: "একাদশ শ্রেণি (এইচএসসি বিএমটি)", month: "2026-07-01", reason: null, at: "2026-07-01T04:30:00Z" }],
   dues: [
-    { period: "2026-07-01", name: "Admission fee", due: "5000.00", paid: "5000.00", outstanding: "0.00" },
-    { period: "2026-07-01", name: "Monthly tuition", due: "1200.00", paid: "1200.00", outstanding: "0.00" },
-    { period: "2026-08-01", name: "Monthly tuition", due: "1200.00", paid: "1200.00", outstanding: "0.00" },
-    { period: "2026-09-01", name: "Monthly tuition", due: "1200.00", paid: "1200.00", outstanding: "0.00" },
-    { period: "2026-10-01", name: "Monthly tuition", due: "1200.00", paid: "600.00", outstanding: "600.00" },
-    { period: "2026-11-01", name: "Monthly tuition", due: "1200.00", paid: "0.00", outstanding: "1200.00" },
-    { period: "2026-11-01", name: "Computer lab", due: "300.00", paid: "0.00", outstanding: "300.00" },
-    { period: "2026-12-01", name: "Monthly tuition", due: "1200.00", paid: "0.00", outstanding: "1200.00" },
-    { period: "2026-12-01", name: "Computer lab", due: "300.00", paid: "0.00", outstanding: "300.00" },
+    { period: "2026-07-01", name: "Admission & Registration Fee", nameBn: "ভর্তি ও রেজিস্ট্রেশন ফি", due: "5000.00", paid: "5000.00", outstanding: "0.00" },
+    { period: "2026-07-01", name: "Monthly Tuition Fee", nameBn: "মাসিক বেতন", due: "1200.00", paid: "1200.00", outstanding: "0.00" },
+    { period: "2026-08-01", name: "Monthly Tuition Fee", nameBn: "মাসিক বেতন", due: "1200.00", paid: "1200.00", outstanding: "0.00" },
+    { period: "2026-09-01", name: "Monthly Tuition Fee", nameBn: "মাসিক বেতন", due: "1200.00", paid: "1200.00", outstanding: "0.00" },
+    { period: "2026-10-01", name: "Monthly Tuition Fee", nameBn: "মাসিক বেতন", due: "1200.00", paid: "600.00", outstanding: "600.00" },
+    { period: "2026-11-01", name: "Monthly Tuition Fee", nameBn: "মাসিক বেতন", due: "1200.00", paid: "0.00", outstanding: "1200.00" },
+    { period: "2026-11-01", name: "Computer lab", nameBn: null, due: "300.00", paid: "0.00", outstanding: "300.00" },
+    { period: "2026-12-01", name: "Monthly Tuition Fee", nameBn: "মাসিক বেতন", due: "1200.00", paid: "0.00", outstanding: "1200.00" },
+    { period: "2026-12-01", name: "Computer lab", nameBn: null, due: "300.00", paid: "0.00", outstanding: "300.00" },
   ],
   thisMonth: "2026-12-01",
   totals: { due: "12800.00", paid: "9200.00", outstanding: "3600.00" },

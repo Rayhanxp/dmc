@@ -44,6 +44,11 @@ r = await as(A, "authenticated", `insert into fee_type_templates values ('x','X'
 check("templates are read-only for admins", !r.ok, JSON.stringify(r));
 r = await as(null, "anon", `select * from fee_type_templates`);
 check("anon cannot read templates", !r.ok, JSON.stringify(r));
+r = await as(A, "authenticated", `select school_templates() t`);
+check("school_templates(): both lists in one read", r.ok && r.rows[0].t.classes.length === 7 && r.rows[0].t.fees.length === 4
+  && r.rows[0].t.fees[1].key === "form_fillup", JSON.stringify(r).slice(0, 200));
+r = await as(null, "anon", `select school_templates()`);
+check("anon cannot call school_templates", !r.ok, JSON.stringify(r));
 check("nothing is created automatically (no fee categories after migration)", (await count(`select count(*) n from fee_types`)) === 0);
 
 r = await as(A, "authenticated", `select add_fee_types_from_template('[{"key":"admission_registration","amount":"3000"},{"key":"monthly_tuition","amount":"1500.50"}]') n`);

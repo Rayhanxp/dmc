@@ -12,6 +12,7 @@ import { compareMoney, formatBDTFixed } from "@/lib/money";
 import { STUDENT_PAGE, type ListParams, type StudentList, type StudentRow } from "@/lib/students-data";
 import type { StudentStatus } from "@/lib/validators/students";
 import { AddStudentButton, type Months } from "./student-dialogs";
+import { ChargeClassButton } from "./charge-class-dialog";
 
 export const STATUS_TONE: Record<StudentStatus, Tone> = { active: "ok", inactive: "nt", graduated: "pr" };
 
@@ -38,7 +39,10 @@ export function StudentsView({ data, p, months, locale, basePath = "/students" }
 
   return (
     <>
-      <PageHeader title={t("title")} sub={t("sub")} actions={<AddStudentButton classes={data.classes} feeTypes={data.feeTypes} months={months} defaultClass={p.classId ?? undefined} />} />
+      <PageHeader title={t("title")} sub={t("sub")} actions={<>
+        <ChargeClassButton classes={data.classes} feeTypes={data.feeTypes} sections={data.sections} months={months} defaultClass={p.classId ?? undefined} />
+        <AddStudentButton classes={data.classes} feeTypes={data.feeTypes} months={months} defaultClass={p.classId ?? undefined} />
+      </>} />
       <Tabs label={t("statusTabs")} value={p.status} items={[
         { value: "active", label: ts("active"), count: data.counts.active, href: tabHref("active") },
         { value: "inactive", label: ts("inactive"), count: data.counts.inactive, href: tabHref("inactive") },
