@@ -254,5 +254,26 @@ const rev = (sid, ps) => `select reverse_remittance('${sid}', 'Money never reach
   console.log(`info C13: ${approvedN}/10 rounds approved (the reversal took the lock first), the rest refused at approval`);
 }
 
+// C14 (021): 10 parallel confirms of the same class charge -> each student charged exactly once, one audit row.
+//      10 parallel "add from template" -> one category, one audit row.
+{
+  const cls = id(), exam = id();
+  await admin.query(`
+    insert into classes(id,institution_id,name) values ('${cls}','${IA}','Class C14');
+    insert into fee_types(id,institution_id,name,frequency,default_amount) values ('${exam}','${IA}','Exam C14','one_time',500);
+    ${Array.from({ length: 30 }, (_, i) => `insert into students(institution_id,student_code,full_name,class_id) values ('${IA}','C14-${i}','C14 ${i}','${cls}');`).join("\n")}`);
+  const month = (await q(`select (_this_month() + interval '1 month')::date::text m`))[0].m;
+  let res = await race(A, Array.from({ length: 10 }, () => `select charge_class_fee('${cls}', null, '${exam}', date '${month}', null, true) p`));
+  const created = res.filter((r) => r.ok).reduce((n, r) => n + r.rows[0].p.created, 0);
+  check("C14: 10 parallel class charges: no error", res.every((r) => r.ok), JSON.stringify(res.filter((r) => !r.ok).map((r) => r.err).slice(0, 2)));
+  check("C14: 30 students charged exactly once in total", created === 30
+    && (await q(`select count(*)::int n from fee_assignments where fee_type_id='${exam}'`))[0].n === 30, `created=${created}`);
+  check("C14: one audit row", (await q(`select count(*)::int n from audit_logs where action='class_fee_charge' and entity_id='${cls}'`))[0].n === 1);
+  res = await race(A, Array.from({ length: 10 }, () => `select add_fee_types_from_template('[{"key":"form_fillup","amount":"300"}]') n`));
+  check("C14: 10 parallel template adds: one category, one audit row", res.every((r) => r.ok)
+    && (await q(`select count(*)::int n from fee_types where institution_id='${IA}' and template_key='form_fillup'`))[0].n === 1
+    && (await q(`select count(*)::int n from audit_logs where action='fee_types_from_template'`))[0].n === 1, JSON.stringify(res.filter((r) => !r.ok).slice(0, 1)));
+}
+
 await admin.end();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

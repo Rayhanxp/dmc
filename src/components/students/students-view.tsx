@@ -12,11 +12,14 @@ import { compareMoney, formatBDTFixed } from "@/lib/money";
 import { STUDENT_PAGE, type ListParams, type StudentList, type StudentRow } from "@/lib/students-data";
 import type { StudentStatus } from "@/lib/validators/students";
 import { AddStudentButton, type Months } from "./student-dialogs";
+import { ChargeClassButton, type ChargeSample } from "./charge-class-dialog";
 
 export const STATUS_TONE: Record<StudentStatus, Tone> = { active: "ok", inactive: "nt", graduated: "pr" };
 
 /** Students list (`/students`). Pure view: the URL is the state (GET form + link tabs), one page from SQL. */
-export function StudentsView({ data, p, months, locale, basePath = "/students" }: { data: StudentList; p: ListParams; months: Months; locale: Locale; basePath?: string }) {
+export function StudentsView({ data, p, months, locale, basePath = "/students", chargeSample }: {
+  data: StudentList; p: ListParams; months: Months; locale: Locale; basePath?: string; /** dev previews only */ chargeSample?: ChargeSample;
+}) {
   const t = useTranslations("students");
   const ts = useTranslations("students.status");
   const classes = new Map(data.classes.map((c) => [c.id, c]));
@@ -38,7 +41,10 @@ export function StudentsView({ data, p, months, locale, basePath = "/students" }
 
   return (
     <>
-      <PageHeader title={t("title")} sub={t("sub")} actions={<AddStudentButton classes={data.classes} feeTypes={data.feeTypes} months={months} defaultClass={p.classId ?? undefined} />} />
+      <PageHeader title={t("title")} sub={t("sub")} actions={<>
+        <ChargeClassButton classes={data.classes} feeTypes={data.feeTypes} sections={data.sections} months={months} defaultClass={p.classId ?? undefined} sample={chargeSample} />
+        <AddStudentButton classes={data.classes} feeTypes={data.feeTypes} months={months} defaultClass={p.classId ?? undefined} />
+      </>} />
       <Tabs label={t("statusTabs")} value={p.status} items={[
         { value: "active", label: ts("active"), count: data.counts.active, href: tabHref("active") },
         { value: "inactive", label: ts("inactive"), count: data.counts.inactive, href: tabHref("inactive") },

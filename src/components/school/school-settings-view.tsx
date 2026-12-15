@@ -6,8 +6,8 @@ import { DataTable, ListRow } from "@/components/ui/table";
 import { formatBDTFixed, sumMoney } from "@/lib/money";
 import type { Locale } from "@/i18n/config";
 import type { ClassRow, FeeTypeRow, SchoolSettings } from "@/lib/school-data";
-import { className } from "./class-name";
-import { ClassButton, ClassFeesButton, FeeTypeButton, TemplateButton } from "./school-dialogs";
+import { className, feeName, feeOtherName } from "./class-name";
+import { ClassButton, ClassFeesButton, FeeTemplateButton, FeeTypeButton, TemplateButton } from "./school-dialogs";
 
 /**
  * Institution Admin → Settings (design/IA-Settings.dc.html): fee categories and classes, the two parts that work in
@@ -19,14 +19,14 @@ export function SchoolSettingsView({ data, locale }: { data: SchoolSettings; loc
   const tf = useTranslations("school.fees");
   const tk = useTranslations("school.classes");
   const assigned = new Set(data.assignedFeeTypes);
-  const feeName = new Map(data.feeTypes.map((f) => [f.id, f]));
+  const feeById = new Map(data.feeTypes.map((f) => [f.id, f]));
   const classes = [...data.classes].sort((a, b) => Number(a.archived) - Number(b.archived));
   const billing = (f: FeeTypeRow) => (f.frequency === "monthly" ? tf("monthly") : tf("oneTime"));
   const status = (on: boolean) => (on ? <Chip tone="ok">{tf("active")}</Chip> : <Chip tone="nt">{tf("archived")}</Chip>);
   /** "2 fees · ৳ 3,500.00 monthly" — the monthly sum is exact (paisa), one-time fees are only counted. */
   const feeSummary = (c: ClassRow) => {
     if (c.fees.length === 0) return <span className="hint">{tk("noFees")}</span>;
-    const monthly = c.fees.filter((x) => feeName.get(x.feeTypeId)?.frequency === "monthly").map((x) => x.amount);
+    const monthly = c.fees.filter((x) => feeById.get(x.feeTypeId)?.frequency === "monthly").map((x) => x.amount);
     return <span>{tk("feeCount", { n: c.fees.length })}{monthly.length > 0 && <> · <span className="num nw">{formatBDTFixed(sumMoney(monthly))}</span> {tk("perMonth")}</>}</span>;
   };
   const soon = (label: string) => <span className="set-soon" aria-disabled="true">{label} <Chip tone="nt">{t("soon")}</Chip></span>;
@@ -45,20 +45,23 @@ export function SchoolSettingsView({ data, locale }: { data: SchoolSettings; loc
         </nav>
         <div className="set-body">
           <section className="cd clip" id="fees" aria-labelledby="set-fees">
-            <div className="hd">
+            <div className="hd wrap">
               <div><div className="ch1" id="set-fees">{tf("title")}</div><div className="sub">{tf("sub")}</div></div>
-              <FeeTypeButton />
+              <div className="hd-actions"><FeeTemplateButton templates={data.feeTemplates} existing={data.feeTypes} /><FeeTypeButton /></div>
             </div>
             <DataTable caption={tf("title")} rows={data.feeTypes} rowKey={(r) => r.id}
               state={data.feeTypes.length === 0 ? { kind: "empty", icon: "receipt", title: tf("empty"), hint: tf("emptyHint") } : undefined}
               columns={[
-                { key: "n", header: tf("colName"), rowHeader: true, cell: (r) => <b>{r.name}</b> },
-                { key: "b", header: tf("colBilling"), cell: billing },
+                { key: "n", header: tf("colName"), rowHeader: true, cell: (r) => {
+                  const other = feeOtherName(r, locale);
+                  return <div><b>{feeName(r, locale)}</b>{other && <div className="hint" lang={locale === "bn" ? "en" : "bn"}>{other}</div>}</div>;
+                } },
+                { key: "b", header: tf("colBilling"), cell: (r) => <>{billing(r)}{r.admissionOnly && <div><Chip tone="pr">{tf("admissionOnly")}</Chip></div>}</> },
                 { key: "d", header: tf("colDefault"), align: "right", cell: (r) => <span className="num nw">{formatBDTFixed(r.amount)}</span> },
                 { key: "s", header: tf("colStatus"), cell: (r) => status(r.active) },
                 { key: "a", header: <span className="sr-only">{tf("edit")}</span>, align: "right", width: "90px", cell: (r) => <FeeTypeButton row={r} assigned={assigned.has(r.id)} /> },
               ]}
-              mobile={(r) => <ListRow title={r.name} meta={<>{billing(r)} · <span className="num nw">{formatBDTFixed(r.amount)}</span> · {r.active ? tf("active") : tf("archived")}</>}
+              mobile={(r) => <ListRow title={feeName(r, locale)} meta={<>{billing(r)}{r.admissionOnly ? <> · {tf("admissionOnly")}</> : null} · <span className="num nw">{formatBDTFixed(r.amount)}</span> · {r.active ? tf("active") : tf("archived")}</>}
                 end={<FeeTypeButton row={r} assigned={assigned.has(r.id)} />} />} />
           </section>
 

@@ -61,7 +61,7 @@ insert into institutions(id, name, code) select ('00000000-0000-4000-b000-000000
 insert into institution_admins select ('00000000-0000-4000-a000-00000000000' || i)::uuid, ('00000000-0000-4000-b000-00000000000' || i)::uuid from generate_series(1, 5) i;
 insert into fee_types(institution_id, name, frequency, default_amount)
   select i.id, f.name, f.freq::fee_frequency, f.amt from institutions i,
-  (values ('Tuition', 'monthly', 1200), ('Admission', 'one_time', 5000), ('Lab', 'monthly', 300)) f(name, freq, amt);
+  (values ('Tuition', 'monthly', 1200), ('Admission', 'one_time', 5000), ('Lab', 'monthly', 300), ('Exam', 'one_time', 800)) f(name, freq, amt);
 insert into classes(institution_id, name, sort_order) select i.id, 'Class ' || n, n * 10 from institutions i, generate_series(1, 12) n;
 insert into class_fees(institution_id, class_id, fee_type_id, amount)
   select c.institution_id, c.id, f.id, f.default_amount from classes c join fee_types f on f.institution_id = c.institution_id and f.name in ('Tuition', 'Admission');
@@ -195,6 +195,20 @@ await measure("Profile (details, fees, dues, totals)", `select student_profile('
 await measure("Profile payments, page 1 (+count)", `select id, receipt_no, amount, method, paid_at, status, count(*) over () from payments
   where institution_id = '${INST}' and student_id = '${pick.id}' order by paid_at desc, id limit 10`);
 await measure("Settings: class summary", `select * from class_summary('${INST}')`, "class_summary", [INST], AGG_BUDGET_MS);
+// 021: charge a one-time fee to a whole class (biggest class ≈ 500 students). Preview reads only; the first confirm
+// writes ≈ 475 assignments + obligations (this month) + 1 audit row; a second confirm is the idempotent path.
+const exam = (await query(`select id from fee_types where institution_id = $1 and name = 'Exam'`, [INST])).rows[0].id;
+const big = (await query(`select class_id, count(*) n from students where institution_id = $1 and status = 'active' group by class_id order by n desc limit 2`, [INST])).rows;
+const thisMonth = (await query(`select _this_month()::text m`)).rows[0].m;
+await measure(`Charge class: preview (${big[0].n} active)`, `select charge_class_fee('${big[0].class_id}', null, '${exam}', '${thisMonth}', null, false)`);
+{
+  const s0 = performance.now();
+  const r = (await query(`select charge_class_fee('${big[1].class_id}', null, '${exam}', '${thisMonth}', null, true) p`)).rows[0].p;
+  const ms = performance.now() - s0;
+  const created = (typeof r === "string" ? JSON.parse(r) : r).created;
+  results.push({ name: `Charge class: confirm (${created} created)`, budget: AGG_BUDGET_MS, median: ms, exe: ms, scans: ["(single write, timed once)"], ok: ms <= AGG_BUDGET_MS });
+}
+await measure("Charge class: confirm again (no-op)", `select charge_class_fee('${big[1].class_id}', null, '${exam}', '${thisMonth}', null, true)`);
 await measure("Collect (legacy): students owing", `select student_id, outstanding from v_student_dues where outstanding > 0`, null, null, AGG_BUDGET_MS);
 await exec("reset role");
 

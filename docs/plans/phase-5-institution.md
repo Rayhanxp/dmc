@@ -1,6 +1,6 @@
 # Plan: Phase 5 — Institution Admin screens
 
-**অবস্থা:** অনুমোদিত (developer), নিচের সিদ্ধান্তসহ। 5.1 merged (PR #16)। 5.2 চলছে। **Voucher: Variant B (A4, দুটি কপি)** — developer-এর সিদ্ধান্ত (§৪ক); বানানো হবে PR 5.3-এ।
+**অবস্থা:** অনুমোদিত (developer), নিচের সিদ্ধান্তসহ। 5.1 merged (PR #16), 5.2 merged (PR #17)। 5.2b চলছে। **Voucher: Variant B (A4, দুটি কপি)** — developer-এর সিদ্ধান্ত (§৪ক); বানানো হবে PR 5.3-এ।
 ভিত্তি: `docs/plans/profiles-classes.md` (অনুমোদিত), `design/IA-*.dc.html`, `design/Modals.dc.html`, `design/Mobile.dc.html`, `docs/plans/performance-budget.md`।
 
 ## ০. এখন কী আছে (main `64ab59e`)
@@ -47,7 +47,8 @@
 |---|---|---|---|---|
 | **5.1** | শ্রেণি আর ফি category | `019_classes_fee_types.sql` | S9, S10 | ছাত্র, ভর্তি আর promotion সব `class_fees`-এর ওপর নির্ভর করে |
 | **5.2** | ছাত্রছাত্রী | `020a_student_graduated.sql` (**একা চালাতে হবে**), `020b_students.sql`, `020c_rls_initplan.sql` | S2, S3 | সমস্যা ১ ও ২-এর সমাধান; promotion-এর ভিত্তি (`change_student_class`, history); `graduated` status এখানে (D1) |
-| **5.3** | আদায়, receipt voucher, বকেয়া | হয়তো `021_collect.sql` (শুধু index/read function লাগলে) | S5, S6, S4 | ছাত্র ঠিক হলে তবেই আদায়; `/dues` nav চালু; developer-এর বাছাই করা voucher (§৪ক) |
+| **5.2b** | ফি ক্যাটাগরি template, বাংলা নাম, "শুধু ভর্তির সময়", পুরো ক্লাসে এককালীন ফি | `021_fee_templates.sql` | S10, S2 | developer-এর addendum (§৮) |
+| **5.3** | আদায়, receipt voucher, বকেয়া + পুরনো বকেয়া, মওকুফ | `022_collect.sql` (খসড়া) | S5, S6, S4 | ছাত্র ঠিক হলে তবেই আদায়; `/dues` nav চালু; voucher (§৪ক); বিস্তারিত প্রস্তাব: `docs/plans/phase-5-3-collect.md` |
 | **5.4** | আয়-খরচ (খরচের category সহ, D5) আর HQ-তে জমা | `0xx_expense_categories.sql` | S7, S8 | পুরনো `finance.ts`, `payments.ts` সরবে |
 | **5.6** | বর্ষশেষের promotion | `0xx_promotion.sql` (`graduated` আগেই 5.2-এ এসেছে) | S11 | সবচেয়ে ঝুঁকির; 5.2-এর class-change নিয়ম পরীক্ষিত হওয়ার পর |
 | **5.5** | Dashboard | সম্ভবত নেই (`institution_period_totals` আছে) | S1 | সব data-র উৎস তৈরি হওয়ার পর শেষে; allowlist-এর `phase5` অংশ খালি হবে |
@@ -133,3 +134,10 @@
 - **020b:** নতুন column/টেবিল/function শুধু যোগ হয়েছে; পুরনো data বদলায়নি। ফেরাতে: `grant insert, update on students, fee_assignments to authenticated;` + 003-এর `students_ins/upd`, `fee_assignments_ins/upd` policy আবার তৈরি; নতুন function drop। নতুন column ও `student_class_history` রেখে দেওয়া নিরাপদ (পুরনো code সেগুলো পড়ে না)। কোনো ledger row (obligation/payment) মোছা হয় না।
 - **020a:** Postgres-এ enum মান মোছা যায় না; থাকলে ক্ষতি নেই। কোনো ছাত্র `graduated` হয়ে থাকলে rollback-এর আগে তাকে `inactive` করুন (audited function দিয়ে)।
 
+
+## ৮. PR 5.2b — ফি ক্যাটাগরি template ও পুরো ক্লাসে এককালীন ফি (developer-এর addendum)
+- **ক্যাটাগরি (template, কিছুই নিজে থেকে তৈরি হয় না):** (১) Admission & Registration Fee / ভর্তি ও রেজিস্ট্রেশন ফি — এককালীন, **শুধু ভর্তির সময়**; (২) Form Fill-up Fee / ফরম ফিলআপ ফি — এককালীন, নির্দিষ্ট শ্রেণিতে; (৩) Monthly Tuition Fee / মাসিক বেতন — মাসিক; (৪) Exam Fee / পরীক্ষা ফি — এককালীন, বছরে কয়েকবার। Receipt-এ ইংরেজি নাম।
+- **021:** `fee_types.name_bn`, `template_key`, `admission_only` (শুধু এককালীন — DB check); `fee_type_templates` (read-only); `add_fee_types_from_template` (admin প্রতিটির টাকা লেখেন; একই key বা একই ইংরেজি/বাংলা নাম থাকলে বাদ; audited); `create/update_fee_type`-এ বাংলা নাম ও admission-only (audited)।
+- **"শুধু ভর্তির সময়":** ভর্তিতে (শ্রেণির default বা বাছাই করা তালিকা) ধার্য হয়। শ্রেণি বদলে নয় (020b আগে থেকেই শুধু মাসিক ফি শুরু করে), পুরো ক্লাসে নয়, promotion-এ নয় (5.6-কে এই নিয়ম মানতে হবে)। হাতে যোগ: শুধু যে ছাত্র **এই মাসে** Kosh-এ ভর্তি হয়েছে (ভর্তির সময় ভুলে গেলে ঠিক করার জন্য)।
+- **`charge_class_fee(class, section, fee, month, amount, confirm)`:** সক্রিয় ছাত্র মাত্র; এককালীন ও admission-only নয় এমন ক্যাটাগরি; মাস = এই মাস … +11 (আগের মাস কখনো নয়); টাকা না দিলে শ্রেণির default, না থাকলে ক্যাটাগরির default; `confirm = false` = preview (কিছু লেখে না: ছাত্র সংখ্যা, আগেই আছে, প্রোফাইলে বাতিল করা, নতুন, মোট — সব SQL-এ); confirm = একটি set-based insert, ছাত্র/ক্যাটাগরি/মাস-প্রতি idempotent, এই মাস হলে সাথে সাথে বকেয়া; একটি audit row (`class_fee_charge`)। প্রোফাইলে কারো ওই মাসের ফি বাতিল করা থাকলে সেটা আবার চালু হয় না।
+- **Rollback (5.2b):** code আগের deployment-এ; DB: `drop function charge_class_fee(uuid, text, uuid, date, numeric, boolean), add_fee_types_from_template(jsonb), school_templates();` তারপর `create/update_fee_type` 019-এর ৩/৪-parameter রূপে ফেরানো (019 ফাইল থেকে দুটো function + grant), `set_student_fee` ও `student_profile` 020b-র রূপে। নতুন column (`name_bn`, `template_key`, `admission_only`) আর `fee_type_templates` রেখে দেওয়া নিরাপদ (পুরনো code পড়ে না)। ক্লাসে ধার্য করা ফি **ledger** — মোছা হয় না; ভুল হলে ভবিষ্যৎ মাসেরটা প্রোফাইল থেকে বাতিল, ধার্য হয়ে গেলে 5.3-এর মওকুফ।

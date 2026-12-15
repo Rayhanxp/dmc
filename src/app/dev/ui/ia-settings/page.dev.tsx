@@ -3,7 +3,7 @@ import { InstitutionShell } from "@/components/shell/app-shell";
 import { institutionNav } from "@/components/shell/nav-config";
 import { NavPathOverride } from "@/components/shell/nav";
 import { SchoolSettingsView } from "@/components/school/school-settings-view";
-import type { SchoolSettings, TemplateRow } from "@/lib/school-data";
+import type { FeeTemplateRow, SchoolSettings, TemplateRow } from "@/lib/school-data";
 import type { Locale } from "@/i18n/config";
 
 export const metadata = { title: "Kosh · Institution settings preview (dev)" };
@@ -20,14 +20,23 @@ const TEMPLATES: TemplateRow[] = [
   { key: "masters_ma", level: "masters", name: "MA", name_bn: "এমএ", board: "National University" },
 ];
 
+// Same 4 rows as migration 021's fee_type_templates.
+const FEE_TEMPLATES: FeeTemplateRow[] = [
+  { key: "admission_registration", name: "Admission & Registration Fee", name_bn: "ভর্তি ও রেজিস্ট্রেশন ফি", frequency: "one_time", admission_only: true },
+  { key: "form_fillup", name: "Form Fill-up Fee", name_bn: "ফরম ফিলআপ ফি", frequency: "one_time", admission_only: false },
+  { key: "monthly_tuition", name: "Monthly Tuition Fee", name_bn: "মাসিক বেতন", frequency: "monthly", admission_only: false },
+  { key: "exam", name: "Exam Fee", name_bn: "পরীক্ষা ফি", frequency: "one_time", admission_only: false },
+];
+
 const DATA: SchoolSettings = {
   feeTypes: [
-    { id: "f1", name: "Monthly tuition", frequency: "monthly", amount: "1200.00", active: true },
-    { id: "f2", name: "Admission fee", frequency: "one_time", amount: "5000.00", active: true },
-    { id: "f3", name: "Exam fee", frequency: "one_time", amount: "1500.00", active: true },
-    { id: "f4", name: "Computer lab", frequency: "monthly", amount: "300.00", active: true },
-    { id: "f5", name: "Session charge 2025", frequency: "one_time", amount: "2000.00", active: false },
+    { id: "f1", name: "Monthly Tuition Fee", nameBn: "মাসিক বেতন", frequency: "monthly", amount: "1200.00", active: true, admissionOnly: false, templateKey: "monthly_tuition" },
+    { id: "f2", name: "Admission & Registration Fee", nameBn: "ভর্তি ও রেজিস্ট্রেশন ফি", frequency: "one_time", amount: "5000.00", active: true, admissionOnly: true, templateKey: "admission_registration" },
+    { id: "f3", name: "Exam Fee", nameBn: "পরীক্ষা ফি", frequency: "one_time", amount: "1500.00", active: true, admissionOnly: false, templateKey: "exam" },
+    { id: "f4", name: "Computer lab", nameBn: null, frequency: "monthly", amount: "300.00", active: true, admissionOnly: false, templateKey: null },
+    { id: "f5", name: "Session charge 2025", nameBn: null, frequency: "one_time", amount: "2000.00", active: false, admissionOnly: false, templateKey: null },
   ],
+  feeTemplates: FEE_TEMPLATES,
   assignedFeeTypes: ["f1", "f2"],
   templates: TEMPLATES,
   classes: [

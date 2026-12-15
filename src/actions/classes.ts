@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import type { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
-import { classFeesSchema, classSchema, feeTypeSchema, templateSchema, toggleSchema } from "@/lib/validators/classes";
+import { chargeClassSchema, classFeesSchema, classSchema, feeTemplateSchema, feeTypeSchema, templateSchema, toggleSchema } from "@/lib/validators/classes";
 import { branded, type ActionResult, type Msg } from "@/i18n/msg";
 import { zodFieldMessages, zodMessage } from "@/i18n/zod";
 
@@ -22,7 +22,14 @@ async function dbError(error: { code?: string; message: string }, op: string): P
   const m = error.message;
   const field = (f: string, msg: Msg): FormResult => ({ error: t("fix"), fields: { [f]: msg } });
   if (/duplicate_class/.test(m)) return field("name", t("duplicateClass"));
+  if (/duplicate_fee_type_bn/.test(m)) return field("nameBn", t("duplicateFeeTypeBn"));
   if (/duplicate_fee_type/.test(m) && op !== "set_class_fees") return field("name", t("duplicateFeeType"));
+  if (/invalid_admission_only/.test(m)) return field("admissionOnly", t("admissionOnlyOneTime"));
+  if (/admission_only/.test(m)) return { error: t("admissionOnly") };
+  if (/not_one_time/.test(m)) return field("feeTypeId", t("notOneTime"));
+  if (/invalid_month/.test(m)) return field("month", t("invalidMonth"));
+  if (/invalid_class/.test(m)) return field("classId", t("classUnavailable"));
+  if (/unknown_template|nothing_selected/.test(m)) return { error: t("templateUnavailable") };
   if (/frequency_in_use/.test(m)) return field("frequency", t("frequencyInUse"));
   if (/name_too_short|name_required/.test(m)) return field("name", t("nameRequired"));
   if (/name_too_long/.test(m)) return field("name", t("nameTooLong"));
@@ -41,15 +48,14 @@ async function parse<S extends z.ZodTypeAny>(schema: S, input: unknown): Promise
   return { fail: { error: Object.keys(fields).length ? branded(await getTranslations("school.errors"))("fix") : await zodMessage(p.error), fields } };
 }
 
-export async function saveFeeType(input: { id?: string; name: string; frequency: string; amount: string }): Promise<FormResult> {
+export async function saveFeeType(input: { id?: string; name: string; nameBn?: string; frequency: string; amount: string; admissionOnly?: boolean }): Promise<FormResult> {
   await requireRole("institution_admin");
   const p = await parse(feeTypeSchema, input);
   if ("fail" in p) return p.fail;
-  const { id, name, frequency, amount } = p.data;
+  const { id, name, nameBn, frequency, amount, admissionOnly } = p.data;
   const sb = await createClient();
-  const { error } = id
-    ? await sb.rpc("update_fee_type", { p_id: id, p_name: name, p_frequency: frequency, p_default_amount: amount })
-    : await sb.rpc("create_fee_type", { p_name: name, p_frequency: frequency, p_default_amount: amount });
+  const args = { p_name: name, p_name_bn: nameBn ?? null, p_frequency: frequency, p_default_amount: amount, p_admission_only: admissionOnly };
+  const { error } = id ? await sb.rpc("update_fee_type", { p_id: id, ...args }) : await sb.rpc("create_fee_type", args);
   if (error) return dbError(error, id ? "update_fee_type" : "create_fee_type");
   refresh();
   const t = branded(await getTranslations("school.fees"));
@@ -115,4 +121,39 @@ export async function addTemplateClasses(input: { keys: string[] }): Promise<For
   const t = branded(await getTranslations("school.classes"));
   const n = Number(data ?? 0);
   return { ok: n > 0 ? t("templateAdded", { n }) : t("templateNone") };
+}
+
+export async function addFeeTemplates(input: { items: { key: string; amount: string }[] }): Promise<FormResult> {
+  await requireRole("institution_admin");
+  const p = await parse(feeTemplateSchema, input);
+  if ("fail" in p) return p.fail;
+  const { data, error } = await (await createClient()).rpc("add_fee_types_from_template", { p_items: p.data.items });
+  if (error) return dbError(error, "add_fee_types_from_template");
+  refresh();
+  const t = branded(await getTranslations("school.fees"));
+  const n = Number(data ?? 0);
+  return { ok: n > 0 ? t("templateAdded", { n }) : t("templateNone") };
+}
+
+/** The numbers charge_class_fee returns (money as exact text). */
+export type ChargePreview = { students: number; already: number; cancelled: number; new: number; amount: string; total: string; month: string; created: number };
+export type ChargeResult = FormResult & { preview?: ChargePreview };
+
+/** Preview (confirm = false, writes nothing) or charge a one-time fee to every active student of a class (+ section). */
+export async function chargeClassFee(input: { classId: string; section?: string; feeTypeId: string; month: string; amount?: string; confirm: boolean }): Promise<ChargeResult> {
+  await requireRole("institution_admin");
+  const p = await parse(chargeClassSchema, input);
+  if ("fail" in p) return p.fail;
+  const d = p.data;
+  const { data, error } = await (await createClient()).rpc("charge_class_fee", {
+    p_class: d.classId, p_section: d.section ?? null, p_fee_type: d.feeTypeId, p_month: `${d.month}-01`, p_amount: d.amount ?? null, p_confirm: d.confirm,
+  });
+  if (error) return dbError(error, "charge_class_fee");
+  const r = data as ChargePreview;
+  const preview: ChargePreview = { students: Number(r.students), already: Number(r.already), cancelled: Number(r.cancelled), new: Number(r.new),
+    amount: String(r.amount), total: String(r.total), month: String(r.month), created: Number(r.created) };
+  if (!d.confirm) return { preview };
+  refresh();
+  const t = branded(await getTranslations("students.charge"));
+  return { preview, ok: preview.created > 0 ? t("done", { n: preview.created }) : t("doneNone") };
 }

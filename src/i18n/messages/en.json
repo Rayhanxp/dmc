@@ -12,7 +12,8 @@
     "noDataYet": "No data yet",
     "all": "All",
     "show": "Show",
-    "appDescription": "Multi-institution financial management"
+    "appDescription": "Multi-institution financial management",
+    "stagingBadge": "STAGING · test data"
   },
   "language": {
     "label": "Language",
@@ -120,7 +121,10 @@
     "roll": "Roll is a number from 1 to 99999",
     "date": "Pick a date",
     "reason": "Reason can be at most 300 characters",
-    "month": "Pick a month"
+    "month": "Pick a month",
+    "admissionOnlyOneTime": "Only a one-time category can be \"only at admission\"",
+    "pickClass": "Choose a class",
+    "pickCategory": "Choose a fee category"
   },
   "ui": {
     "pagination": "Pagination",
@@ -187,7 +191,10 @@
       "student_graduate": "Student graduated",
       "student_reactivate": "Student reactivated",
       "student_class_change": "Student class changed",
-      "student_fee_set": "Student fee changed"
+      "student_fee_set": "Student fee changed",
+      "fee_types_from_template": "Fee categories added from template",
+      "class_fee_charge": "One-time fee charged to a class",
+      "staging_seed": "Synthetic data added (staging)"
     },
     "sub": "Every money action and account change, newest first. Entries cannot be edited or deleted.",
     "filtersAria": "Audit log filters",
@@ -234,7 +241,7 @@
       "approved_at": "Approved on",
       "frequency": "Billing",
       "count": "Count",
-      "names": "Classes",
+      "names": "Names",
       "before": "Before:",
       "after": "After:",
       "changes": "Changed:",
@@ -252,7 +259,12 @@
       "guardian_name": "Guardian",
       "guardian_phone": "Guardian phone",
       "admitted_on": "Admitted",
-      "class": "Class"
+      "class": "Class",
+      "students": "Students",
+      "total": "Total",
+      "admission_only": "Only at admission",
+      "yes": "Yes",
+      "no": "No"
     }
   },
   "charts": {
@@ -1009,7 +1021,23 @@
       "saved": "{name} saved",
       "created": "{name} added",
       "archivedOk": "Category archived",
-      "restored": "Category restored"
+      "restored": "Category restored",
+      "nameHint": "In English. Printed on receipts, e.g. Exam Fee.",
+      "nameBn": "Bangla name",
+      "nameBnHint": "Shown when the app is in Bangla. Receipts always print the English name.",
+      "admissionOnly": "Only at admission",
+      "admissionOnlyHint": "Charged only when a student is admitted, never on class change or promotion, and never to a whole class.",
+      "admissionOnlyMonthly": "Only a one-time category can be \"only at admission\".",
+      "template": "Add from template",
+      "templateTitle": "Add fee categories from template",
+      "templateSub": "Tick the standard categories you charge and type each default amount.",
+      "templateAdd": "{n, plural, =0 {Add} one {Add 1 category} other {Add {n} categories}}",
+      "templateHave": "already added",
+      "templateAmountAria": "Default amount for {name}",
+      "amountPh": "Amount",
+      "templateNote": "Only a suggested list: nothing is added unless you tick it. A category that is already there (same name in English or Bangla) is never added twice.",
+      "templateAdded": "{n, plural, one {1 category added} other {{n} categories added}}",
+      "templateNone": "Nothing new to add"
     },
     "classes": {
       "title": "Classes and groups",
@@ -1089,7 +1117,14 @@
       "feeTypeUnavailable": "A fee category was archived or removed. Reload and try again.",
       "notFound": "Not found. It may have been changed; reload the page.",
       "forbidden": "You do not have permission to do this.",
-      "failed": "Could not save. Please try again."
+      "failed": "Could not save. Please try again.",
+      "duplicateFeeTypeBn": "A fee category with this Bangla name already exists.",
+      "admissionOnlyOneTime": "Only a one-time category can be \"only at admission\".",
+      "admissionOnly": "This category is charged only at admission. It can be added by hand only in the month the student was admitted.",
+      "notOneTime": "Pick a one-time category.",
+      "invalidMonth": "Pick this month or a later month (up to 11 months ahead).",
+      "classUnavailable": "This class was archived or removed. Reload and try again.",
+      "templateUnavailable": "The template list changed. Reload and try again."
     }
   },
   "students": {
@@ -1294,6 +1329,39 @@
       "notFound": "Nothing to change.",
       "forbidden": "You don’t have permission to do this.",
       "failed": "Could not save. Please try again."
+    },
+    "charge": {
+      "button": "Charge a class",
+      "title": "Charge a one-time fee to a class",
+      "sub": "Every active student of the class (or one section) gets the fee once. Check the preview before you confirm.",
+      "class": "Class",
+      "pickClass": "Choose a class",
+      "section": "Section",
+      "allSections": "All sections",
+      "allSectionsShort": "all sections",
+      "category": "Fee category",
+      "pickCategory": "Choose a category",
+      "categoryHint": "One-time categories only. Admission & Registration is charged only at admission.",
+      "month": "Month",
+      "amount": "Amount per student",
+      "amountHint": "Pre-filled from the class default (Settings → Classes), else the category default.",
+      "noCategories": "No one-time fee category yet. Add one in Settings → Fee categories (e.g. Exam Fee).",
+      "preview": "Preview",
+      "confirm": "{n, plural, one {Charge 1 student} other {Charge {n} students}}",
+      "previewTitle": "{cls} · {section} · {fee} · {month}",
+      "pStudents": "Active students",
+      "pAlready": "Already have this fee for the month (skipped)",
+      "pCancelled": "Cancelled on their profile for the month (skipped)",
+      "pNew": "Will be charged",
+      "pAmount": "Amount each",
+      "pTotal": "Total",
+      "pNoStudents": "No active student in this class / section.",
+      "pNothing": "Every student already has this fee for the month. Nothing to do.",
+      "noteNow": "{month} is this month: the fee is due as soon as you confirm.",
+      "noteLater": "Due from {month}.",
+      "noteRules": "Inactive and graduated students are not charged. Charging again never charges anyone twice. Past months never change.",
+      "done": "{n, plural, one {1 student charged} other {{n} students charged}}",
+      "doneNone": "Nothing charged: every student already had this fee"
     }
   }
 }
