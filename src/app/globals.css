@@ -399,8 +399,8 @@ a.li:hover { background: var(--sf2); }
 .set-body .cd > .hd.wrap { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .hd-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .row-actions { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
-tr.muted-row > * { color: var(--mu); }
-tr.muted-row b { font-weight: 500; }
+.t tbody tr.muted-row > td, .t tbody tr.muted-row > th, .t tbody tr.muted-row b { color: var(--mu); }
+.t tbody tr.muted-row b { font-weight: 500; }
 .sec-note { padding: 10px 24px 18px; margin: 0; }
 .mr-auto { margin-right: auto; }
 .cf-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--bd); }

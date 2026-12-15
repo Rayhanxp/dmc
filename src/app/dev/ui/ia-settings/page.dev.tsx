@@ -1,0 +1,54 @@
+import { getLocale, getTranslations } from "next-intl/server";
+import { InstitutionShell } from "@/components/shell/app-shell";
+import { institutionNav } from "@/components/shell/nav-config";
+import { NavPathOverride } from "@/components/shell/nav";
+import { SchoolSettingsView } from "@/components/school/school-settings-view";
+import type { SchoolSettings, TemplateRow } from "@/lib/school-data";
+import type { Locale } from "@/i18n/config";
+
+export const metadata = { title: "Kosh · Institution settings preview (dev)" };
+
+// Dev-only preview of Settings → Fee categories / Classes (PR 5.1). Invented names and amounts; never written to any database.
+// ?v=none shows the empty states (a new institution). The dialogs open, but saving needs a signed-in admin and fails here.
+const TEMPLATES: TemplateRow[] = [
+  { key: "ssc_voc_9", level: "ssc_voc", name: "Class 9 (SSC Voc)", name_bn: "নবম শ্রেণি (এসএসসি ভোকেশনাল)", board: "Bangladesh Technical Education Board" },
+  { key: "ssc_voc_10", level: "ssc_voc", name: "Class 10 (SSC Voc)", name_bn: "দশম শ্রেণি (এসএসসি ভোকেশনাল)", board: "Bangladesh Technical Education Board" },
+  { key: "hsc_bmt_11", level: "hsc_bmt", name: "Class 11 (HSC BMT)", name_bn: "একাদশ শ্রেণি (এইচএসসি বিএমটি)", board: "Bangladesh Technical Education Board" },
+  { key: "hsc_bmt_12", level: "hsc_bmt", name: "Class 12 (HSC BMT)", name_bn: "দ্বাদশ শ্রেণি (এইচএসসি বিএমটি)", board: "Bangladesh Technical Education Board" },
+  { key: "degree_ba", level: "degree", name: "BA", name_bn: "বিএ (পাস)", board: "National University" },
+  { key: "degree_bss", level: "degree", name: "BSS", name_bn: "বিএসএস (পাস)", board: "National University" },
+  { key: "masters_ma", level: "masters", name: "MA", name_bn: "এমএ", board: "National University" },
+];
+
+const DATA: SchoolSettings = {
+  feeTypes: [
+    { id: "f1", name: "Monthly tuition", frequency: "monthly", amount: "1200.00", active: true },
+    { id: "f2", name: "Admission fee", frequency: "one_time", amount: "5000.00", active: true },
+    { id: "f3", name: "Exam fee", frequency: "one_time", amount: "1500.00", active: true },
+    { id: "f4", name: "Computer lab", frequency: "monthly", amount: "300.00", active: true },
+    { id: "f5", name: "Session charge 2025", frequency: "one_time", amount: "2000.00", active: false },
+  ],
+  assignedFeeTypes: ["f1", "f2"],
+  templates: TEMPLATES,
+  classes: [
+    { id: "c1", name: "Class 11 (HSC BMT)", name_bn: "একাদশ শ্রেণি (এইচএসসি বিএমটি)", level: "hsc_bmt", sortOrder: 30, archived: false,
+      fees: [{ feeTypeId: "f1", amount: "1200.00" }, { feeTypeId: "f4", amount: "300.00" }, { feeTypeId: "f2", amount: "5000.00" }],
+      activeStudents: 86, totalStudents: 91, outstanding: "148350.00" },
+    { id: "c2", name: "Class 12 (HSC BMT)", name_bn: "দ্বাদশ শ্রেণি (এইচএসসি বিএমটি)", level: "hsc_bmt", sortOrder: 40, archived: false,
+      fees: [{ feeTypeId: "f1", amount: "1300.00" }, { feeTypeId: "f3", amount: "1500.00" }], activeStudents: 74, totalStudents: 78, outstanding: "96200.50" },
+    { id: "c3", name: "BA", name_bn: "বিএ (পাস)", level: "degree", sortOrder: 50, archived: false, fees: [], activeStudents: 0, totalStudents: 0, outstanding: "0.00" },
+    { id: "c4", name: "Computer Office Application", name_bn: null, level: null, sortOrder: 90, archived: true,
+      fees: [{ feeTypeId: "f5", amount: "2000.00" }], activeStudents: 0, totalStudents: 12, outstanding: "4000.00" },
+  ],
+};
+
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const none = (await searchParams).v === "none";
+  const data = none ? { ...DATA, feeTypes: [], classes: [], assignedFeeTypes: [] } : DATA;
+  return (
+    <NavPathOverride path="/account/settings"><InstitutionShell {...institutionNav(await getTranslations("nav"))} institution={{ name: "Dhaka Management College", code: "DMC-001" }}
+      user={{ name: "Kamal Hossain", role: "Institution Admin", email: "admin@example.com" }}>
+      <SchoolSettingsView data={data} locale={(await getLocale()) as Locale} />
+    </InstitutionShell></NavPathOverride>
+  );
+}
