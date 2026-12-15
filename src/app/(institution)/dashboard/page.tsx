@@ -5,7 +5,7 @@ import { MonthlyChart } from "@/components/charts/monthly-chart";
 import { Kpi } from "@/components/ui/kpi";
 import { Icon } from "@/components/ui/icons";
 import { formatBDT } from "@/lib/money";
-import { dhakaMonth, monthlySeries } from "@/lib/reports";
+import { addMonths, dhakaMonth, monthly } from "@/lib/reports";
 
 export default async function Dashboard() {
   const me = await requireRole("institution_admin");
@@ -15,7 +15,7 @@ export default async function Dashboard() {
     supabase.from("v_institution_financials").select("*").eq("institution_id", id).single(),
     supabase.from("v_institution_stats").select("*").eq("institution_id", id).single(),
   ]);
-  const series = await monthlySeries(supabase, dhakaMonth(-5), dhakaMonth(0), id).catch(() => null);
+  const series = await monthly(supabase, addMonths(dhakaMonth(0), -5), dhakaMonth(0), id).then((m) => m.months).catch(() => null);
   const n = (v: unknown) => Number(v ?? 0);
 
   return (

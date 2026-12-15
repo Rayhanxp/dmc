@@ -166,6 +166,9 @@
   },
   "reports": {
     "title": "Reports",
+    "sub": "Income, collections, dues and institution totals. Every total is calculated in the database.",
+    "typesAria": "Report type",
+    "filtersAria": "Report filters",
     "names": {
       "monthly": "Monthly income & expenses",
       "payments": "Collections",
@@ -175,9 +178,63 @@
     "from": "From",
     "to": "To",
     "institution": "Institution",
-    "loadError": "Could not load the report.",
+    "apply": "Show report",
+    "excel": "Excel",
+    "csv": "CSV",
+    "institutionsNoFilter": "All-time totals for every institution. No date range applies.",
+    "loadError": "Could not load the report. Try again; if it keeps failing, tell the developer.",
     "empty": "No data",
-    "truncated": "Showing the first {count} on screen. Download CSV or Excel for all rows."
+    "emptyPayments": "No payments in these months",
+    "emptyDues": "No student owes anything",
+    "clamped": "A report covers at most {n} months. The start month was moved.",
+    "rangeNote": "{from} – {to}.",
+    "range": "{from} – {to}",
+    "total": "Total",
+    "chartTitle": "Collections vs expenses",
+    "chartAria": "Bar chart of fee collections and expenses per month",
+    "chartEmpty": "No collections or expenses in these months.",
+    "kpi": {
+      "collected": "Collected (confirmed)",
+      "receipts": "Receipts",
+      "voided": "Voided receipts",
+      "outstanding": "Total outstanding",
+      "owing": "Students owing"
+    },
+    "col": {
+      "month": "Month",
+      "collections": "Fee collections",
+      "otherIncome": "Other income",
+      "expenses": "Expenses",
+      "net": "Net",
+      "receipt": "Receipt",
+      "date": "Date",
+      "institution": "Institution",
+      "studentId": "Student ID",
+      "student": "Student",
+      "method": "Method",
+      "amount": "Amount",
+      "status": "Status",
+      "class": "Class",
+      "totalDue": "Total due",
+      "paid": "Paid",
+      "outstanding": "Outstanding",
+      "oldest": "Oldest unpaid month",
+      "code": "Code",
+      "approved": "Approved remittance",
+      "pending": "Pending remittance",
+      "available": "Available"
+    },
+    "status": {
+      "confirmed": "Confirmed",
+      "voided": "Voided"
+    },
+    "notes": {
+      "monthly": "Months follow Asia/Dhaka time. Voided entries are excluded. Remittance is an internal transfer, not income or expense.",
+      "payments": "Voided payments are listed too, marked in the Status column; only confirmed ones count in the total.",
+      "dues": "Current position (today). A date range does not apply.",
+      "institutions": "All-time totals up to today. Available = collections + other income − expenses − approved remittance."
+    },
+    "exportTruncated": "This file stops at {max} rows. Narrow the months or pick one institution to get the rest."
   },
   "email": {
     "_note": "Supabase email templates cannot call t(); Phase 2's npm run email:templates builds the bilingual HTML from these. The template inserts the link itself.",
