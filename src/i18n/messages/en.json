@@ -364,7 +364,10 @@
     "signOutOthersTitle": "Sign out of all other devices?",
     "signOutOthersBody": "You will need to sign in again everywhere except this device.",
     "signedOutOthers": "Signed out of all other devices.",
-    "signOutFailed": "Could not sign out. Try again."
+    "signOutFailed": "Could not sign out. Try again.",
+    "mfa": "Two-step verification",
+    "mfaHint": "Will be required before approving or rejecting payments. Coming before go-live.",
+    "mfaSoonAria": "Two-step verification (coming soon, not available yet)"
   },
   "months": {
     "short1": "Jan",
@@ -701,5 +704,35 @@
       "notFound": "This submission no longer exists.",
       "failed": "The review could not be saved. Please try again."
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "sub": "Your account, security, the platform defaults and the audit trail.",
+    "sections": "Settings sections",
+    "account": "Account",
+    "security": "Security",
+    "platform": "Platform defaults",
+    "audit": "Audit log",
+    "fullName": "Full name",
+    "email": "Email",
+    "role": "Role",
+    "roleValue": "Super Admin",
+    "roleHint": "Cannot be changed",
+    "language": "Language",
+    "languageHint": "Applies at once and follows you to other devices.",
+    "nameLater": "Changing your name or email comes with profile editing (a later step).",
+    "currency": "Currency",
+    "currencyValue": "BDT · Bangladeshi Taka",
+    "timezone": "Timezone",
+    "timezoneValue": "Asia/Dhaka (UTC+06:00)",
+    "grouping": "Number grouping",
+    "groupingValue": "Lakh · 12,34,567.00",
+    "platformFixed": "These are fixed for every institution: days and months follow Asia/Dhaka, money keeps 2 decimals.",
+    "auditSub": "Every money action is recorded and cannot be edited. Newest 5 entries.",
+    "openLog": "Open full log",
+    "colWhen": "When",
+    "colWho": "Who",
+    "colAction": "Action",
+    "colTarget": "Target"
   }
 }

@@ -1388,6 +1388,9 @@ grant execute on function remittance_overview(uuid), remittance_review_info(uuid
 -- (status, submitted_at desc) already exists (remittance_status_submitted_idx).
 create index if not exists remittance_submitted_idx on remittance_submissions (submitted_at desc);
 create index if not exists remittance_inst_submitted_idx on remittance_submissions (institution_id, submitted_at desc);
+-- Settings → latest audit entries across all institutions (Super Admin), and the Audit log page (4c): newest first.
+-- (institution_id, created_at desc) already exists for one institution's log.
+create index if not exists audit_logs_created_idx on audit_logs (created_at desc);
 
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then

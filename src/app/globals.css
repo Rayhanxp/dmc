@@ -383,6 +383,17 @@ a.li:hover { background: var(--sf2); }
 .tr .hint svg { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; }
 .tr .muted { color: var(--mu); }
 #admins { scroll-margin-top: 80px; }
+/* Settings (SA-Settings.dc.html): section nav on the left, cards on the right. Read-only values look like inputs. */
+.set-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (min-width: 1000px) { .set-grid { grid-template-columns: 220px minmax(0, 1fr); } .set-nav { position: sticky; top: 76px; } }
+.set-nav { display: flex; flex-direction: column; gap: 2px; }
+.set-nav a { padding: 9px 12px; border-radius: var(--r); color: var(--mu); font-weight: 500; }
+.set-nav a:hover { background: var(--sf2); color: var(--tx); }
+@media (max-width: 999px) { .set-nav { flex-direction: row; overflow-x: auto; } .set-nav a { white-space: nowrap; } }
+.set-body { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.set-body > [id], .set-body .cd[id] { scroll-margin-top: 80px; }
+.set-body .cd > .hd { padding: 22px 24px 6px; }
+.in.ro { display: flex; align-items: center; background: var(--sf2); color: var(--mu); cursor: default; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Payment submissions (SA-Payments.dc.html): list + review panel side by side on wide screens. */
 .pay-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (min-width: 1200px) { .pay-grid { grid-template-columns: minmax(0, 1fr) 400px; } .rv { position: sticky; top: 76px; } }

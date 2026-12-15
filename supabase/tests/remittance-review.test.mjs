@@ -105,5 +105,8 @@ for (const fn of ["remittance_overview", "remittance_review_info"]) {
 const idx = (await db.query(`select indexname from pg_indexes where tablename='remittance_submissions'`)).rows.map((x) => x.indexname);
 check("list indexes exist", ["remittance_submitted_idx", "remittance_inst_submitted_idx", "remittance_status_submitted_idx"].every((n) => idx.includes(n)), idx.join(","));
 
+const aidx = (await db.query(`select indexname from pg_indexes where tablename='audit_logs'`)).rows.map((x) => x.indexname);
+check("audit log index for newest-first across institutions", aidx.includes("audit_logs_created_idx"), aidx.join(","));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
