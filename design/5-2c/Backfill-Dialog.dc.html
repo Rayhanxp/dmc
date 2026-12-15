@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Backfill dialog</title><script src="./support.js"></script></head><body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+Bengali:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0}
+.w{--sf:#fff;--sf2:#F3F4F9;--bd:#E4E7EF;--tx:#0F172A;--mu:#566078;--pr:#4338CA;--prs:#ECEEFF;--ok:#15803D;--oks:#E6F5EB;--wn:#B45309;--wns:#FEF1D6;font:14px/1.45 Inter,'Noto Sans Bengali',sans-serif;font-variant-numeric:tabular-nums;color:var(--tx);background:#0F172A99;min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+.m{background:var(--sf);border-radius:14px;width:100%;max-width:520px;box-shadow:0 12px 40px #0F172A44}
+.r{display:flex;justify-content:space-between;padding:9px 20px;border-top:1px solid var(--bd)}
+.bt{min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--bd);background:#fff;font:500 14px Inter,sans-serif}.bt.p{background:var(--pr);border-color:var(--pr);color:#fff}
+</style></helmet>
+<div class="w"><div class="m" role="dialog" aria-label="Confirm back-dated fees">
+<div style="padding:20px"><b style="font-size:16px">Create unpaid months from admission?</b><div style="color:var(--mu);margin-top:4px">Samia Akter · admitted 12 Jan 2026 · Monthly Tuition ৳ 1,500.00</div></div>
+<sc-for list="{{rows}}" as="x" hint-placeholder-count="5"><div class="r"><span>{{x.m}}</span><b>৳ 1,500.00</b></div></sc-for>
+<div class="r" style="background:var(--prs);font-weight:600"><span>5 months × ৳ 1,500.00</span><span>৳ 7,500.00</span></div>
+<div style="padding:14px 20px;background:var(--wns);color:var(--wn);font-size:13px">Check the admission date. Wrong months can only be waived with a written reason, never deleted.</div>
+<div style="padding:16px 20px;display:flex;justify-content:flex-end;gap:10px"><button class="bt" type="button">Cancel</button><button class="bt p" type="button">Confirm and create 5 months</button></div>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":560}}'>
+class Component extends DCLogic { renderVals(){ return {rows:['January 2026','February 2026','March 2026','April 2026','May 2026'].map(m=>({m}))}; } }
+</script></body></html>

@@ -275,5 +275,33 @@ const rev = (sid, ps) => `select reverse_remittance('${sid}', 'Money never reach
     && (await q(`select count(*)::int n from audit_logs where action='fee_types_from_template'`))[0].n === 1, JSON.stringify(res.filter((r) => !r.ok).slice(0, 1)));
 }
 
+// C15 (022b): 10 parallel backfills of the same months -> created once; 10 parallel "previous balance" -> one;
+//      payments and waivers racing on one obligation -> paid + waived never exceeds what was due.
+{
+  const sb = id(), sc = id(), sd = id(), tu = id();
+  const m = (await q(`select (_this_month() - interval '3 months')::date::text a, _this_month()::text t`))[0];
+  await admin.query(`
+    insert into fee_types(id,institution_id,name,frequency,default_amount) values ('${tu}','${IA}','Tuition C15','monthly',1500);
+    insert into students(id,institution_id,student_code,full_name,admitted_on) values
+      ('${sb}','${IA}','C15-B','C15 B','${m.a}'), ('${sc}','${IA}','C15-C','C15 C','${m.t}'), ('${sd}','${IA}','C15-D','C15 D','${m.t}');
+    insert into fee_assignments(institution_id,student_id,fee_type_id,amount,start_month) values
+      ('${IA}','${sb}','${tu}',1500,'${m.t}'), ('${IA}','${sd}','${tu}',1000,'${m.t}');
+    select _generate_obligations('${m.t}');`);
+  let res = await race(A, Array.from({ length: 10 }, () => `select backfill_fee('${sb}', '${tu}', date '${m.a}', 4500) p`));
+  check("C15: 10 parallel backfills: exactly one succeeds", res.filter((r) => r.ok).length === 1
+    && res.filter((r) => !r.ok).every((r) => /already_charged/.test(r.err)), JSON.stringify(res.map((r) => r.ok || r.err)));
+  check("C15: each month charged once (4 months, no duplicate)", (await q(`select count(*)::int n, count(distinct period)::int d from fee_obligations where student_id='${sb}'`))
+    .every((x) => x.n === 4 && x.d === 4));
+  res = await race(A, Array.from({ length: 10 }, () => `select add_opening_balance('${sc}', 700, 'Old ledger C15')`));
+  check("C15: 10 parallel previous balances: one", res.filter((r) => r.ok).length === 1
+    && (await q(`select count(*)::int n from fee_obligations where student_id='${sc}'`))[0].n === 1, JSON.stringify(res.map((r) => r.ok || r.err)));
+  const ob = (await q(`select id from fee_obligations where student_id='${sd}'`))[0].id;
+  res = await race(A, Array.from({ length: 10 }, (_, i) => i % 2 ? `select waive_obligation('${ob}', 'Race waiver reason C15')`
+                                                                   : `select record_payment('${sd}', 300, 'cash', null, '${id()}')`));
+  const b = (await q(`select amount_paid::numeric p, amount_waived::numeric w, amount_outstanding::numeric o from v_obligation_balances where obligation_id='${ob}'`))[0];
+  check("C15: payment + waiver race: paid + waived = 1000 exactly, outstanding 0", Number(b.p) + Number(b.w) === 1000 && Number(b.o) === 0
+    && (await q(`select count(*)::int n from fee_waivers where obligation_id='${ob}'`))[0].n === 1, JSON.stringify(b));
+}
+
 await admin.end();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Student profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+Bengali:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0}a{color:inherit;text-decoration:none}
+.app{--bg:#F5F6FA;--sf:#fff;--sf2:#F3F4F9;--bd:#E4E7EF;--tx:#0F172A;--mu:#566078;--pr:#4338CA;--prt:#fff;--prs:#ECEEFF;--ok:#15803D;--oks:#E6F5EB;--wn:#B45309;--wns:#FEF1D6;--er:#B42318;--ers:#FDE8E6;--sh:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);font:14px/1.45 Inter,'Noto Sans Bengali',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--tx);background:var(--bg);display:flex;flex-wrap:wrap;align-items:stretch;min-height:100%}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sb{width:240px;flex:0 0 240px;background:var(--sf);border-right:1px solid var(--bd);padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.ni{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;color:var(--mu);font-weight:500;font-size:13.5px}
+.ni.on{background:var(--prs);color:var(--pr)}.ni.cta{background:var(--pr);color:var(--prt);margin:4px 0 8px;height:40px;justify-content:center}
+.ni .sn{margin-left:auto;font-size:11px;color:var(--mu);background:var(--sf2);border-radius:999px;padding:0 7px;line-height:18px}
+.sl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--mu);padding:16px 10px 6px}
+.mn{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.tb{height:60px;flex:none;background:var(--sf);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 28px}
+.pg{padding:20px 28px 48px;display:flex;flex-direction:column;gap:20px}
+.cd{background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh)}
+.bt{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font:500 13px Inter,'Noto Sans Bengali',sans-serif;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.bt.p{background:var(--pr);border-color:var(--pr);color:var(--prt)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.chip:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.ok{background:var(--oks);color:var(--ok)}.chip.wn{background:var(--wns);color:var(--wn)}.chip.er{background:var(--ers);color:var(--er)}.chip.nt{background:var(--sf2);color:var(--mu)}
+.kp{flex:1 1 210px;padding:16px 18px;display:flex;flex-direction:column;gap:6px}.kl{font-size:12.5px;color:var(--mu)}.kv{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.15}.ks{font-size:12px;color:var(--mu)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 12px}.ch1{font-size:14.5px;font-weight:600}.hint{font-size:12px;color:var(--mu)}
+.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}.t th{padding:9px 18px;font-size:12px;font-weight:500;color:var(--mu);text-align:left;background:var(--sf2);border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);white-space:nowrap}
+.t td{padding:11px 18px;border-bottom:1px solid var(--bd)}.t tbody tr:last-child td{border-bottom:0}.t .r{text-align:right}.t small{display:block;color:var(--mu);font-size:12px}
+.mg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:0 18px 18px}
+.mo{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.mo .mh{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600}.mo .mh span{font-weight:500;font-size:12px}.mo .ma{font-size:14px;font-weight:600}
+.mo.ok{background:var(--oks);color:var(--ok);border-color:transparent}.mo.wn{background:var(--wns);color:var(--wn);border-color:transparent}.mo.er{background:var(--ers);color:var(--er);border-color:transparent}.mo.cur{outline:2px solid var(--pr);outline-offset:1px}
+.kv2{display:flex;justify-content:space-between;gap:12px;padding:9px 18px;border-top:1px solid var(--bd);font-size:13.5px}.kv2 span:first-child{color:var(--mu)}
+</style>
+</helmet>
+<div class="app">
+  <aside class="sb">
+    <div style="display:flex;align-items:center;gap:10px;padding:2px 6px 14px">
+      <span style="width:36px;height:36px;border-radius:10px;background:var(--prs);color:var(--pr);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">DM</span>
+      <div style="display:flex;flex-direction:column;line-height:1.25;min-width:0"><b style="font-size:14px">Dhaka Management College</b><span class="hint">DMC-001 · Admin console</span></div>
+    </div>
+    <a class="ni cta" href="#"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Collect fee</a>
+    <a class="ni" href="#"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Dashboard</a>
+    <a class="ni on" href="#"><svg class="ic" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5"/></svg>Students</a>
+    <a class="ni" href="#"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v4h4"/></svg>Fees<span class="sn">Soon</span></a>
+    <a class="ni" href="#"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Student dues<span class="sn">Soon</span></a>
+    <div class="sl">Money</div>
+    <a class="ni" href="#"><svg class="ic" viewBox="0 0 24 24"><path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4"/></svg>Income &amp; expenses</a>
+    <a class="ni" href="#"><svg class="ic" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>Submit payment</a>
+    <a class="ni" href="#"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg>Reports</a>
+    <div class="sl">Account</div>
+    <a class="ni" href="#"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Audit log</a>
+    <a class="ni" href="#"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12h2M3 12h2M12 3v2M12 19v2"/></svg>Settings</a>
+  </aside>
+
+  <div class="mn">
+    <header class="tb">
+      <b style="font-size:15px">Students</b>
+      <span style="margin-left:auto;display:flex;gap:6px;padding:3px;border:1px solid var(--bd);border-radius:10px;background:var(--sf2)"><b style="padding:3px 12px;border-radius:7px;background:var(--sf);font-size:13px;font-weight:500">বাংলা</b><span style="padding:3px 12px;font-size:13px;color:var(--mu)">EN</span></span>
+      <span style="width:36px;height:36px;border:1px solid var(--bd);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:var(--mu)"><svg class="ic" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg></span>
+      <span style="display:flex;align-items:center;gap:10px"><span style="width:30px;height:30px;border-radius:8px;background:var(--prs);color:var(--pr);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">MR</span><span style="display:flex;flex-direction:column;line-height:1.2"><b style="font-size:13px">Md. Rayhan</b><span class="hint">Institution Admin</span></span></span>
+    </header>
+
+    <div class="pg">
+      <a href="#" class="hint" style="font-size:13px;color:var(--pr)">‹ Students</a>
+
+      <!-- Header card -->
+      <div class="cd" style="padding:20px;display:flex;flex-wrap:wrap;gap:20px;align-items:center">
+        <div data-picture-slot style="width:92px;height:92px;border-radius:16px;background:#ECEEFF;color:#4338CA;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none">Photo</div>
+        <div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h1 style="margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em">Samia Akter</h1><span class="chip ok">Active</span></div>
+          <div class="hint" style="font-size:13.5px">সামিয়া আক্তার · ID 60496</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--mu)"><span>Class 10 (SSC Vocational)</span><span>Section A</span><span>Roll 14</span><span>Guardian: Abdul Karim · 01XXX-XXXXXX</span><span>Admitted 12 Jan 2025</span></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px"><a class="bt p" href="#"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Take payment</a><a class="bt" href="#">Edit</a><a class="bt" href="#">Change class</a><a class="bt" href="#">More</a></div>
+      </div>
+
+      <div class="cd" style="padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;border-color:#E9B6B0;background:var(--ers)">
+        <svg class="ic" viewBox="0 0 24 24" style="color:var(--er)"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        <div style="flex:1 1 360px;color:var(--er)"><b>3 months of tuition unpaid (Oct – Dec 2026) = ৳ 3,800.00</b><div style="font-size:13px">Plus Form Fill-up ৳ 3,500.00 · total due ৳ 7,300.00. Payment clears the oldest month first.</div></div>
+        <a class="bt p" href="#">Take payment · ৳ 7,300.00</a>
+      </div>
+
+      <!-- KPIs -->
+      <div style="display:flex;flex-wrap:wrap;gap:16px">
+        <div class="cd kp"><span class="kl">Total charged</span><span class="kv">৳ 27,700.00</span><span class="ks">Admitted 2025 · this year so far</span></div>
+        <div class="cd kp"><span class="kl">Paid</span><span class="kv" style="color:var(--ok)">৳ 20,400.00</span><span class="ks">74% of charged</span></div>
+        <div class="cd kp" style="border-color:#E9B6B0"><span class="kl">Due now</span><span class="kv" style="color:var(--er)">৳ 7,300.00</span><span class="ks">4 items · oldest Oct 2026</span></div>
+        <div class="cd kp"><span class="kl">Last payment</span><span class="kv">৳ 700.00</span><span class="ks">14 Nov 2026 · DMC-2026-000187</span></div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+        <!-- Left column -->
+        <div style="flex:1 1 640px;min-width:0;display:flex;flex-direction:column;gap:20px">
+          <div class="cd">
+            <div class="hd"><span class="ch1">One-time fees</span><span class="hint">Admission, registration, form fill-up, exams</span></div>
+            <table class="t"><thead><tr><th>Fee</th><th>Charged</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>
+              <tr><td>Admission &amp; Registration<small>Paid 12 Jan 2025 · DMC-2025-000041</small></td><td>Jan 2025</td><td class="r">৳ 5,000.00</td><td><span class="chip ok">Paid</span></td></tr>
+              <tr><td>Exam Fee · Half-yearly 2026<small>Paid 3 Oct 2026 · DMC-2026-000151</small></td><td>Jun 2026</td><td class="r">৳ 1,200.00</td><td><span class="chip ok">Paid</span></td></tr>
+              <tr><td>Form Fill-up · SSC 2027<small>Not paid yet</small></td><td>Nov 2026</td><td class="r">৳ 3,500.00</td><td><span class="chip er">Due</span></td></tr>
+              <tr><td>Exam Fee · Annual 2026<small>Not charged yet</small></td><td>—</td><td class="r">—</td><td><span class="chip nt">Not charged</span></td></tr>
+            </tbody></table>
+          </div>
+
+          <div class="cd">
+            <div class="hd"><span class="ch1">Monthly tuition · 2026</span><span class="hint">৳ 1,500.00 per month · Jan to Dec</span></div>
+            <div class="mg">
+              <sc-for list="{{months}}" as="mo" hint-placeholder-count="12">
+                <div class="mo {{mo.st}} {{mo.cur}}"><div class="mh"><b>{{mo.m}}</b><span>{{mo.t}}</span></div><div class="ma">৳ 1,500</div><div class="hint" style="color:inherit;opacity:.85">{{mo.s}}</div></div>
+              </sc-for>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:16px;padding:0 18px 16px" class="hint"><span>Paid</span><span>Part paid</span><span>Due</span><span>Current month outlined</span></div>
+          </div>
+
+          <div class="cd">
+            <div class="hd"><span class="ch1">Payment history</span><a class="bt" href="#">Print statement</a></div>
+            <table class="t"><thead><tr><th>Receipt</th><th>Date</th><th>Method</th><th>For</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>
+              <tr><td><a href="#" style="color:var(--pr)">DMC-2026-000187</a></td><td>14 Nov 2026</td><td>bKash</td><td>Oct tuition (part)</td><td class="r">৳ 700.00</td><td><span class="chip ok">Confirmed</span></td></tr>
+              <tr><td><a href="#" style="color:var(--pr)">DMC-2026-000151</a></td><td>3 Oct 2026</td><td>Cash</td><td>Sep tuition, half-yearly exam</td><td class="r">৳ 2,700.00</td><td><span class="chip ok">Confirmed</span></td></tr>
+              <tr><td><a href="#" style="color:var(--pr)">DMC-2026-000123</a></td><td>20 Aug 2026</td><td>Cash</td><td>Aug tuition</td><td class="r">৳ 1,500.00</td><td><span class="chip ok">Confirmed</span></td></tr>
+              <tr><td style="text-decoration:line-through;color:var(--mu)">DMC-2026-000122</td><td style="color:var(--mu)">20 Aug 2026</td><td style="color:var(--mu)">Cash</td><td style="color:var(--mu)">Wrong student</td><td class="r" style="text-decoration:line-through;color:var(--mu)">৳ 1,500.00</td><td><span class="chip nt">Voided</span></td></tr>
+            </tbody></table>
+            <div style="padding:12px 18px;display:flex;justify-content:space-between;border-top:1px solid var(--bd)" class="hint"><span>Showing 4 of 14</span><span>‹ 1 2 3 ›</span></div>
+          </div>
+        </div>
+
+        <!-- Right column -->
+        <div style="flex:1 1 320px;max-width:420px;min-width:300px;display:flex;flex-direction:column;gap:20px">
+          <div class="cd" style="border-color:#E9B6B0">
+            <div class="hd"><span class="ch1">What is due</span><span class="chip er">৳ 7,300.00</span></div>
+            <div class="kv2"><span>Oct 2026 tuition (balance)</span><b>৳ 800.00</b></div>
+            <div class="kv2"><span>Nov 2026 tuition</span><b>৳ 1,500.00</b></div>
+            <div class="kv2"><span>Dec 2026 tuition</span><b>৳ 1,500.00</b></div>
+            <div class="kv2"><span>Form Fill-up · SSC 2027</span><b>৳ 3,500.00</b></div>
+            <div style="padding:14px 18px"><a class="bt p" href="#" style="width:100%;justify-content:center">Take payment for ৳ 7,300.00</a></div>
+          </div>
+          <div class="cd">
+            <div class="hd"><span class="ch1">Details</span><a class="hint" href="#" style="color:var(--pr)">Edit</a></div>
+            <div class="kv2"><span>Guardian</span><span>Abdul Karim</span></div>
+            <div class="kv2"><span>Phone</span><span>01XXX-XXXXXX</span></div>
+            <div class="kv2"><span>Address</span><span style="text-align:right">Mirpur-10, Dhaka</span></div>
+            <div class="kv2"><span>Admitted</span><span>12 Jan 2025</span></div>
+          </div>
+          <div class="cd">
+            <div class="hd"><span class="ch1">Fee plan</span><a class="hint" href="#" style="color:var(--pr)">Change</a></div>
+            <div class="kv2"><span>Monthly Tuition</span><b>৳ 1,500.00 / month</b></div>
+            <div class="kv2"><span>Starts</span><span>Jan 2026</span></div>
+            <div class="kv2"><span>Past months</span><span class="hint">never change</span></div>
+          </div>
+          <div class="cd">
+            <div class="hd"><span class="ch1">Class history</span></div>
+            <div class="kv2"><span>Class 10 · Section A</span><span>from Jan 2026</span></div>
+            <div class="kv2"><span>Class 9 · Section A</span><span>Jan 2025 – Dec 2025</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1480}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const paid = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep'].map((m) => ({ m, st: 'ok', t: 'Paid', s: 'Paid in full', cur: '' }));
+    return { months: paid.concat([
+      { m: 'Oct', st: 'wn', t: 'Part paid', s: '৳ 700 of 1,500', cur: '' },
+      { m: 'Nov', st: 'er', t: 'Due', s: 'Overdue', cur: '' },
+      { m: 'Dec', st: 'er', t: 'Due', s: 'This month', cur: 'cur' }
+    ]) };
+  }
+}
+</script>
+</body>
+</html>
