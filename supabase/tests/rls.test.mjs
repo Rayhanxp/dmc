@@ -1,8 +1,9 @@
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { readFileSync, readdirSync } from "node:fs";
 
-const db = new PGlite({ extensions: { pgcrypto } });
+const db = new PGlite({ extensions: { pgcrypto, pg_trgm } });
 await db.exec(`
   create role anon nologin; create role authenticated nologin; create role service_role nologin;
   create schema auth;
@@ -41,9 +42,12 @@ r = await as(U.a, "authenticated", `select create_class('Class A1') id`);
 check("A can create class in own institution", r.ok, r.err); const clsA = r.rows?.[0]?.id;
 r = await as(U.b, "authenticated", `select create_class('Class B1') id`);
 const clsB = r.rows?.[0]?.id;
-r = await as(U.a, "authenticated", `insert into students(institution_id,student_code,full_name,class_id) values ('${IA}','DMC-0001','Rahim','${clsA}') returning id`);
+// 020: students are written only through create_student (audited); a direct INSERT is refused.
+r = await as(U.a, "authenticated", `insert into students(institution_id,student_code,full_name) values ('${IA}','D-1','Direct')`);
+check("direct INSERT into students denied (020)", !r.ok, JSON.stringify(r));
+r = await as(U.a, "authenticated", `select create_student('DMC-0001','Rahim','${clsA}') id`);
 check("A can create student", r.ok, r.err); const stA = r.rows?.[0]?.id;
-r = await as(U.b, "authenticated", `insert into students(institution_id,student_code,full_name) values ('${IB}','X-1','Karim')`);
+r = await as(U.b, "authenticated", `select create_student('X-1','Karim',null) id`);
 check("B can create student", r.ok, r.err);
 
 r = await as(U.a, "authenticated", `select count(*)::int n from students`);
@@ -55,16 +59,18 @@ check("Super admin reads all students (2)", r.rows?.[0]?.n === 2, JSON.stringify
 
 r = await as(U.a, "authenticated", `insert into students(institution_id,student_code,full_name) values ('${IB}','HACK-1','Evil')`);
 check("A cannot insert student into B", !r.ok);
-r = await as(U.a, "authenticated", `insert into students(institution_id,student_code,full_name,class_id) values ('${IA}','DMC-0002','Y','${clsB}')`);
-check("A cannot use B's class (composite FK)", !r.ok);
+r = await as(U.a, "authenticated", `select create_student('DMC-0002','Yasin','${clsB}')`);
+check("A cannot use B's class", !r.ok && /invalid_class/.test(r.err), r.err);
 r = await as(U.a, "authenticated", `update students set full_name='pwn' where institution_id='${IB}' returning id`);
-check("A update on B's students touches 0 rows", r.ok && r.rows.length === 0, JSON.stringify(r));
+check("direct UPDATE of students denied (020)", !r.ok, JSON.stringify(r));
 r = await as(U.a, "authenticated", `update students set institution_id='${IB}' where id='${stA}'`);
 check("A cannot move own student to B (with check)", !r.ok);
 r = await as(U.a, "authenticated", `delete from students where id='${stA}'`);
 check("DELETE on students denied", !r.ok);
 r = await as(U.sa, "authenticated", `insert into students(institution_id,student_code,full_name) values ('${IA}','SA-1','x')`);
 check("Super admin cannot write student data", !r.ok);
+r = await as(U.sa, "authenticated", `select create_student('SA-1','Super',null)`);
+check("Super admin cannot call create_student", !r.ok && /forbidden/.test(r.err), r.err);
 r = await as(null, "anon", `select * from students`);
 check("anon cannot read students", !r.ok);
 
@@ -88,21 +94,22 @@ r = await as(U.a, "authenticated", `select create_fee_type('Tuition','monthly',1
 check("fee type created", r.ok, r.err); const ft = r.rows?.[0]?.id;
 r = await as(U.a, "authenticated", `select create_fee_type('Bad','monthly',0)`);
 check("fee amount 0 rejected", !r.ok && /invalid_amount/.test(r.err), r.err);
+// 020: fee assignments are written only through the student functions.
 r = await as(U.a, "authenticated", `insert into fee_assignments(institution_id,student_id,fee_type_id,amount,start_month) values ('${IA}','${stA}','${ft}',1500,'2026-12-01')`);
-check("fee assignment created", r.ok, r.err);
-r = await as(U.a, "authenticated", `insert into fee_assignments(institution_id,student_id,fee_type_id,amount,start_month) values ('${IA}','${stA}','${ft}',1500,'2026-12-15')`);
-check("start_month must be 1st of month", !r.ok);
-r = await as(U.a, "authenticated", `insert into fee_assignments(institution_id,student_id,fee_type_id,amount,start_month) values ('${IA}','${stA}','${ft}',1500,'2026-12-01')`);
-check("duplicate assignment rejected", !r.ok);
-r = await as(U.b, "authenticated", `insert into fee_assignments(institution_id,student_id,fee_type_id,amount,start_month) values ('${IB}','${stA}','${ft}',100,'2026-12-01')`);
-check("B cannot assign A's student/fee (composite FK)", !r.ok);
+check("direct INSERT into fee_assignments denied (020)", !r.ok, JSON.stringify(r));
+r = await as(U.a, "authenticated", `select set_student_fee('${stA}','${ft}',1500)`);
+check("fee assignment created through set_student_fee", r.ok, r.err);
+r = await db.query(`insert into fee_assignments(institution_id,student_id,fee_type_id,amount,start_month) values ('${IA}','${stA}','${ft}',1500,'2026-12-15')`).then(() => ({ ok: true }), (e) => ({ ok: false, err: e.message }));
+check("start_month must be 1st of month (table check)", !r.ok);
+r = await as(U.b, "authenticated", `select set_student_fee('${stA}','${ft}',100)`);
+check("B cannot set A's student's fee", !r.ok && /not_found/.test(r.err), r.err);
 
 // inactive institution
 await db.exec(`update institutions set status='inactive' where id='${IA}'`);
 r = await as(U.a, "authenticated", `select count(*)::int n from students`);
 check("Inactive institution: admin sees nothing", r.rows?.[0]?.n === 0, JSON.stringify(r));
-r = await as(U.a, "authenticated", `insert into students(institution_id,student_code,full_name) values ('${IA}','Z','Z')`);
-check("Inactive institution: admin cannot write", !r.ok);
+r = await as(U.a, "authenticated", `select create_student('Z','Zed',null)`);
+check("Inactive institution: admin cannot write", !r.ok && /forbidden/.test(r.err), r.err);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

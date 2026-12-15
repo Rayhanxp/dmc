@@ -1,8 +1,9 @@
 // Migration 011: institution profile, immutable code, entry details (PS no, reference, method, period), archive reason.
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { readFileSync, readdirSync } from "node:fs";
-const db = new PGlite({ extensions: { pgcrypto } });
+const db = new PGlite({ extensions: { pgcrypto, pg_trgm } });
 await db.exec(`
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth; create table auth.users (id uuid primary key default gen_random_uuid(), email text, last_sign_in_at timestamptz);
@@ -119,10 +120,14 @@ r = await as(SA, "authenticated", `select review_remittance('${s2}', true, null)
 check("approval still works with the detail guard", r.ok, r.err);
 
 // students archive reason
-r = await as(A, "authenticated", `update students set status = 'inactive', status_reason = 'Transferred to another school' where student_code = 'S1' returning status_changed_at`);
-check("archive with reason stamps status_changed_at", r.ok && r.rows?.[0]?.status_changed_at, JSON.stringify(r));
-r = await as(A, "authenticated", `update students set status_reason = 'x' where student_code = 'S1'`);
-check("archive reason too short rejected", !r.ok && /status_reason_len/.test(r.err), r.err);
+// 020: status changes only through set_student_status (which also stops the fees).
+r = await as(A, "authenticated", `update students set status = 'inactive' where student_code = 'S1'`);
+check("direct status update denied (020)", !r.ok, JSON.stringify(r));
+r = await as(A, "authenticated", `select set_student_status((select id from students where student_code = 'S1'), 'inactive', 'x')`);
+check("archive reason too short rejected", !r.ok && /reason_required/.test(r.err), r.err);
+r = await as(A, "authenticated", `select set_student_status((select id from students where student_code = 'S1'), 'inactive', 'Transferred to another school')`);
+r = await as(A, "authenticated", `select status_changed_at, status_reason from students where student_code = 'S1'`);
+check("archive with reason stamps status_changed_at", r.ok && r.rows?.[0]?.status_changed_at && r.rows[0].status_reason === "Transferred to another school", JSON.stringify(r));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
