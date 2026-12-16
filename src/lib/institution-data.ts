@@ -130,3 +130,59 @@ export async function loadAvailable(sb: SupabaseClient, id: string): Promise<str
   if (r.error) throw new Error(`v_institution_financials: ${r.error.message}`);
   return money(r.data?.available);
 }
+
+/** The Super Admin's institution page header and Summary (migration 026, one call; same views as above). */
+export type InstitutionView = {
+  profile: InstitutionProfile; today: string; classes: number; admins: string[];
+  /** All time, as of today. */
+  studentsTotal: number; studentsActive: number; outstanding: string; owing: number; monthCollection: string;
+  /** This calendar year (Asia/Dhaka), 1 January → today. */
+  collections: string; paymentsCount: number; otherIncome: string; expenses: string; approved: string;
+  /** Right now. */
+  available: string; pending: string; pendingCount: number;
+  months: MonthPoint[];
+};
+
+/** One institution's header, KPIs and 12 months in one query. Null when it does not exist (or RLS hides it). */
+export async function loadInstitutionView(sb: SupabaseClient, id: string): Promise<InstitutionView | null> {
+  type V = { profile: InstitutionProfile; today: string; classes: number; admins: string[] | null;
+    stats: Record<string, unknown> | null; year: Record<string, unknown> | null; finance: Record<string, unknown> | null; pending_count: number;
+    months: { month: string; collections: unknown; expenses: unknown; approved: unknown }[] | null };
+  const v = must<V | null>(await sb.rpc("institution_view", { p_inst: id }), "institution_view");
+  if (!v?.profile) return null;
+  const s = v.stats ?? {}, y = v.year ?? {}, f = v.finance ?? {};
+  return {
+    profile: v.profile, today: v.today, classes: count(v.classes), admins: v.admins ?? [],
+    studentsTotal: count(s.students_total), studentsActive: count(s.students_active), outstanding: money(s.outstanding),
+    owing: count(s.owing), monthCollection: money(s.month_collection),
+    collections: money(y.collections), paymentsCount: count(y.payments_count), otherIncome: money(y.other_income),
+    expenses: money(y.expenses), approved: money(y.approved),
+    available: money(f.available), pending: money(f.pending), pendingCount: count(v.pending_count),
+    months: (v.months ?? []).map((m) => ({ month: m.month, collections: money(m.collections), expenses: money(m.expenses), approved: money(m.approved) })),
+  };
+}
+
+export const INST_PAYMENT_PAGE = 25;
+export type InstPaymentStatus = "all" | "confirmed" | "voided";
+export type InstPayment = {
+  id: string; receipt: string; paidAt: string; amount: string; method: string; status: "confirmed" | "voided"; voidReason: string | null;
+  studentId: string; studentCode: string; studentName: string;
+};
+
+/** One page of an institution's payments, newest first, with the total (index payments(institution_id, paid_at desc)). */
+export async function loadInstitutionPayments(sb: SupabaseClient, id: string, status: InstPaymentStatus, page: number)
+  : Promise<{ rows: InstPayment[]; total: number }> {
+  const from = (page - 1) * INST_PAYMENT_PAGE;
+  let q = sb.from("payments").select("id, receipt_no, paid_at, amount, method, status, void_reason, student_id, students(student_code, full_name)", { count: "exact" })
+    .eq("institution_id", id);
+  if (status !== "all") q = q.eq("status", status);
+  const r = await q.order("paid_at", { ascending: false }).order("id", { ascending: false }).range(from, from + INST_PAYMENT_PAGE - 1);
+  type P = { id: string; receipt_no: string; paid_at: string; amount: unknown; method: string; status: string; void_reason: string | null;
+    student_id: string; students: { student_code: string; full_name: string } | null };
+  return {
+    rows: must<P[]>(r as unknown as { data: P[] | null; error: { message: string } | null }, "payments").map((p) => ({ id: p.id, receipt: p.receipt_no, paidAt: p.paid_at, amount: money(p.amount), method: p.method,
+      status: p.status === "voided" ? "voided" : "confirmed", voidReason: p.void_reason, studentId: p.student_id,
+      studentCode: p.students?.student_code ?? "", studentName: p.students?.full_name ?? "" })),
+    total: r.count ?? 0,
+  };
+}

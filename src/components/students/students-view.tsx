@@ -18,9 +18,15 @@ import { ChargeClassButton, type ChargeSample } from "./charge-class-dialog";
 
 export const STATUS_TONE: Record<StudentStatus, Tone> = { active: "ok", inactive: "nt", graduated: "pr" };
 
-/** Students list (`/students`). Pure view: the URL is the state (GET form + link tabs), one page from SQL. */
-export function StudentsView({ data, p, months, locale, basePath = "/students", chargeSample }: {
-  data: StudentList; p: ListParams; months: Months; locale: Locale; basePath?: string; /** dev previews only */ chargeSample?: ChargeSample;
+/** The Super Admin's read-only copy (institution page → Students tab): `base` = /institutions/[id], `inst` = its id. */
+export type ReadOnlyList = { base: string; inst: string };
+
+/** Students list (`/students`). Pure view: the URL is the state (GET form + link tabs), one page from SQL.
+ *  With `ro` it is the Super Admin's view of one institution: no add/charge buttons, profiles open read-only, the CSV
+ *  export names the institution, and the class cards live on the Classes tab instead. */
+export function StudentsView({ data, p, months, locale, basePath: listPath = "/students", chargeSample, ro }: {
+  data: StudentList; p: ListParams; months?: Months; locale: Locale; basePath?: string; /** dev previews only */ chargeSample?: ChargeSample;
+  ro?: ReadOnlyList;
 }) {
   const t = useTranslations("students");
   const ts = useTranslations("students.status");
@@ -30,7 +36,9 @@ export function StudentsView({ data, p, months, locale, basePath = "/students", 
     const name = c ? className(c, locale) : r.classId ? t("archivedClass") : null;
     return [name, r.section ? t("sectionShort", { s: r.section }) : null].filter(Boolean).join(" · ") || null;
   };
-  const params = { q: p.q ?? undefined, class: p.classId ?? undefined, section: p.section ?? undefined, status: p.status === "active" ? undefined : p.status,
+  const basePath = ro ? ro.base : listPath;
+  const profileHref = (id: string) => (ro ? `${ro.base}/students/${id}` : `/students/${id}`);
+  const params = { tab: ro ? "students" : undefined, q: p.q ?? undefined, class: p.classId ?? undefined, section: p.section ?? undefined, status: p.status === "active" ? undefined : p.status,
     dues: p.duesOnly ? "1" : undefined };
   const classHref = (id: string | null) => {
     const q = new URLSearchParams(Object.entries({ ...params, class: id ?? undefined, page: undefined }).filter((e): e is [string, string] => !!e[1]));
@@ -41,7 +49,7 @@ export function StudentsView({ data, p, months, locale, basePath = "/students", 
     return q.size ? `${basePath}?${q}` : basePath;
   };
   // CSV of every row the current filters match (server side, paged): /api/students/export with the same query.
-  const exportQ = new URLSearchParams(Object.entries({ ...params, status: p.status }).filter((e): e is [string, string] => !!e[1]));
+  const exportQ = new URLSearchParams(Object.entries({ ...params, tab: undefined, status: p.status, inst: ro?.inst }).filter((e): e is [string, string] => !!e[1]));
   const exportHref = `/api/students/export?${exportQ}`;
   const all = data.counts.active + data.counts.inactive + data.counts.graduated;
   const filtered = !!(p.q || p.classId || p.section || p.duesOnly);
@@ -52,14 +60,18 @@ export function StudentsView({ data, p, months, locale, basePath = "/students", 
         <div className="hint nw">{t("dueItems", { count: r.dueItems, month: r.oldestDue ? formatMonth(r.oldestDue.slice(0, 7), locale) : "—" })}</div></div>
     : <span className="hint ok-t nw">{t("paidUp")}</span>;
 
+  const exportLink = <a className={btnClass({})} href={exportHref} download aria-label={t("export.aria")}><Icon name="download" /><span>{t("export.button")}</span></a>;
+  const overview = t("overview", { active: data.counts.active, due: formatBDTFixed(data.totalDue), n: data.studentsWithDue });
+
   return (
     <>
-      <PageHeader title={t("title")} sub={t("overview", { active: data.counts.active, due: formatBDTFixed(data.totalDue), n: data.studentsWithDue })} actions={<>
-        <a className={btnClass({})} href={exportHref} download aria-label={t("export.aria")}><Icon name="download" /><span>{t("export.button")}</span></a>
-        <ChargeClassButton classes={data.classes} feeTypes={data.feeTypes} sections={data.sections} months={months} defaultClass={p.classId ?? undefined} sample={chargeSample} />
-        <AddStudentButton classes={data.classes} feeTypes={data.feeTypes} months={months} defaultClass={p.classId ?? undefined} />
-      </>} />
-      {data.classCards.length > 0 && (
+      {ro ? <div className="ro-bar"><p className="hint">{overview}</p>{exportLink}</div>
+        : <PageHeader title={t("title")} sub={overview} actions={<>
+        {exportLink}
+        <ChargeClassButton classes={data.classes} feeTypes={data.feeTypes} sections={data.sections} months={months!} defaultClass={p.classId ?? undefined} sample={chargeSample} />
+        <AddStudentButton classes={data.classes} feeTypes={data.feeTypes} months={months!} defaultClass={p.classId ?? undefined} />
+      </>} />}
+      {!ro && data.classCards.length > 0 && (
         <nav className="st-classes" aria-label={t("byClass")}>
           <div className="lb">{t("byClass")}</div>
           <div className="st-cards">
@@ -73,13 +85,14 @@ export function StudentsView({ data, p, months, locale, basePath = "/students", 
           </div>
         </nav>
       )}
-      <Tabs label={t("statusTabs")} value={p.status} items={[
+      <Tabs label={t("statusTabs")} value={p.status} variant={ro ? "seg" : "tabs"} items={[
         { value: "active", label: ts("active"), count: data.counts.active, href: tabHref("active") },
         { value: "inactive", label: ts("inactive"), count: data.counts.inactive, href: tabHref("inactive") },
         { value: "graduated", label: ts("graduated"), count: data.counts.graduated, href: tabHref("graduated") },
         { value: "all", label: t("all"), count: all, href: tabHref("all") },
       ]} />
       <form method="get" action={basePath} className="cd rp-form st-filter" role="search" aria-label={t("filtersAria")}>
+        {ro && <input type="hidden" name="tab" value="students" />}
         {p.status !== "active" && <input type="hidden" name="status" value={p.status} />}
         <label className="fl st-q"><span className="flb">{t("search")}</span>
           <input className="in" type="search" name="q" defaultValue={p.q ?? ""} placeholder={t("searchPh")} maxLength={60} autoComplete="off" />
@@ -110,7 +123,7 @@ export function StudentsView({ data, p, months, locale, basePath = "/students", 
             : { kind: "empty", icon: "search", title: t("noMatch"), hint: t("noMatchHint") }) : undefined}
           columns={[
             { key: "n", header: t("colStudent"), rowHeader: true, cell: (r) => (
-              <div className="st-who"><Avatar name={r.name} /><div><Link href={`/students/${r.id}`} className="lnk"><b>{r.name}</b></Link><div className="hint num">{r.code}</div></div></div>) },
+              <div className="st-who"><Avatar name={r.name} /><div><Link href={profileHref(r.id)} className="lnk"><b>{r.name}</b></Link><div className="hint num">{r.code}</div></div></div>) },
             { key: "c", header: t("colClass"), cell: (r) => cls(r) ?? <span className="hint">—</span> },
             { key: "r", header: t("colRoll"), align: "right", cell: (r) => (r.roll ? <span className="num">{r.roll}</span> : <span className="hint">—</span>) },
             { key: "g", header: t("colGuardian"), cell: (r) => (r.guardianName || r.guardianPhone
@@ -120,7 +133,7 @@ export function StudentsView({ data, p, months, locale, basePath = "/students", 
             ...(p.status === "all" ? [{ key: "s", header: t("colStatus"), cell: (r: StudentRow) => <Chip tone={STATUS_TONE[r.status]}>{ts(r.status)}</Chip> }] : []),
           ]}
           mobile={(r) => (
-            <Link href={`/students/${r.id}`} className="li-link">
+            <Link href={profileHref(r.id)} className="li-link">
               <ListRow lead={<Avatar name={r.name} size="lg" />} title={r.name} meta={[cls(r), r.roll ? t("rollShort", { r: r.roll }) : null].filter(Boolean).join(" · ") || r.code}
                 end={<>{owes(r) ? <span className="num nw due">{formatBDTFixed(r.outstanding)}</span> : <span className="hint ok-t nw">{t("paidUp")}</span>}
                   {p.status === "all" && <div><Chip tone={STATUS_TONE[r.status]}>{ts(r.status)}</Chip></div>}</>} />

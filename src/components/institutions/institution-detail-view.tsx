@@ -1,39 +1,72 @@
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { AdminsPanel, type AdminRow } from "@/components/admins/admins-panel";
 import { ButtonLink } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
-import { Notice, PageHeader } from "@/components/ui/feedback";
+import { Notice } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icons";
 import { Kpi } from "@/components/ui/kpi";
+import { Pagination } from "@/components/ui/pagination";
+import { DataTable, ListRow } from "@/components/ui/table";
+import { Tabs } from "@/components/ui/tabs";
 import { CollectionExpenseChart, RemittanceChart } from "@/components/overview/month-charts";
 import { StatusControl } from "@/components/institutions/status-control";
-import type { InstitutionProfile, InstitutionRow, MonthPoint } from "@/lib/institution-data";
-import { formatDate, institutionName } from "@/i18n/format";
+import { className } from "@/components/school/class-name";
+import { StudentsView } from "@/components/students/students-view";
+import {
+  INST_PAYMENT_PAGE, type InstitutionView, type InstPayment, type InstPaymentStatus,
+} from "@/lib/institution-data";
+import type { ClassCard, ListParams, StudentList } from "@/lib/students-data";
+import { compareMoney, formatBDTFixed } from "@/lib/money";
+import { formatDate, formatMonthName, institutionName } from "@/i18n/format";
 import type { Locale } from "@/i18n/config";
 
-export type InstitutionDetailData = {
-  inst: InstitutionProfile; row: InstitutionRow; available: string; months: MonthPoint[];
-  admins: AdminRow[]; emailMode: "link" | "smtp"; locale: Locale; year: number; today: string; created?: boolean;
-};
+export const INST_TABS = ["summary", "classes", "students", "payments"] as const;
+export type InstTab = (typeof INST_TABS)[number];
 
-/** Super Admin → one institution: status, money (this year + all-time dues), monthly charts, profile, admins.
- *  Pure view: the page loads the data; the dev preview passes samples. Read-only except status and admins. */
-export function InstitutionDetailView({ inst, row, available, months, admins, emailMode, locale, year, today, created }: InstitutionDetailData) {
+/** What the chosen tab shows (each tab loads only its own data: rule 12). */
+export type InstTabData =
+  | { tab: "summary"; admins: AdminRow[]; emailMode: "link" | "smtp" }
+  | { tab: "classes"; classes: ClassCard[]; totalDue: string; studentsWithDue: number; active: number }
+  | { tab: "students"; data: StudentList; p: ListParams }
+  | { tab: "payments"; rows: InstPayment[]; total: number; status: InstPaymentStatus; page: number };
+
+export type InstitutionDetailData = { view: InstitutionView; body: InstTabData; locale: Locale; created?: boolean };
+
+/**
+ * Super Admin → one institution (mockup "Super Admin · institution view (read only)"): header card, 4 KPIs, and tabs
+ * Summary | Classes | Students | Payments. Read only for the institution's students and money: nothing here collects,
+ * waives or edits (the database refuses it too). The Super Admin's own jobs stay: activate/deactivate, admins.
+ */
+export function InstitutionDetailView({ view, body, locale, created }: InstitutionDetailData) {
   const t = useTranslations("institution");
+  const tv = useTranslations("institution.view");
+  const inst = view.profile;
   const name = institutionName(inst, locale);
   const active = inst.status === "active";
-  const none = <span className="muted">{t("notSet")}</span>;
-  const item = (label: string, value: ReactNode, hint?: ReactNode) => (
-    <div className="tr"><div><b>{label}</b>{hint && <span className="hint">{hint}</span>}</div><div className="tv">{value}</div></div>
-  );
+  const base = `/institutions/${inst.id}`;
+  const year = view.today.slice(0, 4);
+  const owes = compareMoney(view.outstanding, 0) > 0;
+  const tabHref = (tab: InstTab) => (tab === "summary" ? base : `${base}?tab=${tab}`);
 
   return (
     <>
-      <div><ButtonLink href="/institutions" variant="ghost" size="sm" icon="chevleft">{t("back")}</ButtonLink></div>
-      <PageHeader title={name} keepTitle
-        sub={<>{inst.code} · {active ? <Chip tone="ok">{t("active")}</Chip> : <Chip tone="nt">{t("inactive")}</Chip>}</>}
-        actions={<StatusControl id={inst.id} name={name} status={inst.status} />} />
+      <div><ButtonLink href="/institutions" variant="ghost" size="sm" icon="chevleft">{tv("back")}</ButtonLink></div>
+
+      <section className="cd ih-card" aria-labelledby="ih-name">
+        <span className="ih-av" aria-hidden>{inst.code.slice(0, 3)}</span>
+        <div className="ih-id">
+          <div className="ih-title"><h1 id="ih-name">{name}</h1>{active ? <Chip tone="ok">{t("active")}</Chip> : <Chip tone="nt">{t("inactive")}</Chip>}</div>
+          <div className="hint ih-meta">
+            <span className="num">{inst.code}</span>
+            {inst.address && <span>{inst.address}</span>}
+            <span>{view.admins.length ? tv("admins", { names: view.admins.join(", "), count: view.admins.length }) : tv("noAdmin")}</span>
+          </div>
+        </div>
+        <span className="chip wn ih-ro"><Icon name="lock" aria-hidden /> {tv("viewOnly")}</span>
+        <StatusControl id={inst.id} name={name} status={inst.status} />
+      </section>
 
       {created && (
         <Notice tone="ok" action={<ButtonLink href="#admins" size="sm">{t("createdAction")}</ButtonLink>}>{t("created", { name })}</Notice>
@@ -43,22 +76,47 @@ export function InstitutionDetailView({ inst, row, available, months, admins, em
       )}
 
       <div className="row kpis">
-        <Kpi label={t("kpi.collections", { year: String(year) })} value={row.collections} icon="up" short
-          sub={t("kpi.payments", { n: row.paymentsCount.toLocaleString("en-IN"), count: row.paymentsCount })} />
-        <Kpi label={t("kpi.expenses", { year: String(year) })} value={row.expenses} icon="down" short />
-        <Kpi label={t("kpi.received", { year: String(year) })} value={row.approved} icon="check" tone="ok" short sub={t("kpi.receivedSub")} />
-        <Kpi label={t("kpi.pending")} value={row.pending} icon="clock" tone="wn" short
-          sub={t("kpi.pendingSub", { n: String(row.pendingCount), count: row.pendingCount })} />
-        <Kpi label={t("kpi.dues")} value={row.outstanding} icon="clock" tone="er" short
-          sub={t("kpi.duesSub", { n: row.owing.toLocaleString("en-IN"), count: row.owing })} />
-        <Kpi label={t("kpi.available")} value={available} icon="wallet" short sub={t("kpi.availableSub")} />
-        <Kpi label={t("kpi.students")} value={row.studentsTotal.toLocaleString("en-IN")} money={false} icon="users"
-          sub={t("kpi.studentsSub", { n: row.studentsActive.toLocaleString("en-IN") })} />
+        <Kpi label={tv("kActive")} value={view.studentsActive.toLocaleString("en-IN")} money={false} icon="users"
+          sub={tv("kClasses", { n: view.classes, count: view.classes })} />
+        <Kpi label={tv("kCollected", { year })} value={view.collections} icon="up" tone="ok" short
+          sub={tv("kMonth", { month: formatMonthName(view.today.slice(0, 7), locale), amount: formatBDTFixed(view.monthCollection) })} />
+        <Kpi label={tv("kDues")} value={view.outstanding} icon="clock" tone={owes ? "er" : undefined} short
+          sub={tv("kOwing", { n: view.owing.toLocaleString("en-IN"), count: view.owing })} />
+        <Kpi label={tv("kExpenses", { year })} value={view.expenses} icon="down" short sub={tv("kRemitted", { amount: formatBDTFixed(view.approved) })} />
+      </div>
+
+      <Tabs label={tv("tabsAria")} value={body.tab} items={INST_TABS.map((k) => ({ value: k, label: tv(`tab.${k}`), href: tabHref(k) }))} />
+
+      {body.tab === "summary" && <Summary view={view} admins={body.admins} emailMode={body.emailMode} locale={locale} name={name} />}
+      {body.tab === "classes" && <Classes body={body} base={base} locale={locale} />}
+      {body.tab === "students" && <StudentsView data={body.data} p={body.p} locale={locale} ro={{ base, inst: inst.id }} />}
+      {body.tab === "payments" && <Payments body={body} base={base} locale={locale} />}
+    </>
+  );
+}
+
+function Summary({ view, admins, emailMode, locale, name }: { view: InstitutionView; admins: AdminRow[]; emailMode: "link" | "smtp"; locale: Locale; name: string }) {
+  const t = useTranslations("institution");
+  const inst = view.profile;
+  const year = Number(view.today.slice(0, 4));
+  const none = <span className="muted">{t("notSet")}</span>;
+  const item = (label: string, value: ReactNode, hint?: ReactNode) => (
+    <div className="tr"><div><b>{label}</b>{hint && <span className="hint">{hint}</span>}</div><div className="tv">{value}</div></div>
+  );
+  return (
+    <>
+      <div className="row kpis">
+        <Kpi label={t("kpi.received", { year: String(year) })} value={view.approved} icon="check" tone="ok" short sub={t("kpi.receivedSub")} />
+        <Kpi label={t("kpi.pending")} value={view.pending} icon="clock" tone="wn" short
+          sub={t("kpi.pendingSub", { n: String(view.pendingCount), count: view.pendingCount })} />
+        <Kpi label={t("kpi.available")} value={view.available} icon="wallet" short sub={t("kpi.availableSub")} />
+        <Kpi label={t("kpi.students")} value={view.studentsTotal.toLocaleString("en-IN")} money={false} icon="users"
+          sub={t("kpi.studentsSub", { n: view.studentsActive.toLocaleString("en-IN") })} />
       </div>
 
       <div className="row" style={{ alignItems: "stretch" }}>
-        <CollectionExpenseChart points={months} year={year} today={today} sub={t("chartSub", { year: String(year) })} />
-        <RemittanceChart points={months} year={year} today={today} pending={row.pending} />
+        <CollectionExpenseChart points={view.months} year={year} today={view.today} sub={t("chartSub", { year: String(year) })} />
+        <RemittanceChart points={view.months} year={year} today={view.today} pending={view.pending} />
       </div>
 
       <div className="row det-grid">
@@ -80,6 +138,73 @@ export function InstitutionDetailView({ inst, row, available, months, admins, em
           <AdminsPanel institutionId={inst.id} institutionName={name} admins={admins} emailMode={emailMode} />
         </div>
       </div>
+    </>
+  );
+}
+
+function Classes({ body, base, locale }: { body: Extract<InstTabData, { tab: "classes" }>; base: string; locale: Locale }) {
+  const tv = useTranslations("institution.view");
+  const ts = useTranslations("students");
+  const href = (id: string) => `${base}?tab=students&class=${id}`;
+  const due = (c: ClassCard) => compareMoney(c.due, 0) > 0
+    ? <span className="num nw due">{formatBDTFixed(c.due)}</span> : <span className="hint ok-t nw">{ts("paidUp")}</span>;
+  return (
+    <section className="cd clip" aria-label={tv("tab.classes")}>
+      <div className="hd"><h2 className="ch1">{tv("classesTitle")}</h2>
+        <span className="hint">{tv("classesSub", { active: body.active, n: body.studentsWithDue, due: formatBDTFixed(body.totalDue) })}</span></div>
+      <DataTable caption={tv("classesTitle")} rows={body.classes} rowKey={(c) => c.id}
+        state={body.classes.length === 0 ? { kind: "empty", icon: "student", title: tv("noClasses") } : undefined}
+        columns={[
+          { key: "c", header: ts("colClass"), rowHeader: true, cell: (c) => <Link href={href(c.id)} className="lnk"><b>{className(c, locale)}</b></Link> },
+          { key: "a", header: tv("colActive"), align: "right", cell: (c) => <span className="num">{c.active.toLocaleString("en-IN")}</span> },
+          { key: "d", header: ts("colDues"), align: "right", cell: due },
+          { key: "v", header: <span className="sr-only">{tv("colOpen")}</span>, align: "right", cell: (c) => <Link href={href(c.id)} className="lnk nw">{tv("seeStudents")}</Link> },
+        ]}
+        mobile={(c) => <Link href={href(c.id)} className="li-link"><ListRow title={className(c, locale)}
+          meta={ts("cardStudents", { n: c.active })} end={due(c)} /></Link>} />
+      <p className="hint ih-note">{tv("classesNote")}</p>
+    </section>
+  );
+}
+
+function Payments({ body, base, locale }: { body: Extract<InstTabData, { tab: "payments" }>; base: string; locale: Locale }) {
+  const tv = useTranslations("institution.view");
+  const tp = useTranslations("students.profile");
+  const tm = useTranslations("payments.method");
+  const method = (m: string) => (tm.has(m as "cash") ? tm(m as "cash") : m);
+  const statusHref = (s: InstPaymentStatus) => `${base}?tab=payments${s === "all" ? "" : `&status=${s}`}`;
+  const pdf = (p: InstPayment) => (
+    <a href={`/api/receipts/${p.id}/pdf`} target="_blank" rel="noopener" className={`lnk num ${p.status === "voided" ? "strike" : ""}`}
+      aria-label={tp("openReceiptAria", { receipt: p.receipt })}>{p.receipt}</a>
+  );
+  const download = (p: InstPayment) => (
+    <a className="ic-link" href={`/api/receipts/${p.id}/pdf?download=1`} download aria-label={tp("downloadReceiptAria", { receipt: p.receipt })}><Icon name="download" /></a>
+  );
+  const student = (p: InstPayment) => <Link href={`${base}/students/${p.studentId}`} className="lnk">{p.studentName}</Link>;
+  return (
+    <>
+      <Tabs label={tv("payStatusAria")} value={body.status} variant="seg" items={(["all", "confirmed", "voided"] as const).map((s) => (
+        { value: s, label: tv(`pay.${s}`), href: statusHref(s) }))} />
+      <section className="cd clip" aria-label={tv("tab.payments")}>
+        <DataTable caption={tv("tab.payments")} rows={body.rows} rowKey={(p) => p.id}
+          state={body.rows.length === 0 ? { kind: "empty", icon: "receipt", title: tv("noPayments") } : undefined}
+          columns={[
+            { key: "r", header: tp("colReceipt"), rowHeader: true, cell: (p) => <span className="nw">{pdf(p)}{download(p)}</span> },
+            { key: "d", header: tp("colDate"), cell: (p) => <span className="nw">{formatDate(p.paidAt, locale)}</span> },
+            { key: "s", header: tv("colStudent"), cell: (p) => <div>{student(p)}<div className="hint num">{p.studentCode}</div></div> },
+            { key: "m", header: tp("colMethod"), cell: (p) => method(p.method) },
+            { key: "a", header: tp("colAmount"), align: "right", cell: (p) => <span className={`num nw ${p.status === "voided" ? "strike hint" : ""}`}>{formatBDTFixed(p.amount)}</span> },
+            { key: "t", header: tp("colStatus"), cell: (p) => p.status === "voided"
+              ? <span title={p.voidReason ?? undefined}><Chip tone="nt">{tp("voided")}</Chip></span> : <Chip tone="ok">{tp("confirmed")}</Chip> },
+          ]}
+          mobile={(p) => <ListRow title={<span className={p.status === "voided" ? "strike hint num" : "num"}>{formatBDTFixed(p.amount)}</span>}
+            meta={<>{student(p)} · {formatDate(p.paidAt, locale)} · {method(p.method)}</>}
+            end={<>{p.status === "voided" ? <Chip tone="nt">{tp("voided")}</Chip>
+              : <a href={`/api/receipts/${p.id}/pdf`} target="_blank" rel="noopener" className="lnk" aria-label={tp("openReceiptAria", { receipt: p.receipt })}>{tp("receipt")}</a>}</>} />} />
+        <Pagination page={body.page} pageCount={Math.max(1, Math.ceil(body.total / INST_PAYMENT_PAGE))} total={body.total} basePath={base}
+          params={{ tab: "payments", status: body.status === "all" ? undefined : body.status }} />
+      </section>
+      <p className="hint rp-note">{tv("paymentsNote")}</p>
     </>
   );
 }

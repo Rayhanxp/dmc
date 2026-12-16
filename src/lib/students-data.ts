@@ -56,11 +56,15 @@ function optionQueries(sb: SupabaseClient) {
 type CL = { id: string; name: string; name_bn: string | null; class_fees: { fee_type_id: string; amount: string }[] | null };
 type FT = { id: string; name: string; name_bn: string | null; frequency: "monthly" | "one_time"; default_amount: string; admission_only: boolean };
 const toClass = (c: CL): ClassOption => ({ id: c.id, name: c.name, name_bn: c.name_bn, fees: (c.class_fees ?? []).map((f) => ({ feeTypeId: f.fee_type_id, amount: money(f.amount) })) });
+/** The Super Admin can read every institution, so the institution is filtered here (archived classes too: old rows name them). */
+const readOnlyClasses = (sb: SupabaseClient, inst: string) =>
+  sb.from("classes").select("id, name, name_bn").eq("institution_id", inst).order("sort_order").order("name").limit(300);
 const toFee = (f: FT): FeeOption => ({ id: f.id, name: f.name, nameBn: f.name_bn, frequency: f.frequency, amount: money(f.default_amount), admissionOnly: !!f.admission_only });
 
-/** 4 queries in one parallel wave: the page (SQL dues per row), the overview (counts, sections, class cards, total due), options. */
-export async function loadStudentList(sb: SupabaseClient, inst: string, p: ListParams): Promise<StudentList> {
-  const [cl, ft] = optionQueries(sb);
+/** 4 queries in one parallel wave: the page (SQL dues per row), the overview (counts, sections, class cards, total due), options.
+ *  `readOnly` (the Super Admin's view of one institution): 3 — every class of that institution (names only), no fee types. */
+export async function loadStudentList(sb: SupabaseClient, inst: string, p: ListParams, readOnly = false): Promise<StudentList> {
+  const [cl, ft] = readOnly ? [readOnlyClasses(sb, inst), null] : optionQueries(sb);
   const [list, filters, classes, fees] = await Promise.all([
     sb.rpc("student_list", {
       p_class: p.classId, p_section: p.section, p_status: p.status === "all" ? null : p.status, p_q: p.q,
@@ -84,8 +88,8 @@ export async function loadStudentList(sb: SupabaseClient, inst: string, p: ListP
     sections: f.sections ?? [],
     classCards: (f.classes ?? []).map((c) => ({ id: c.id, name: c.name, name_bn: c.name_bn, active: Number(c.active), due: money(c.due) })),
     totalDue: money(f.total_due), studentsWithDue: Number(f.students_with_due ?? 0),
-    classes: must<CL[]>(classes, "classes").map(toClass),
-    feeTypes: must<FT[]>(fees, "fee_types").map(toFee),
+    classes: must<CL[]>(classes as { data: CL[] | null; error: { message: string } | null }, "classes").map(toClass),
+    feeTypes: fees ? must<FT[]>(fees, "fee_types").map(toFee) : [],
   };
 }
 
@@ -122,9 +126,10 @@ export type StudentProfile = {
   classes: ClassOption[]; feeTypes: FeeOption[];
 };
 
-/** 4 queries in one parallel wave (profile, one page of payments with what they paid for, class and fee options). Null when not visible. */
-export async function loadStudentProfile(sb: SupabaseClient, inst: string, id: string, paymentPage: number): Promise<StudentProfile | null> {
-  const [cl, ft] = optionQueries(sb);
+/** 4 queries in one parallel wave (profile, one page of payments with what they paid for, class and fee options). Null when not visible.
+ *  `readOnly` (the Super Admin): 2 — no options (no dialogs), and null unless the student belongs to `inst`. */
+export async function loadStudentProfile(sb: SupabaseClient, inst: string, id: string, paymentPage: number, readOnly = false): Promise<StudentProfile | null> {
+  const [cl, ft] = readOnly ? [null, null] : optionQueries(sb);
   const from = (paymentPage - 1) * PAYMENT_PAGE;
   const [prof, pays, classes, fees] = await Promise.all([
     sb.rpc("student_profile", { p_id: id }),
@@ -134,7 +139,7 @@ export async function loadStudentProfile(sb: SupabaseClient, inst: string, id: s
   type S = { id: string; student_code: string; full_name: string; class_id: string | null; class_name: string | null; class_name_bn: string | null;
     section: string | null; roll: number | null; guardian_name: string | null; guardian_phone: string | null; address: string | null;
     admitted_on: string; status: StudentStatus; status_reason: string | null; status_changed_at: string | null; admitted_this_month?: boolean;
-    admission_month?: string };
+    admission_month?: string; institution_id: string };
   type A = { id: string; fee_type_id: string; name: string; name_bn: string | null; admission_only?: boolean; frequency: Frequency; amount: string; start_month: string; end_month: string | null;
     is_active: boolean; ended_reason: Assignment["endedReason"] };
   type D = { id: string; period: string; fee_type_id: string; name: string; name_bn: string | null; frequency: Frequency; due: string; paid: string;
@@ -148,6 +153,7 @@ export async function loadStudentProfile(sb: SupabaseClient, inst: string, id: s
     last_payment?: L | null; this_month?: string } | null>(prof, "student_profile");
   if (!p?.student) return null;
   const s = p.student;
+  if (readOnly && s.institution_id !== inst) return null;
   const dues: DueRow[] = (p.dues ?? []).map((d) => ({ id: d.id, period: d.period, feeTypeId: d.fee_type_id, name: d.name, nameBn: d.name_bn ?? null,
     frequency: d.frequency, due: money(d.due), paid: money(d.paid), waived: money(d.waived), outstanding: money(d.outstanding),
     receipt: d.receipt, receiptId: d.receipt_id, paidAt: d.paid_at }));
@@ -176,8 +182,8 @@ export async function loadStudentProfile(sb: SupabaseClient, inst: string, id: s
     payments: (pg?.rows ?? []).map((x) => ({ id: x.id, receipt: x.receipt, amount: money(x.amount), method: x.method, paidAt: x.paid_at, status: x.status,
       voidReason: x.void_reason, items: (x.items ?? []).map((i) => ({ name: i.name, nameBn: i.name_bn, frequency: i.frequency, first: i.first, last: i.last, count: Number(i.count) })) })),
     paymentCount: Number(pg?.total ?? 0),
-    classes: must<CL[]>(classes, "classes").map(toClass),
-    feeTypes: must<FT[]>(fees, "fee_types").map(toFee),
+    classes: classes ? must<CL[]>(classes, "classes").map(toClass) : [],
+    feeTypes: fees ? must<FT[]>(fees, "fee_types").map(toFee) : [],
   };
 }
 
@@ -185,3 +191,16 @@ export async function loadStudentProfile(sb: SupabaseClient, inst: string, id: s
 export const isCurrent = (a: Assignment, month: string) => a.active && a.start <= month && (!a.end || a.end >= month);
 /** Starts after `month` (scheduled: a class change or fee change from next month). */
 export const isScheduled = (a: Assignment, month: string) => a.active && a.start > month;
+
+/** Classes of one institution with active students and what they owe (student_overview, one query; the Super Admin's
+ *  Classes tab). Same numbers as the class cards of the Students page. */
+export async function loadClassOverview(sb: SupabaseClient, inst: string)
+  : Promise<{ classes: ClassCard[]; totalDue: string; studentsWithDue: number; active: number }> {
+  const f = must<{ counts?: Partial<Record<StudentStatus, number>>; total_due?: string; students_with_due?: number;
+    classes?: { id: string; name: string; name_bn: string | null; active: number; due: string }[] }>(
+    await sb.rpc("student_overview", { p_inst: inst }), "student_overview");
+  return {
+    classes: (f.classes ?? []).map((c) => ({ id: c.id, name: c.name, name_bn: c.name_bn, active: Number(c.active), due: money(c.due) })),
+    totalDue: money(f.total_due), studentsWithDue: Number(f.students_with_due ?? 0), active: Number(f.counts?.active ?? 0),
+  };
+}

@@ -178,3 +178,27 @@ pending flow। এখন কোনো setting বানানো হয়ন�
 - পুনর্ব্যবহার: `student_list`, `student_profile`, `class_summary`, আর 5.3b-র `dues_list` / `dues_export` / `student_sections` —
   সবগুলো আগে থেকেই `p_inst` নেয় আর RLS মানে (024-এর test: Super Admin বাছাই করা প্রতিষ্ঠান পড়তে পারেন, অন্য অ্যাডমিন পারেন না)।
   লজিক নকল হবে না। Migration শুধু দরকার হলে; SQL ক্রম PR-এ; আগে staging।
+
+### ১০ক. 5.3c যেভাবে তৈরি হলো (PR 5.3c)
+- **সিদ্ধান্ত (developer):** Super Admin-এর প্রোফাইল দেখা audit-এ **লেখা হয় না** (বন্ধ)। দ্বিতীয় Super Admin বা support staff এলে
+  আবার ভাবা হবে। Waiver approval (waiver-approval.md Q1–Q6) পিছিয়ে দেওয়া হয়েছে — single-institution pilot-এ লাগবে না।
+- **পাতা:** `/institutions/[id]?tab=summary|classes|students|payments`। Header card (কোড · ঠিকানা · অ্যাডমিন, "শুধু দেখা" chip),
+  ৪টি KPI (সক্রিয় শিক্ষার্থী + শ্রেণি, এ বছরের আদায় + এ মাস, মোট বকেয়া + কতজন, খরচ / পাঠানো)। প্রতি tab শুধু নিজের data পড়ে।
+  - Summary: আগের চার্ট, প্রোফাইল, অ্যাডমিন (Super Admin-এর নিজের কাজ — সক্রিয়/নিষ্ক্রিয় আর অ্যাডমিন — থাকল)।
+  - Classes: `student_overview` (শ্রেণিপ্রতি সক্রিয় শিক্ষার্থী + বকেয়া) → click করলে Students tab সেই শ্রেণিতে।
+  - Students: প্রতিষ্ঠান অ্যাডমিনের **একই** `StudentsView` (read-only mode): খোঁজ, শ্রেণি, শাখা, অবস্থা, শুধু বকেয়া, পাতা,
+    CSV export (`?inst=`, ফাইলের নামে প্রতিষ্ঠানের কোড)। Add/charge বাটন নেই।
+  - Payments: নতুনগুলো আগে, ২৫টি করে, সব/নিশ্চিত/বাতিল; রসিদ PDF খোলা/নামানো; শিক্ষার্থীর নামে click → প্রোফাইল।
+- **প্রোফাইল:** `/institutions/[id]/students/[sid]` — একই `StudentProfileView` (`ro`): আদায়, edit, শ্রেণি বদল, অবস্থা, ফি, মওকুফ,
+  পুরনো বকেয়া, মাস যোগ — সব বাদ; "শুধু দেখা" chip + notice; রসিদ = PDF; statement print থাকল (পড়া)। শিক্ষার্থী অন্য
+  প্রতিষ্ঠানের হলে 404।
+- **Mockup থেকে পার্থক্য:** "Paid (year)" কলাম নেই — শিক্ষার্থীপ্রতি এ বছরের আদায় কোনো function দেয় না, শুধু এর জন্য নতুন
+  SQL না লিখে প্রতিষ্ঠান অ্যাডমিনের তালিকার কলামই (অভিভাবক, শেষ পেমেন্ট, বকেয়া) রাখা হলো।
+- **Migration 026 `institution_view(p_inst)`:** header + Summary এক query-তে (আগে ≈ 9 query)। শুধু পড়ে, security invoker,
+  existing function/view থেকে (`student_overview`, `report_monthly`, `institution_period_totals`, `v_institution_financials`,
+  `v_monthly_remittance`) — টাকার কোনো লজিক নকল নয়।
+- **Database প্রমাণ:** `supabase/tests/sa-readonly.test.mjs` — `authenticated`-এর চালানো যায় এমন প্রতিটি লেখার function হয়
+  Super Admin-এর নিজের allowlist-এ, নয়তো Super Admin-কে `forbidden` দেয় (২৭টি আসল argument-সহ call; ২১টি টেবিলের snapshot
+  অপরিবর্তিত); নতুন লেখার function যোগ হলে test fail করবে যতক্ষণ না এখানে শ্রেণিভুক্ত হয়। প্রতিষ্ঠান অ্যাডমিন B অন্য প্রতিষ্ঠানের
+  কিছু দেখেন না, বদলাতেও পারেন না।
+- **Rollback (026):** `drop function if exists institution_view(uuid);` (তার আগে app-এর আগের version deploy)। কোনো data নেই।

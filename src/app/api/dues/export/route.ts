@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth";
+import { exportScope } from "@/lib/export-scope";
 import { duesExportArgs, readDuesParams, type RawDues } from "@/lib/dues-data";
 import { dhakaToday } from "@/lib/period";
 
@@ -23,12 +24,15 @@ const dhakaDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "
 
 export async function GET(req: Request) {
   const me = await getSessionProfile();
-  if (!me || me.role !== "institution_admin" || !me.institutionId || !me.passwordSetAt) return new NextResponse("Forbidden", { status: 403 });
-  const p = readDuesParams(Object.fromEntries(new URL(req.url).searchParams));
+  const url = new URL(req.url);
+  const sb = await createClient();
+  // The Institution Admin's own institution, or (Super Admin, read only) the one named by ?inst=.
+  const scope = await exportScope(me, url, sb);
+  if (!scope) return new NextResponse("Forbidden", { status: 403 });
+  const p = readDuesParams(Object.fromEntries(url.searchParams));
   const t = await getTranslations("dues.export");
   const ts = await getTranslations("students.status");
-  const sb = await createClient();
-  const { data: classes, error: ce } = await sb.from("classes").select("id, name").limit(500);
+  const { data: classes, error: ce } = await sb.from("classes").select("id, name").eq("institution_id", scope.inst).limit(500);
   if (ce) { console.error("dues export classes failed:", ce.message); return new NextResponse("Error", { status: 500 }); }
   const className = new Map((classes ?? []).map((c) => [c.id as string, c.name as string]));
   const head = ["code", "name", "class", "section", "roll", "status", "guardian", "phone", "due", "dueItems", "oldestDue", "lastPayment"] as const;
@@ -38,7 +42,7 @@ export async function GET(req: Request) {
     async start(ctrl) {
       ctrl.enqueue(enc.encode(`﻿${head.map((h) => cell(t(`col.${h}`))).join(",")}\r\n`));
       try {
-        const { data, error } = await sb.rpc("dues_export", duesExportArgs(p, me.institutionId!, MAX_ROWS));
+        const { data, error } = await sb.rpc("dues_export", duesExportArgs(p, scope.inst, MAX_ROWS));
         if (error) throw new Error(error.message);
         const res = (data ?? { rows: [], more: false }) as { rows: RawDues[]; more: boolean };
         for (let i = 0; i < res.rows.length; i += CHUNK) {
@@ -55,7 +59,7 @@ export async function GET(req: Request) {
       }
     },
   });
-  const name = p.month ? `dues-${p.month}-${dhakaToday()}.csv` : `dues-${dhakaToday()}.csv`;
+  const name = p.month ? `dues-${scope.tag}${p.month}-${dhakaToday()}.csv` : `dues-${scope.tag}${dhakaToday()}.csv`;
   return new NextResponse(stream, {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "private, no-store" },
   });

@@ -20,7 +20,7 @@ import { STATUS_TONE } from "./students-view";
 
 const ym = (d: string) => d.slice(0, 7);
 const LEGEND = ["paid", "part", "due", "waived", "na"] as const;
-const TAKE_HEAD = "sp-take", TAKE_BLOCK = "blk";
+const TAKE_HEAD = "sp-take", TAKE_BLOCK = "blk", LNK = "lnk";
 const MONTHS12 = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"];
 
 /** A month cell of the tuition grid. `na` = not applicable (before admission / no plan); `up` = upcoming (planned). */
@@ -38,7 +38,14 @@ function rowState(d: DueRow): CellState {
  * one-time fees, a 12-month grid per monthly fee (year in the URL), what is due (with waive), payment history,
  * details, fee plan and class history. Every number comes from SQL (student_profile / student_payments).
  */
-export function StudentProfileView({ data, months, locale, page, year }: { data: StudentProfile; months: Months; locale: Locale; page: number; year?: number }) {
+/** The Super Admin's read-only copy (institution page → a student): `base` = /institutions/[id]. */
+export type ReadOnlyProfile = { base: string; instName: string };
+
+export function StudentProfileView({ data, months, locale, page, year, ro }: {
+  data: StudentProfile; months: Months; locale: Locale; page: number; year?: number;
+  /** Read-only (Super Admin): every write action is left out, receipts open as PDF, links stay inside the institution page. */
+  ro?: ReadOnlyProfile;
+}) {
   const t = useTranslations("students.profile");
   const ts = useTranslations("students.status");
   const tf = useTranslations("school.fees");
@@ -121,12 +128,18 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
   const take = (amount: string | null, cls = "") => (
     <ButtonLink variant="primary" icon="collect" href={`/collect?student=${s.id}`} className={cls}>{amount ? t("takePayment", { amount: formatBDTFixed(amount) }) : t("take")}</ButtonLink>
   );
-  const yearHref = (y: number) => `/students/${s.id}?year=${y}`;
+  const self = ro ? `${ro.base}/students/${s.id}` : `/students/${s.id}`;
+  const yearHref = (y: number) => `${self}?year=${y}`;
+  // The receipt page (/collect/[id]) has the void button: the Super Admin opens the PDF instead (read only).
+  const receiptLink = (id: string, receipt: string, cls: string) => ro
+    ? <a href={`/api/receipts/${id}/pdf`} target="_blank" rel="noopener" className={cls} aria-label={t("openReceiptAria", { receipt })}>{receipt}</a>
+    : <Link href={`/collect/${id}`} className={cls}>{receipt}</Link>;
   const pct = percentOf(data.totals.paid, data.totals.due);
 
   return (
     <>
-      <p className="crumb"><Link href="/students" className="lnk">{t("back")}</Link></p>
+      <p className="crumb">{ro ? <Link href={`${ro.base}?tab=students`} className="lnk">{t("backTo", { name: ro.instName })}</Link>
+        : <Link href="/students" className="lnk">{t("back")}</Link>}</p>
 
       <section className="cd sp-head" aria-label={s.name}>
         <div className="sp-photo" data-picture-slot aria-hidden>{t("photo")}</div>
@@ -141,14 +154,16 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
             <span>{t("admittedOn", { date: day(s.admittedOn) })}</span>
           </div>
         </div>
-        <div className="hd-actions sp-actions">
+        {ro ? <div className="hd-actions sp-actions"><Chip tone="wn"><Icon name="lock" aria-hidden /> {t("viewOnly")}</Chip></div> : <div className="hd-actions sp-actions">
           {owes && take(data.totals.outstanding, TAKE_HEAD)}
           <EditStudentButton student={{ ...who, section: s.section ?? "", roll: s.roll ? String(s.roll) : "", guardianName: s.guardianName ?? "",
             guardianPhone: s.guardianPhone ?? "", address: s.address ?? "", admittedOn: s.admittedOn }} />
           {active && <ClassChangeButton student={who} classes={data.classes} feeTypes={data.feeTypes} months={months} />}
           <ProfileMoreMenu student={who} feeTypes={data.feeTypes} months={months} outstanding={data.totals.outstanding} />
-        </div>
+        </div>}
       </section>
+
+      {ro && <Notice tone="wn">{t("viewOnlyNote")}</Notice>}
 
       {!active && (
         <Notice tone="wn">{t(s.status === "graduated" ? "graduatedNotice" : "inactiveNotice", { date: s.statusChangedAt ? formatDate(s.statusChangedAt, locale) : "—" })}
@@ -164,7 +179,7 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
             <div>{others.length > 0 && <>{t("plus", { list: others.map((g) => `${label(g)} ${formatBDTFixed(g.total)}`).join(", ") })} · </>}
               {t("bannerTotalShort", { amount: formatBDTFixed(data.totals.outstanding) })} {t("oldestFirst")}</div>
           </div>
-          {take(data.totals.outstanding)}
+          {!ro && take(data.totals.outstanding)}
         </section>
       )}
 
@@ -174,7 +189,7 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
           {compareMoney(data.totals.waived, 0) > 0 && <> · {t("waivedTotal", { amount: formatBDTFixed(data.totals.waived) })}</>}</>} />
         <Kpi label={t("kDue")} value={data.totals.outstanding} tone={owes ? "er" : undefined}
           sub={owes ? t("dueSub", { count: data.totals.items, month: data.totals.oldest ? month(data.totals.oldest) : "—" }) : t("allPaid")} />
-        {data.lastPayment ? <Kpi label={t("kLast")} value={data.lastPayment.amount} sub={<span className="num">{formatDate(data.lastPayment.paidAt, locale)} · <Link className="lnk" href={`/collect/${data.lastPayment.id}`}>{data.lastPayment.receipt}</Link></span>} />
+        {data.lastPayment ? <Kpi label={t("kLast")} value={data.lastPayment.amount} sub={<span className="num">{formatDate(data.lastPayment.paidAt, locale)} · {receiptLink(data.lastPayment.id, data.lastPayment.receipt, LNK)}</span>} />
           : <Kpi label={t("kLast")} value="—" money={false} sub={t("noPayments")} />}
       </div>
 
@@ -231,17 +246,18 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
             <DataTable caption={t("payments")} rows={data.payments} rowKey={(r) => r.id}
               state={data.payments.length === 0 ? { kind: "empty", icon: "receipt", title: t("noPayments") } : undefined}
               columns={[
-                { key: "r", header: t("colReceipt"), rowHeader: true, cell: (r: PaymentRow) => <Link href={`/collect/${r.id}`} className={`lnk num ${r.status === "voided" ? "strike" : ""}`}>{r.receipt}</Link> },
+                { key: "r", header: t("colReceipt"), rowHeader: true, cell: (r: PaymentRow) => <span className="nw">{receiptLink(r.id, r.receipt, `lnk num ${r.status === "voided" ? "strike" : ""}`)}
+                  {ro && <a className="ic-link" href={`/api/receipts/${r.id}/pdf?download=1`} download aria-label={t("downloadReceiptAria", { receipt: r.receipt })}><Icon name="download" /></a>}</span> },
                 { key: "d", header: t("colDate"), cell: (r) => <span className={`nw ${r.status === "voided" ? "hint" : ""}`}>{formatDate(r.paidAt, locale)}</span> },
                 { key: "m", header: t("colMethod"), cell: (r) => <span className={r.status === "voided" ? "hint" : ""}>{method(r.method)}</span> },
                 { key: "f", header: t("colFor"), cell: (r) => <span className={`for-c ${r.status === "voided" ? "hint" : ""}`}>{r.status === "voided" ? r.voidReason ?? "—" : forText(r.items) || "—"}</span> },
                 { key: "a", header: t("colAmount"), align: "right", cell: (r) => <span className={`num nw ${r.status === "voided" ? "strike hint" : ""}`}>{formatBDTFixed(r.amount)}</span> },
                 { key: "s", header: t("colStatus"), cell: (r) => r.status === "voided" ? <Chip tone="nt">{t("voided")}</Chip> : <Chip tone="ok">{t("confirmed")}</Chip> },
               ]}
-              mobile={(r) => <Link href={`/collect/${r.id}`} className="li-link"><ListRow title={<span className={r.status === "voided" ? "strike hint num" : "num"}>{formatBDTFixed(r.amount)}</span>}
+              mobile={(r) => <a href={ro ? `/api/receipts/${r.id}/pdf` : `/collect/${r.id}`} {...(ro ? { target: "_blank", rel: "noopener" } : {})} className="li-link"><ListRow title={<span className={r.status === "voided" ? "strike hint num" : "num"}>{formatBDTFixed(r.amount)}</span>}
                 meta={[formatDayMonth(r.paidAt, locale), method(r.method), r.status === "voided" ? r.voidReason : forText(r.items)].filter(Boolean).join(" · ")}
-                end={r.status === "voided" ? <Chip tone="nt">{t("voided")}</Chip> : <span className="lnk">{t("receipt")}</span>} /></Link>} />
-            <Pagination page={page} pageCount={Math.max(1, Math.ceil(data.paymentCount / PAYMENT_PAGE))} total={data.paymentCount} basePath={`/students/${s.id}`}
+                end={r.status === "voided" ? <Chip tone="nt">{t("voided")}</Chip> : <span className="lnk">{t("receipt")}</span>} /></a>} />
+            <Pagination page={page} pageCount={Math.max(1, Math.ceil(data.paymentCount / PAYMENT_PAGE))} total={data.paymentCount} basePath={self}
               params={year ? { year: String(year) } : undefined} />
           </section>
         </div>
@@ -257,14 +273,14 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
                     <div key={d.id} className="kv2">
                       <span>{name}{d.part && <small className="hint">{t("balance")}</small>}</span>
                       <span className="kv-end"><b className="num nw">{formatBDTFixed(d.outstanding)}</b>
-                        <WaiveButton studentId={s.id} item={{ id: d.id, label: name, outstanding: d.outstanding }} /></span>
+                        {!ro && <WaiveButton studentId={s.id} item={{ id: d.id, label: name, outstanding: d.outstanding }} />}</span>
                     </div>
                   );
                 })}
                 {data.totals.items > data.dueItems.length && <div className="kv2"><span className="hint">{t("moreItems", { n: data.totals.items - data.dueItems.length })}</span></div>}
               </div>
-              <div className="pad">{take(data.totals.outstanding, TAKE_BLOCK)}</div>
-              <p className="hint sp-note">{t("waiveNote")}</p>
+              {!ro && <><div className="pad">{take(data.totals.outstanding, TAKE_BLOCK)}</div>
+              <p className="hint sp-note">{t("waiveNote")}</p></>}
             </section>
           )}
 
@@ -279,12 +295,12 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
           </section>
 
           <section className="cd" aria-labelledby="sp-plan">
-            <div className="hd"><h2 className="ch1" id="sp-plan">{t("fees")}</h2>{active && <StudentFeeButton student={who} feeTypes={data.feeTypes} months={months} />}</div>
+            <div className="hd"><h2 className="ch1" id="sp-plan">{t("fees")}</h2>{active && !ro && <StudentFeeButton student={who} feeTypes={data.feeTypes} months={months} />}</div>
             <div className="mt8">
               {current.length === 0 && scheduled.length === 0 && <p className="hint sp-note">{active ? t("noFees") : t("feesStopped")}</p>}
-              {current.map((a) => feeRow(a, active && (a.frequency === "monthly" || a.start >= data.thisMonth)))}
+              {current.map((a) => feeRow(a, !ro && active && (a.frequency === "monthly" || a.start >= data.thisMonth)))}
               {scheduled.length > 0 && <div className="kv2"><span className="lb">{t("scheduled")}</span></div>}
-              {scheduled.map((a) => feeRow(a, active))}
+              {scheduled.map((a) => feeRow(a, !ro && active))}
               {past.length > 0 && <details className="sec-more"><summary>{t("pastFees", { n: past.length })}</summary>{past.map((a) => feeRow(a, false))}</details>}
               <div className="kv2"><span>{t("pastMonths")}</span><span className="hint">{t("neverChange")}</span></div>
             </div>
