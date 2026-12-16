@@ -34,9 +34,9 @@ const u = () => crypto.randomUUID();
 // put a row in every ledger table
 let r = await as(A, "authenticated", `select record_payment('${S1}', 500, 'cash', null, '${u()}')`);
 check("setup: payment recorded", r.ok, r.err);
-r = await as(A, "authenticated", `select record_income('Donation', 100, '2026-12-01', null, '${u()}')`);
+r = await as(A, "authenticated", `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 100, '2026-12-01', null, '${u()}')`);
 check("setup: income recorded", r.ok, r.err);
-r = await as(A, "authenticated", `select record_expense('Tea', 50, '2026-12-01', null, '${u()}')`);
+r = await as(A, "authenticated", `select record_expense((select id from finance_categories where kind='expense' and code='other' and institution_id=my_institution_id()), 50, '2026-12-01', null, '${u()}')`);
 check("setup: expense recorded", r.ok, r.err);
 r = await as(A, "authenticated", `select submit_remittance(100, null, '${u()}')`);
 check("setup: remittance submitted", r.ok, r.err);

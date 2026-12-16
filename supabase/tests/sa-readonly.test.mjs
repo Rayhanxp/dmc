@@ -50,8 +50,8 @@ const s2 = await val(A, `select create_student('S-2', 'Rafi', '${c10}', 'B', 2, 
 const pay1 = await val(A, `select record_payment('${s1}', 3000, 'cash', null, '${crypto.randomUUID()}')`);
 const obMay = (await db.query(`select id from fee_obligations where student_id = '${s2}' and period = '2026-05-01'`)).rows[0].id;
 await val(A, `select waive_obligation('${obMay}', 'Sibling discount for May')`);
-const inc = await val(A, `select record_income('Donation', 500, date '2026-05-10', 'Book fair', '${crypto.randomUUID()}')`);
-const exp = await val(A, `select record_expense('Utilities', 200, date '2026-05-11', 'Electricity bill', '${crypto.randomUUID()}')`);
+const inc = await val(A, `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 500, date '2026-05-10', 'Book fair', '${crypto.randomUUID()}')`);
+const exp = await val(A, `select record_expense((select id from finance_categories where kind='expense' and code='other' and institution_id=my_institution_id()), 200, date '2026-05-11', 'Electricity bill', '${crypto.randomUUID()}')`);
 const cB = await val(B, `select create_class('B class')`);
 const sB = await val(B, `select create_student('B-1', 'Other', '${cB}')`);
 check("setup ok", !!(c10 && s1 && s2 && pay1 && inc && exp && sB));
@@ -113,15 +113,20 @@ catch (e) { check("anon: institution_view refused", /permission denied/.test(e.m
 // ═════════ 2. the Super Admin writes nothing of an institution ═════════
 const TABLES = ["institutions", "profiles", "institution_admins", "classes", "students", "fee_types", "fee_assignments", "fee_obligations",
   "receipt_counters", "payments", "payment_allocations", "other_incomes", "expenses", "remittance_submissions", "remittance_approvals",
-  "remittance_reversals", "class_fees", "student_class_history", "fee_waivers", "bulk_requests", "audit_logs"];
+  "remittance_reversals", "class_fees", "student_class_history", "fee_waivers", "bulk_requests", "finance_categories", "audit_logs"];
 const snapshot = async () => {
   const out = {};
   for (const t of TABLES) out[t] = (await db.query(`select md5(coalesce(string_agg(x::text, '|' order by x::text), '')) h from ${t} x`)).rows[0].h;
   return out;
 };
 // The Super Admin's own jobs (not an institution's students or money): allowed, tested in their own suites.
+// 5.4 (deliberate): expenses paid by head office are the Super Admin's own money, so record_expense (paid_by
+// 'headquarters' only) and void_expense (any expense) are allowed, and so are the institution's expense/income
+// categories (add / deactivate, brief §4). Each is tested in section 2b below and in expenses-both-sides.test.mjs;
+// record_expense with paid_by 'institution' is still refused (CALLS).
 const SA_OWN = new Set(["create_institution", "set_institution_status", "review_remittance", "reverse_remittance", "set_my_language",
-  "mark_password_set", "log_auth_link"]);
+  "mark_password_set", "log_auth_link", "void_expense", "add_finance_category", "set_finance_category_active"]);
+const SA_EXCEPTION = new Set(["record_expense"]); // allowed only with paid_by = 'headquarters' (section 2b)
 // Every other writing function, called as the Super Admin with real arguments of institution A.
 const R = () => crypto.randomUUID();
 const CALLS = {
@@ -147,10 +152,10 @@ const CALLS = {
   set_student_fee: `select set_student_fee('${s1}', '${tuition}', 10, date '2026-06-01')`,
   set_student_status: `select set_student_status('${s1}', 'inactive', 'Super Admin tries')`,
   generate_my_obligations: `select generate_my_obligations()`,
-  record_income: `select record_income('Donation', 1, date '2026-05-10', 'by SA', '${R()}')`,
-  record_expense: `select record_expense('Utilities', 1, date '2026-05-11', 'by SA', '${R()}')`,
+  record_income: `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id='${IA}'), 1, date '2026-05-10', 'by SA', '${R()}')`,
+  // Only paid_by 'headquarters' is the Super Admin's; spending the institution's own cash is refused, with or without p_inst.
+  record_expense: `select record_expense((select id from finance_categories where kind='expense' and code='other' and institution_id='${IA}'), 1, date '2026-05-11', 'by SA', '${R()}', null, 'institution', '${IA}')`,
   void_income: `select void_income('${inc}', 'Super Admin tries to void')`,
-  void_expense: `select void_expense('${exp}', 'Super Admin tries to void')`,
   submit_remittance: `select submit_remittance(1, 'by SA', '${R()}')`,
 };
 const fns = (await db.query(`select distinct p.proname from pg_proc p
@@ -158,6 +163,7 @@ const fns = (await db.query(`select distinct p.proname from pg_proc p
     and has_function_privilege('authenticated', p.oid, 'execute')
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') order by 1`)).rows.map((x) => x.proname);
 const unclassified = fns.filter((f) => !SA_OWN.has(f) && !CALLS[f]);
+check("the only partly-allowed function is record_expense", [...SA_EXCEPTION].every((f) => CALLS[f]), [...SA_EXCEPTION].join());
 check("every writing function is classified (Super Admin's own job, or refused below)", unclassified.length === 0, unclassified.join(", "));
 const missing = Object.keys(CALLS).filter((f) => !fns.includes(f));
 check("…and every refused call names a function that exists", missing.length === 0, missing.join(", "));
@@ -187,6 +193,26 @@ for (const [what, sql] of Object.entries(direct)) {
 }
 const after2 = await snapshot();
 check("…still nothing changed", TABLES.every((t) => after[t] === after2[t]), TABLES.filter((t) => after[t] !== after2[t]).join(", "));
+
+// ═════════ 2b. the one write exception: expenses paid by head office ═════════
+const catA = await val(SA, `select id from finance_categories where institution_id = '${IA}' and kind = 'expense' and code = 'rent'`);
+r = await as(SA, `select record_expense('${catA}', 300, date '2026-05-12', 'Rent paid by head office', '${R()}')`);
+check("SA: record_expense with the default paid_by (institution) refused", !r.ok && /forbidden/.test(r.err), errOf(r));
+r = await as(SA, `select record_expense('${catA}', 300, date '2026-05-12', 'Rent paid by head office', '${R()}', null, 'headquarters')`);
+check("SA: head-office expense without an institution refused", !r.ok && /institution_not_found/.test(r.err), errOf(r));
+const before2b = await snapshot();
+r = await as(SA, `select record_expense('${catA}', 300, date '2026-05-12', 'Rent paid by head office', '${R()}', null, 'headquarters', '${IA}') id`);
+check("SA: records an expense paid by head office", r.ok, errOf(r));
+const hqExp = r.rows?.[0]?.id;
+const after2b = await snapshot();
+const changed2b = TABLES.filter((t) => before2b[t] !== after2b[t]);
+check("…which changes only expenses and the audit log", changed2b.join() === "expenses,audit_logs", changed2b.join(", "));
+r = await as(SA, `select paid_by, created_by::text c from expenses where id = '${hqExp}'`);
+check("…paid_by headquarters, recorded by the Super Admin", r.rows?.[0]?.paid_by === "headquarters" && r.rows?.[0]?.c === SA, JSON.stringify(r.rows));
+r = await as(SA, `select void_expense('${hqExp}', 'short')`);
+check("SA: void reason under 10 characters refused", !r.ok && /reason_required/.test(r.err), errOf(r));
+r = await as(SA, `select void_expense('${hqExp}', 'Paid twice by mistake')`);
+check("SA: voids the head-office expense", r.ok, errOf(r));
 
 // ═════════ 3. an Institution Admin cannot see or change another institution ═════════
 r = await as(B, `select * from student_list(null, null, null, null, 50, 0, '${IA}')`);

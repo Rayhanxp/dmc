@@ -29,8 +29,8 @@ const today = `(now() at time zone 'Asia/Dhaka')::date`;
 const id = (r) => r.rows?.[0]?.id;
 
 // A: 1000 income. Sends 300 (approved), 200 ref "TRX-9" (rejected), 150 ref "trx -9" (pending, same reference once spaces are removed), 100 (pending). B: 900 income, sends 50 (pending).
-await as(A, "authenticated", `select record_income('Donation', 1000, ${today}, null, '${u()}')`);
-await as(B, "authenticated", `select record_income('Donation', 900, ${today}, null, '${u()}')`);
+await as(A, "authenticated", `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 1000, ${today}, null, '${u()}')`);
+await as(B, "authenticated", `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 900, ${today}, null, '${u()}')`);
 let r = await as(A, "authenticated", `select submit_remittance(300, null, '${u()}', null, 'bank', ${today}, 'TRX-1') id`); const s300 = id(r);
 check("setup: 300 submitted", r.ok, r.err);
 r = await as(A, "authenticated", `select submit_remittance(200, null, '${u()}', null, 'bank', ${today}, 'TRX-9') id`); const s200 = id(r);

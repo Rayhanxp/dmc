@@ -41,9 +41,9 @@ await db.exec(`alter table payments disable trigger payments_guard;
   update payments set paid_at='2026-11-30T19:00:00Z' where id='${p1}';
   update payments set paid_at='2026-11-15T06:00:00Z' where id='${p2}';
   alter table payments enable trigger payments_guard;`);
-await as(A, "authenticated", `select record_income('Donation', 300, '2026-12-05', null, '${u()}')`);
-r = await as(A, "authenticated", `select record_expense('Rent', 200, '2026-11-20', null, '${u()}') id`); const e1 = r.rows?.[0]?.id;
-r = await as(A, "authenticated", `select record_expense('Tea', 50, '2026-12-06', null, '${u()}') id`); const e2 = r.rows?.[0]?.id;
+await as(A, "authenticated", `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 300, '2026-12-05', null, '${u()}')`);
+r = await as(A, "authenticated", `select record_expense((select id from finance_categories where kind='expense' and code='other' and institution_id=my_institution_id()), 200, '2026-11-20', null, '${u()}') id`); const e1 = r.rows?.[0]?.id;
+r = await as(A, "authenticated", `select record_expense((select id from finance_categories where kind='expense' and code='other' and institution_id=my_institution_id()), 50, '2026-12-06', null, '${u()}') id`); const e2 = r.rows?.[0]?.id;
 await as(A, "authenticated", `select void_expense('${e2}', 'Duplicate entry')`);
 
 
