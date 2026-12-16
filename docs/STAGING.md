@@ -22,7 +22,8 @@ Production (`dmc`, ref `kbuebhmagvimmsskwavt`) কখনো staging-এর ক�
 |---|---|---|
 | 1 | `docs/ALL-MIGRATIONS.sql` | 001 → 018a (শেষে 018a enum value — তাই এখানেই থামে) |
 | 2 | `docs/ALL-MIGRATIONS-2.sql` | 018b → 020a (শেষে 020a enum value `graduated`) |
-| 3 | `docs/ALL-MIGRATIONS-3.sql` | 020b → সর্বশেষ (এখন 021) |
+| 3 | `docs/ALL-MIGRATIONS-3.sql` | 020b → 022a (শেষে 022a enum value `opening_balance`) |
+| 4 | `docs/ALL-MIGRATIONS-4.sql` | 022b → সর্বশেষ (এখন 022c) |
 
 প্রতিটি ফাইলের মাথায় তার run order লেখা আছে। দুটো ফাইল একসাথে paste করবেন না (Postgres একই transaction-এ নতুন enum value ব্যবহার করতে দেয় না)।
 
@@ -111,7 +112,9 @@ Synthetic ডেটা মুছতে: ledger টেবিল থেকে DELE
 3. সব ঠিক থাকলে PR merge, তারপর একই ফাইল production-এ।
 4. Staging আর production-এ কোন migration পর্যন্ত চলেছে মেলাতে, দুই জায়গায়:
    ```sql
-   select to_regclass('public.fee_type_templates') is not null as has_021;
+   select to_regclass('public.fee_type_templates') is not null as has_021,
+          to_regclass('public.fee_waivers') is not null as has_022b,
+          to_regprocedure('public.student_payments(uuid,integer,integer)') is not null as has_022c;
    ```
 
 ## ৯. যা staging-এ নেই / সীমা
