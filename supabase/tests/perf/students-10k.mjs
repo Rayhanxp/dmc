@@ -253,8 +253,8 @@ await measure("Statement (charges + payments)", `select student_statement('${pic
   const ms = performance.now() - s0;
   results.push({ name: `Export CSV: all ${rows} students (pages of 100)`, budget: 5000, median: ms, exe: ms, scans: ["(whole export, timed once)"], ok: ms <= 5000 });
 }
-// 5.3b: /dues (owing students, any status; totals in the same call via window functions), the class waiver preview +
-// confirm on the biggest class (12 months of one monthly fee), and a 500-row bulk previous-balance preview + confirm.
+// 5.3b: /dues (owing students, any status; totals in the same call via window functions) and a 500-row bulk
+// previous-balance preview + confirm. (The class-wide waiver was removed in 025.)
 {
   const month = (await query(`select (_this_month() - interval '2 months')::date::text m`)).rows[0].m;
   // dues_list is plpgsql (EXECUTE … USING): EXPLAIN the exact SQL _dues_sql builds, with the same parameters.
@@ -274,19 +274,6 @@ await measure("Statement (charges + payments)", `select student_statement('${pic
   const ex = (await query(`select dues_export(null, null, null, null, 'amount', '${INST}') e`)).rows[0].e;
   const ems = performance.now() - e0, erows = (typeof ex === "string" ? JSON.parse(ex) : ex).rows.length;
   results.push({ name: `Dues CSV: all ${erows} owing (one call)`, budget: 5000, median: ems, exe: ems, scans: ["(whole export, timed once)"], ok: ems <= 5000 });
-
-  const monthly = (await query(`select fa.fee_type_id id from fee_obligations o join fee_assignments fa on fa.id = o.assignment_id
-     join fee_types f on f.id = fa.fee_type_id and f.frequency = 'monthly' join students s on s.id = o.student_id
-     where s.class_id = $1 group by 1 order by count(*) desc limit 1`, [big[0].class_id])).rows[0].id;
-  const from = (await query(`select (_this_month() - interval '11 months')::date::text m`)).rows[0].m;
-  const wcall = `select preview_class_waiver('${big[0].class_id}', null, '${monthly}', '${from}', '${thisMonth}') p`;
-  const pv = (await query(wcall)).rows[0].p, prev = typeof pv === "string" ? JSON.parse(pv) : pv;
-  // A class-wide aggregate (every owing month of ≈ 500 students), so the 300 ms class like the class summary.
-  await measure(`Class waiver: preview (${prev.students} students, ${prev.items} months)`, wcall, undefined, undefined, AGG_BUDGET_MS);
-  const w0 = performance.now();
-  await query(`select waive_class('${big[0].class_id}', null, '${monthly}', '${from}', '${thisMonth}', 'perf test: flood relief for the class', ${prev.total}, gen_random_uuid())`);
-  const wms = performance.now() - w0;
-  results.push({ name: `Class waiver: confirm (${prev.items} waivers)`, budget: 1000, median: wms, exe: wms, scans: ["(single write, timed once)"], ok: wms <= 1000 });
 
   const codes = (await query(`select student_code from students s where institution_id = $1
      and not exists (select 1 from fee_obligations o join fee_assignments fa on fa.id = o.assignment_id

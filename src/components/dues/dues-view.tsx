@@ -14,16 +14,15 @@ import { formatDate, formatMonth } from "@/i18n/format";
 import { formatBDTFixed } from "@/lib/money";
 import { DUES_PAGE, duesQuery, type DuesList, type DuesParams, type DuesRow } from "@/lib/dues-data";
 import { STUDENT_STATUSES } from "@/lib/validators/students";
-import { ClassWaiverButton, type WaiverFee, type WaiverSample } from "./class-waiver-dialog";
 
 // Student dues (`/dues`). Pure view: the URL is the state (GET form), one page from SQL with the totals of the whole
-// filter. Actions: collect (per row), CSV export of every matching row, a class-wide waiver, many previous balances.
+// filter. Actions: collect (per row), CSV export of every matching row, many previous balances at once.
 
 type Cls = { id: string; name: string; name_bn: string | null };
-export type DuesOptions = { classes: Cls[]; sections: string[]; feeTypes: WaiverFee[]; /** "YYYY-MM", newest first */ months: string[]; thisMonth: string };
+export type DuesOptions = { classes: Cls[]; sections: string[]; /** "YYYY-MM", newest first */ months: string[] };
 
-export function DuesView({ data, p, opts, locale, basePath = "/dues", waiverSample }: {
-  data: DuesList; p: DuesParams; opts: DuesOptions; locale: Locale; basePath?: string; /** dev previews only */ waiverSample?: WaiverSample;
+export function DuesView({ data, p, opts, locale, basePath = "/dues" }: {
+  data: DuesList; p: DuesParams; opts: DuesOptions; locale: Locale; basePath?: string;
 }) {
   const t = useTranslations("dues");
   const ts = useTranslations("students.status");
@@ -50,8 +49,6 @@ export function DuesView({ data, p, opts, locale, basePath = "/dues", waiverSamp
       <PageHeader title={t("title")} sub={t("sub")} actions={<>
         <a className={btnClass({})} href={exportHref} download aria-label={t("export.aria")}><Icon name="download" /><span>{t("export.button")}</span></a>
         <Link className={btnClass({})} href="/dues/opening"><Icon name="plus" /><span>{t("openingLink")}</span></Link>
-        <ClassWaiverButton classes={opts.classes} sections={opts.sections} feeTypes={opts.feeTypes} months={opts.months}
-          defaultClass={p.classId ?? undefined} sample={waiverSample} />
       </>} />
 
       <div className="row kpis du-kpis">

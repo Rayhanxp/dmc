@@ -6,12 +6,12 @@ import { DuesView } from "@/components/dues/dues-view";
 import { OpeningBulk } from "@/components/dues/opening-bulk";
 import type { Locale } from "@/i18n/config";
 import type { DuesParams } from "@/lib/dues-data";
-import { CLASSES, LIST, OPENING_CLASS, OPENING_CSV, OPENING_OK, OPTS, WAIVER } from "./sample";
+import { CLASSES, LIST, OPENING_CLASS, OPENING_CSV, OPENING_OK, OPTS } from "./sample";
 
 export const metadata = { title: "Kosh · Student dues preview (dev)" };
 
 // Dev-only preview of /dues and /dues/opening (PR 5.3b). Invented sample; never written to any database.
-// ?v=list (default) | month | empty | waiver | oclass | ocsv | ook. Saving needs a signed-in admin and fails here.
+// ?v=list (default) | month | empty | oclass | ocsv | ook. Saving needs a signed-in admin and fails here.
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { v = "list" } = await searchParams;
   const locale = (await getLocale()) as Locale;
@@ -23,7 +23,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <NavPathOverride path="/dues"><InstitutionShell {...institutionNav(await getTranslations("nav"))} institution={{ name: "Dhaka Management College", code: "DMC-001" }}
       user={{ name: "Kamal Hossain", role: "Institution Admin", email: "admin@example.com" }}>
       {opening ? <OpeningBulk classes={CLASSES} sections={["A", "B"]} sample={opening} />
-        : <DuesView data={data} p={p} opts={OPTS} locale={locale} basePath="/dev/ui/ia-dues" waiverSample={v === "waiver" ? WAIVER : undefined} />}
+        : <DuesView data={data} p={p} opts={OPTS} locale={locale} basePath="/dev/ui/ia-dues" />}
     </InstitutionShell></NavPathOverride>
   );
 }

@@ -89,10 +89,10 @@ per obligation (like `student_profile`) they take 3 ms. Earlier, the 5.2 run fou
 | /dues, one class / one month / graduated only | 300 ms (AGG) | 140 / 101 / 145 ms |
 | Collect: search, **any status** (owing, 20) | 300 ms (AGG) | 171 ms |
 | **Dues CSV**, all 6,000 owing (`dues_export`, one call) | 5 s | 0.27 s |
-| **Class waiver preview** (500 students, ≈ 1,100 owing months) / confirm (≈ 1,100 waivers) | 300 ms / 1 s | 58 / 132 ms |
 | **Bulk previous balance**: preview 500 rows / confirm 500 rows | 50 ms / 2 s | 23 / 172 ms |
 
-/dues runs 4 queries (+ the layout's), all totals in SQL (window functions in the same query as the page).
+/dues runs 3 queries (+ the layout's), all totals in SQL (window functions in the same query as the page). The class-wide
+waiver measured here in 5.3b (preview 58 ms / confirm 132 ms on 500 students) was removed in 5.3b-fix (migration 025).
 
 Found and fixed by the 5.3b run: `dues_list` was first a plain SQL function. Its generic plan guessed one student and
 chose a nested loop (18 M rows thrown away; 0.6–1.6 s). Built as text and run with `EXECUTE … USING` (like

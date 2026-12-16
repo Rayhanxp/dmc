@@ -1,6 +1,6 @@
 // Migration 024: collecting from inactive / graduated students (no reactivation, status on the receipt), the /dues
-// list (filters, sorts, totals in SQL, isolation), the class-wide waiver (preview → confirm, idempotent, audited,
-// nothing deleted) and the bulk "previous balance" (per-row checks, all-or-nothing, one per student, audited).
+// list (filters, sorts, totals in SQL, isolation) and the bulk "previous balance" (per-row checks, all-or-nothing, one
+// per student, audited). Migration 025: the class-wide waiver is gone; the single waiver still works.
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
@@ -141,82 +141,30 @@ check("export: anon refused", !r.ok && /permission denied/.test(r.err), errOf(r)
 r = await as(A, "authenticated", `select array_agg(s) s from student_sections() s`);
 check("sections in use", r.ok && JSON.stringify(r.rows[0].s) === '["A","B"]', JSON.stringify(r.rows));
 
-// ═════════ 3. class-wide waiver ═════════
-// S-2 pays 500 of April (part paid); S-1's May is waived on its own already (skipped as settled).
+// ═════════ 3. class-wide waiver removed (025); the single waiver stays ═════════
+// 025 dropped the class waiver (preview + confirm) and the helpers only it used. They must be gone, whoever asks.
+for (const sig of ["waive_class(uuid, text, uuid, date, date, text, numeric, uuid)", "preview_class_waiver(uuid, text, uuid, date, date)",
+  "_class_waiver_rows(uuid, uuid, text, uuid, date, date)", "_class_waiver_args(uuid, uuid, uuid, date, date)", "_lock_student_dues(uuid, uuid)"]) {
+  const x = (await db.query(`select to_regprocedure('public.${sig}') is null gone`)).rows[0].gone;
+  check(`025: ${sig.split("(")[0]} no longer exists`, x === true);
+}
+r = await as(A, "authenticated", `select preview_class_waiver('${c10}', null, '${tuition}', date '2026-04-01', date '2026-05-01')`);
+check("…calling the class waiver now fails (function does not exist)", !r.ok && /does not exist/.test(r.err), errOf(r));
+r = await db.exec(readFileSync(dir + "025_drop_class_waiver.sql", "utf8")).then(() => ({ ok: true }), (e) => ({ ok: false, err: e.message }));
+check("025 is safe to run again", r.ok, errOf(r));
+// The single waiver (022b) still works: S-2 pays 500 of April, then the rest of April is waived; S-1's May waived.
 await pay(A, s2, 500, `, p_obligations => array['${await ob(s2, "2026-04")}'::uuid]`);
-await val(A, `select waive_obligation('${await ob(s1, "2026-05")}', 'Sibling discount for May')`);
-const prev = (uid, sec, from, to, fee = tuition, cls = c10) =>
-  as(uid, "authenticated", `select preview_class_waiver('${cls}', ${sec === null ? "null" : `'${sec}'`}, '${fee}', date '${from}', date '${to}') p`);
-r = await prev(A, null, "2026-04-01", "2026-05-31");
-let p = r.rows?.[0]?.p;
-check("preview: students, months, items, total", r.ok && p.students === 3 && p.months === 2 && p.items === 5 && p.total === "7000.00", errOf(r) + JSON.stringify(p));
-check("preview: part-paid and already-settled months counted", p?.part_paid === 1 && p.skipped_paid === 1, JSON.stringify(p));
-check("preview: per-student rows with status", p?.rows.length === 3 && p.rows.find((x) => x.code === "S-3")?.status === "graduated"
-  && p.rows.find((x) => x.code === "S-2")?.amount === "2500.00" && p.rows.find((x) => x.code === "S-1")?.months === 1 && p.rows_more === false, JSON.stringify(p?.rows));
-check("preview: class, fee and months echoed", p?.class === "Class 10" && p.fee === "Monthly Tuition Fee" && p.from === "2026-04-01" && p.to === "2026-05-01", JSON.stringify(p));
-r = await prev(A, "B", "2026-02-01", "2026-03-01");
-check("preview: one section only", r.ok && r.rows[0].p.students === 1 && r.rows[0].p.total === "3000.00", JSON.stringify(r.rows?.[0]?.p));
-r = await prev(A, null, "2026-05-01", "2026-04-01");
-check("preview: 'to' before 'from' refused", !r.ok && /invalid_range/.test(r.err), errOf(r));
-r = await prev(A, null, "2020-01-01", "2026-04-01");
-check("preview: more than 60 months refused", !r.ok && /invalid_range/.test(r.err), errOf(r));
-r = await prev(A, null, "2026-04-01", "2026-05-01", feeB);
-check("preview: another institution's fee refused", !r.ok && /fee_not_found/.test(r.err), errOf(r));
-r = await prev(B, null, "2026-04-01", "2026-05-01", feeB);
-check("preview: another institution's class refused", !r.ok && /class_not_found/.test(r.err), errOf(r));
-r = await prev(SA, null, "2026-04-01", "2026-05-01");
-check("preview: the Super Admin cannot (only the institution waives)", !r.ok && /forbidden/.test(r.err), errOf(r));
-r = await as(null, "anon", `select preview_class_waiver('${c10}', null, '${tuition}', date '2026-04-01', date '2026-05-01')`);
-check("preview: anon refused", !r.ok && /permission denied/.test(r.err), errOf(r));
-check("preview writes nothing", (await count(`select count(*) n from fee_waivers`)) === 1);
-
-const wv = (uid, total, reason = "Flood relief for April and May", req = crypto.randomUUID(), from = "2026-04-01", to = "2026-05-01") =>
-  as(uid, "authenticated", `select waive_class('${c10}', null, '${tuition}', date '${from}', date '${to}', '${q(reason)}', ${total}, '${req}') w`);
-r = await wv(A, 7000, "too short");
-check("waive: a reason under 10 characters refused", !r.ok && /reason_too_short/.test(r.err), errOf(r));
-r = await wv(A, 7000, "   ");
-check("waive: an empty reason refused", !r.ok && /reason_too_short/.test(r.err), errOf(r));
-r = await as(A, "authenticated", `select waive_class('${c10}', null, '${tuition}', date '2026-04-01', date '2026-05-01', 'Flood relief for April', 7000, null)`);
-check("waive: no request id refused", !r.ok && /invalid_request/.test(r.err), errOf(r));
-r = await wv(A, 6999.99);
-check("waive: a total different from the preview refused (preview_changed)", !r.ok && /preview_changed/.test(r.err), errOf(r));
-r = await wv(SA, 7000);
-check("waive: the Super Admin refused", !r.ok && /forbidden/.test(r.err), errOf(r));
-r = await wv(B, 7000);
-check("waive: another institution refused", !r.ok && /class_not_found/.test(r.err), errOf(r));
-check("refused waives wrote nothing", (await count(`select count(*) n from fee_waivers`)) === 1 && (await count(`select count(*) n from bulk_requests`)) === 0);
-const obBefore = await count(`select count(*) n from fee_obligations`), allocBefore = await count(`select count(*) n from payment_allocations`);
-const req = crypto.randomUUID();
-r = await wv(A, 7000, "বন্যার কারণে এপ্রিল-মে মাফ (flood)", req);
-let w = r.rows?.[0]?.w;
-check("waive: confirmed in one go", r.ok && w.students === 3 && w.items === 5 && w.total === "7000.00" && w.months === 2, errOf(r) + JSON.stringify(w));
-check("…April and May now settled for everyone in Class 10", (await owed(s2)) === "2026-03:1500.00,2026-04:0.00,2026-05:0.00"
-  && (await owed(s3)).endsWith("2026-04:0.00,2026-05:0.00") && (await owed(s1)).endsWith("2026-04:0.00,2026-05:0.00"), (await owed(s2)) + " | " + (await owed(s3)));
-check("…part-paid April keeps its payment; only the rest is waived", (await db.query(`select amount::text a from fee_waivers where obligation_id = '${await ob(s2, "2026-04")}'`)).rows.map((x) => x.a).join() === "1000.00");
-check("…nothing deleted (obligations and payments untouched)", (await count(`select count(*) n from fee_obligations`)) === obBefore
-  && (await count(`select count(*) n from payment_allocations`)) === allocBefore);
-check("…5 waivers with the reason as entered", (await count(`select count(*) n from fee_waivers where reason = 'বন্যার কারণে এপ্রিল-মে মাফ (flood)'`)) === 5);
-a = (await db.query(`select * from audit_logs where action = 'class_fee_waive'`)).rows;
-check("…one audit row with class, fee, months, students, total and reason", a.length === 1 && a[0].entity === "class" && a[0].entity_id === c10
-  && a[0].details.students === 3 && a[0].details.total === 7000 && a[0].details.reason.startsWith("বন্যার") && a[0].details.from === "2026-04-01"
-  && a[0].details.request === req && a[0].actor_id === A, JSON.stringify(a));
-r = await wv(A, 7000, "বন্যার কারণে এপ্রিল-মে মাফ (flood)", req);
-check("waive: the same request again returns the same result", r.ok && JSON.stringify(r.rows[0].w) === JSON.stringify(w), errOf(r));
-check("…and writes nothing", (await count(`select count(*) n from fee_waivers`)) === 6 && (await count(`select count(*) n from audit_logs where action = 'class_fee_waive'`)) === 1);
-r = await wv(A, 0);
-check("waive: a new request with nothing left → nothing_to_waive", !r.ok && /nothing_to_waive/.test(r.err), errOf(r));
-r = await as(A, "authenticated", `select count(*) n from bulk_requests`);
-check("bulk record visible to its institution", r.ok && Number(r.rows[0].n) === 1);
-r = await as(B, "authenticated", `select count(*) n from bulk_requests`);
-check("…not to another institution", r.ok && Number(r.rows[0].n) === 0);
+r = await as(A, "authenticated", `select waive_obligation('${await ob(s2, "2026-04")}', 'Rest of April waived (sibling)')`);
+check("single waiver still works (part-paid month: only the rest)", r.ok
+  && (await db.query(`select amount::text a from fee_waivers where obligation_id = '${await ob(s2, "2026-04")}'`)).rows.map((x) => x.a).join() === "1000.00", errOf(r));
+check("…April settled for S-2, payment kept", (await owed(s2)).includes("2026-04:0.00"), await owed(s2));
+r = await as(A, "authenticated", `select waive_obligation('${await ob(s1, "2026-05")}', 'Sibling discount for May')`);
+check("…another single waiver", r.ok && (await owed(s1)).endsWith("2026-05:0.00"), errOf(r));
+check("…audited per waiver", (await count(`select count(*) n from audit_logs where action = 'obligation_waive'`)) === 2);
+r = await as(SA, "authenticated", `select waive_obligation('${await ob(s3, "2026-05")}', 'Super Admin tries to waive')`);
+check("…the Super Admin still cannot waive", !r.ok, errOf(r));
 r = await as(A, "authenticated", `insert into bulk_requests (id, institution_id, kind, result) values (gen_random_uuid(), '${IA}', 'class_waive', '{}')`);
-check("…and cannot be written directly", !r.ok && /permission denied/.test(r.err), errOf(r));
-r = await db.query(`delete from bulk_requests`).then(() => ({ ok: true }), (e) => ({ ok: false, err: e.message }));
-check("…nor deleted, even by the owner role", !r.ok, errOf(r));
-r = await as(A, "authenticated", `select * from _class_waiver_rows('${IA}', '${c10}', null, '${tuition}', date '2026-01-01', date '2026-05-01')`);
-check("internal helpers are not callable", !r.ok && /permission denied/.test(r.err), errOf(r));
-r = await as(A, "authenticated", `select _lock_student_dues('${IA}', '${s1}')`);
-check("…lock helper neither", !r.ok && /permission denied/.test(r.err), errOf(r));
+check("bulk records cannot be written directly", !r.ok && /permission denied/.test(r.err), errOf(r));
 
 // ═════════ 4. bulk previous balance ═════════
 r = await as(A, "authenticated", `select opening_candidates('${c10}') c`);
@@ -239,7 +187,7 @@ const mixed = [
   { code: "X-9", amount: "5" }, { code: "", amount: "5" }, { code: "S-4", amount: "1.234" }, { code: "B-1", amount: "10" },
 ];
 r = await as(A, "authenticated", `select preview_opening_balances(${rows(mixed)}) p`);
-p = r.rows?.[0]?.p;
+let p = r.rows?.[0]?.p;
 const errs = p?.rows.map((x) => x.error ?? "ok").join();
 check("preview: per-row errors", r.ok && errs === "ok,ok,opening_exists,unknown_student,code_required,invalid_amount,unknown_student", errOf(r) + errs);
 check("preview: counts and total of the good rows", p?.count === 7 && p.ok === 2 && p.errors === 5 && p.total === "2000.50", JSON.stringify(p));
@@ -290,13 +238,19 @@ check("confirm: a new request for the same students → opening_exists (one per 
 r = await as(A, "authenticated", `select preview_opening_balances(${rows(good)}) p`);
 check("…the preview says why", r.ok && r.rows[0].p.rows.every((x) => x.error === "opening_exists"), JSON.stringify(r.rows?.[0]?.p?.rows));
 r = await dues(A);
-check("dues list includes the new previous balances", r.ok && r.rows.find((x) => x.student_code === "S-2")?.outstanding === "2700.50", JSON.stringify(r.rows));
+check("dues list includes the new previous balances", r.ok && r.rows.find((x) => x.student_code === "S-2")?.outstanding === "4200.50", JSON.stringify(r.rows));
 r = await as(A, "authenticated", `select _opening_balance('${IA}', '${s4}', 5, 'x')`);
 check("opening helper not callable", !r.ok && /permission denied/.test(r.err), errOf(r));
 r = await as(null, "anon", `select add_opening_balances('[]'::jsonb, 'note', 0, gen_random_uuid())`);
 check("anon refused", !r.ok && /permission denied/.test(r.err), errOf(r));
 
 // ═════════ ledger: nothing deletable ═════════
+r = await as(A, "authenticated", `select count(*) n from bulk_requests`);
+check("bulk record visible to its institution", r.ok && Number(r.rows[0].n) >= 1, JSON.stringify(r.rows));
+r = await as(B, "authenticated", `select count(*) n from bulk_requests`);
+check("…not to another institution", r.ok && Number(r.rows[0].n) === 0);
+r = await db.query(`delete from bulk_requests`).then(() => ({ ok: true }), (e) => ({ ok: false, err: e.message }));
+check("…nor deleted, even by the owner role", !r.ok, errOf(r));
 r = await db.query(`delete from fee_waivers`).then(() => ({ ok: true }), (e) => ({ ok: false, err: e.message }));
 check("waivers cannot be deleted", !r.ok, errOf(r));
 
