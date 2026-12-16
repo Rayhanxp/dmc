@@ -124,7 +124,9 @@
     "month": "Pick a month",
     "admissionOnlyOneTime": "Only a one-time category can be \"only at admission\"",
     "pickClass": "Choose a class",
-    "pickCategory": "Choose a fee category"
+    "pickCategory": "Choose a fee category",
+    "note": "Write a note of 3–300 characters.",
+    "waiveReason": "Write a reason of at least 10 characters."
   },
   "ui": {
     "pagination": "Pagination",
@@ -194,7 +196,10 @@
       "student_fee_set": "Student fee changed",
       "fee_types_from_template": "Fee categories added from template",
       "class_fee_charge": "One-time fee charged to a class",
-      "staging_seed": "Synthetic data added (staging)"
+      "staging_seed": "Synthetic data added (staging)",
+      "fee_backfill": "Past months created",
+      "opening_balance_add": "Previous balance added",
+      "obligation_waive": "Due waived"
     },
     "sub": "Every money action and account change, newest first. Entries cannot be edited or deleted.",
     "filtersAria": "Audit log filters",
@@ -264,7 +269,8 @@
       "total": "Total",
       "admission_only": "Only at admission",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "months": "Months"
     }
   },
   "charts": {
@@ -1154,7 +1160,7 @@
     "archivedClass": "Archived class",
     "sectionShort": "Sec {s}",
     "rollShort": "Roll {r}",
-    "note": "Outstanding = everything charged so far minus everything paid.",
+    "note": "Outstanding = everything charged so far minus what is paid and what is waived.",
     "dialog": {
       "new": "Add student",
       "newTitle": "New student",
@@ -1190,7 +1196,14 @@
       "save": "Save",
       "created": "{name} added",
       "saved": "{name} saved",
-      "rollTaken": "Saved. Note: another active student of the same class and section already has roll {roll}."
+      "rollTaken": "Saved. Note: another active student of the same class and section already has roll {roll}.",
+      "back": "Back",
+      "confirmCreate": "Confirm and create {count, plural, one {{count} month} other {{count} months}}",
+      "checkMonths": "Next: check the months",
+      "feesFromHint": "From the admission month to next month",
+      "admissionMonth": "admission month",
+      "thisMonth": "this month",
+      "feesNotePast": "Fees start in {month}. Every month from {month} to now is created after you confirm the list."
     },
     "status": {
       "active": "Active",
@@ -1248,7 +1261,9 @@
       "oneTimeNote": "A one-time fee can be set for this month or a later month. A month already charged cannot change.",
       "monthlyNote": "The new amount applies from {month}. {now} and earlier stay as charged.",
       "done": "Fee saved",
-      "doneStopped": "Fee stopped"
+      "doneStopped": "Fee stopped",
+      "checkAdmission": "Check months from admission",
+      "admissionEarlier": "This student was admitted in {month}. An admission fee is created in the admission month after you check and confirm it."
     },
     "profile": {
       "title": "Student",
@@ -1306,7 +1321,69 @@
       "hAdmission": "Admitted to {to}",
       "hPromotion": "Promoted {from} → {to}",
       "hChange": "Class changed {from} → {to}",
-      "hFrom": "from {month}"
+      "hFrom": "from {month}",
+      "photo": "Photo",
+      "idLine": "ID {code}",
+      "guardianLine": "Guardian: {name} · {phone}",
+      "admittedOn": "Admitted {date}",
+      "inactiveOwes": "Dues stay until paid or waived.",
+      "bannerMonths": "{count, plural, one {{count} month} other {{count} months}} of {fee} unpaid ({range}) = {amount}",
+      "bannerTotal": "Total due {amount}",
+      "plus": "Plus {list}",
+      "bannerTotalShort": "total due {amount}.",
+      "oldestFirst": "Payment clears the oldest month first.",
+      "takePayment": "Take payment · {amount}",
+      "since": "Since {month}",
+      "pctOf": "{pct}% of charged",
+      "waivedTotal": "waived {amount}",
+      "kDue": "Due now",
+      "dueSub": "{count, plural, one {{count} item} other {{count} items}} · oldest {month}",
+      "kLast": "Last payment",
+      "oneTime": "One-time fees",
+      "oneTimeSub": "Admission, registration, form fill-up, exams",
+      "noOneTime": "No one-time fees",
+      "notChargedYet": "Not charged yet",
+      "paidReceipt": "Paid {date} · {receipt}",
+      "waivedNote": "Waived",
+      "notPaidYet": "Not paid yet",
+      "colCharged": "Charged",
+      "st": {
+        "paid": "Paid",
+        "part": "Part paid",
+        "due": "Due",
+        "waived": "Waived",
+        "na": "Not applicable",
+        "up": "Upcoming",
+        "planned": "Not charged"
+      },
+      "dueAmount": "Due {amount}",
+      "gridTitle": "{fee} · {year}",
+      "gridSub": "{amount} per month · Jan to Dec",
+      "gridNoPlan": "No current plan",
+      "yearsAria": "Year",
+      "currentOutlined": "Current month outlined",
+      "paidOn": "Paid {date}",
+      "paidFull": "Paid in full",
+      "partOf": "{paid} of {due}",
+      "thisMonth": "This month",
+      "overdue": "Overdue",
+      "waivedAmount": "{amount} waived",
+      "upcoming": "Planned",
+      "beforeAdmission": "Before admission",
+      "notApplicable": "Not charged",
+      "colFor": "For",
+      "receipt": "Receipt",
+      "andMore": "+{n} more",
+      "whatIsDue": "What is due",
+      "itemMonthly": "{month} · {fee}",
+      "balance": "balance",
+      "moreItems": "+{n} more items (oldest shown)",
+      "waiveNote": "Waive needs a written reason (≥ 10 characters) and is audited.",
+      "phone": "Phone",
+      "perMonth": "{amount} / month",
+      "pastMonths": "Past months",
+      "neverChange": "never change",
+      "take": "Take payment"
     },
     "errors": {
       "fix": "Please fix the marked fields.",
@@ -1328,7 +1405,16 @@
       "alreadyCharged": "This month is already charged and cannot change.",
       "notFound": "Nothing to change.",
       "forbidden": "You don’t have permission to do this.",
-      "failed": "Could not save. Please try again."
+      "failed": "Could not save. Please try again.",
+      "admissionAfterFees": "Fees are already charged before this date. The admission date cannot move after them.",
+      "beforeAdmission": "Fees cannot start before the admission month.",
+      "note": "Write a note of 3–300 characters.",
+      "waiveReason": "Write a reason of at least 10 characters.",
+      "backfillChanged": "The months changed since you checked them. Check again.",
+      "admissionOnly": "An admission fee is charged only in the admission month.",
+      "openingExists": "This student already has a previous balance. Waive it first to add a corrected one.",
+      "systemFeeNameTaken": "A fee category is already called \"Previous balance\". Rename it in Settings first.",
+      "nothingToWaive": "Nothing is left to waive on this item."
     },
     "charge": {
       "button": "Charge a class",
@@ -1362,6 +1448,61 @@
       "noteRules": "Inactive and graduated students are not charged. Charging again never charges anyone twice. Past months never change.",
       "done": "{n, plural, one {1 student charged} other {{n} students charged}}",
       "doneNone": "Nothing charged: every student already had this fee"
+    },
+    "overview": "{active} active students · total due {due} across {n} students",
+    "byClass": "Students by class",
+    "cardStudents": "{n} students",
+    "cardDue": "Due {amount}",
+    "paidUp": "Paid up",
+    "dueItems": "{count, plural, one {{count} item} other {{count} items}} · oldest {month}",
+    "duesOnly": "With dues only",
+    "colLastPayment": "Last payment",
+    "never": "None yet",
+    "backfill": {
+      "done": "{count, plural, one {{count} month} other {{count} months}} created",
+      "title": "Create unpaid months from admission?",
+      "sub": "{name} · admitted {date}",
+      "confirm": "Confirm and create {count, plural, one {{count} month} other {{count} months}}",
+      "check": "Check months",
+      "category": "Fee category",
+      "pick": "Choose a category",
+      "from": "First month",
+      "fromHint": "Not before the admission month ({month})",
+      "perItem": "{amount} each",
+      "thisMonth": "this month",
+      "formula": "{count} × {amount}",
+      "formulaMixed": "{count, plural, one {{count} month} other {{count} months}}",
+      "continues": "Charging continues every month from {month}.",
+      "endsAt": "Ends in {month}: a later plan for this category starts after it.",
+      "warn": "Check the admission date. Wrong months can only be waived with a written reason, never deleted.",
+      "admTitle": "Fees from a past month for {name}: these months are created now"
+    },
+    "opening": {
+      "done": "Previous balance added",
+      "title": "Add previous balance",
+      "sub": "{name}: one amount owed from before Kosh",
+      "save": "Add previous balance",
+      "when": "Only for a student whose month-by-month history before Kosh is unknown. Otherwise create the past months from the admission month.",
+      "amount": "Amount",
+      "note": "Note",
+      "noteHint": "Where it comes from, e.g. old ledger page 12",
+      "warn": "It shows as \"Previous balance\" and is paid first. A wrong one can only be waived with a reason."
+    },
+    "waive": {
+      "done": "Waived",
+      "button": "Waive",
+      "aria": "Waive {item}",
+      "title": "Waive {item}?",
+      "sub": "Still unpaid: {amount}",
+      "confirm": "Waive {amount}",
+      "reason": "Reason",
+      "reasonHint": "At least 10 characters. The Super Admin can see it.",
+      "note": "Nothing is deleted: the month stays and shows as Waived. Payments already made stay."
+    },
+    "more": {
+      "label": "More",
+      "backfill": "Add past months",
+      "opening": "Add previous balance"
     }
   }
 }

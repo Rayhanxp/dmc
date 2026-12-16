@@ -54,22 +54,28 @@ Dummy data **never** goes into the real Supabase project (`dmc`). Load tests use
 Every seed script must refuse to run unless the URL is `localhost`/`127.0.0.1` or the project ref is listed in
 `PERF_SCRATCH_REF`, and it must also refuse when that ref equals the production ref.
 
-### Latest result (PR 5.2b, `npm run test:perf`)
+### Latest result (PR 5.2c, `npm run test:perf`)
 10,000 students / 130,000 obligations / 100,000 payments in 5 institutions; measured as the Institution Admin of the
-largest (6,000 students), RLS on. Local Postgres 16 (median of 5 calls):
+largest (6,000 students), RLS on. Local Postgres 16 (median of 5 calls; PGlite gives the same picture):
 
 | Query | Budget | Median |
 |---|---|---|
-| Students list page 1 / page 51 / all statuses | 50 ms | 14 / 24 / 12 ms |
-| Students list, class + section | 50 ms | 6 ms |
-| Search: name / code / phone / no match | 50 ms | 12 / 9 / 8 / 7 ms |
-| Filters (tab counts + sections) | 50 ms | 4 ms |
-| Student profile / its payments page | 50 ms | 5 / 1 ms |
-| Charge a class (021): preview, 500 active students | 50 ms | 1 ms |
-| Charge a class: confirm, 500 rows + this month's obligations | 300 ms | 37 ms (single write) |
-| Charge a class: confirm again (idempotent, nothing written) | 50 ms | 2 ms |
-| Settings: class summary (whole institution) | 300 ms | 129 ms |
-| Collect (legacy `v_student_dues`, rebuilt in 5.3) | 300 ms | 167 ms |
+| Students list page 1 / page 51 / all statuses | 50 ms | 22 / 31 / 20 ms |
+| Students list, class + section | 50 ms | 13 ms |
+| Search: name / code / phone / no match | 50 ms | 19 / 12 / 10 / 7 ms |
+| Students list, **with dues only** (5.2c) | 300 ms (AGG) | 126 ms |
+| Students overview: counts, class cards, total due (5.2c) | 300 ms (AGG) | 119 ms |
+| Student profile (details, fees, dues, totals, what is due) | 50 ms | 7 ms |
+| Profile payments page (+ total, what each paid for; 022c) | 50 ms | 3 ms |
+| Past months: preview | 50 ms | 2 ms |
+| Charge a class: preview / confirm 500 / confirm again | 50 / 300 / 50 ms | 1 / 63 / 2 ms |
+| Settings: class summary (whole institution) | 300 ms | 167 ms |
+| Collect (legacy `v_student_dues`, rebuilt in 5.3) | 300 ms | 188 ms |
+
+"With dues only" must compute every active student's balance before it can page, so it is budgeted as an aggregate
+(300 ms), not as a list page (50 ms). A semi-join rewrite was slower (152 vs 108 ms). It is within budget at 6,000
+students but grows with history; the option for 5.3a (developer decides) is a stored per-student balance kept by the
+same SECURITY DEFINER functions that move money, checked against the computed one in tests.
 
 Found and fixed by the 5.2 test: RLS helpers ran once per row (020c, Students list 1.9 s → 14 ms). Open: the two
 whole-institution aggregates grow with history. PR 5.3 plan (`docs/plans/phase-5-3-collect.md` §4) proposes keeping the

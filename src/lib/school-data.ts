@@ -31,7 +31,8 @@ function must<T>(r: { data: T | null; error: { message: string } | null }, what:
 
 export async function loadSchoolSettings(sb: SupabaseClient): Promise<SchoolSettings> {
   const [ft, cl, sum, tp, fs] = await Promise.all([
-    sb.from("fee_types").select("id, name, name_bn, frequency, default_amount, is_active, admission_only, template_key").order("is_active", { ascending: false }).order("name").limit(200),
+    sb.from("fee_types").select("id, name, name_bn, frequency, default_amount, is_active, admission_only, template_key")
+      .neq("frequency", "opening_balance").order("is_active", { ascending: false }).order("name").limit(200),
     sb.from("classes").select("id, name, name_bn, level, sort_order, archived_at, class_fees(fee_type_id, amount)")
       .order("sort_order").order("name").limit(300),
     sb.rpc("class_summary"),

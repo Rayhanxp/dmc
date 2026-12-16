@@ -176,8 +176,8 @@ async function measure(name, call, fn, args, budget = BUDGET_MS) {
   results.push({ name, budget, median: times[2], exe, scans, ok: times[2] <= budget && missing.length === 0 });
 }
 /** student_list is plpgsql (EXECUTE … USING): EXPLAIN the exact SQL it builds, with the same parameters. */
-async function sl(cls, sec, st, q, lim, off) {
-  const sql = (await query(`select _student_list_sql($1, $2, $3, $4, $5) s`, [cls, sec, st, q, INST])).rows[0].s;
+async function sl(cls, sec, st, q, lim, off, dues = false) {
+  const sql = (await query(`select _student_list_sql($1, $2, $3, $4, $5, $6) s`, [cls, sec, st, q, INST, dues])).rows[0].s;
   return [{ sql, types: ["uuid", "uuid", "text", "student_status", "text", "text", "int", "int"] },
     [INST, cls, sec, st, q ? `%${q}%` : null, q ? `%${q.replace(/\D/g, "")}%` : null, lim, off]];
 }
@@ -190,10 +190,27 @@ await measure("Search: name 'nusrat'", `select * from student_list(null, null, '
 await measure("Search: code '2026-0251'", `select * from student_list(null, null, null, '2026-0251', 50, 0, '${INST}')`, ...(await sl(null, null, null, "2026-0251", 50, 0)));
 await measure(`Search: phone '${pick.guardian_phone.slice(-6)}'`, `select * from student_list(null, null, null, '${pick.guardian_phone.slice(-6)}', 50, 0, '${INST}')`, ...(await sl(null, null, null, pick.guardian_phone.slice(-6), 50, 0)));
 await measure("Search: no match 'zzzz'", `select * from student_list(null, null, null, 'zzzz', 50, 0, '${INST}')`, ...(await sl(null, null, null, "zzzz", 50, 0)));
-await measure("Filters (status counts + sections)", `select student_filters('${INST}')`, "student_filters", [INST]);
-await measure("Profile (details, fees, dues, totals)", `select student_profile('${pick.id}')`, "student_profile", [pick.id]);
-await measure("Profile payments, page 1 (+count)", `select id, receipt_no, amount, method, paid_at, status, count(*) over () from payments
-  where institution_id = '${INST}' and student_id = '${pick.id}' order by paid_at desc, id limit 10`);
+// 022b: "With dues only" (any status) and the overview (counts, sections, class cards, total due) that replaced student_filters.
+// Dues-only needs every student's balance (for the page total), so it is an institution-wide aggregate (300 ms class),
+// like the overview: measured ≈ 110–120 ms on 6,000 students who all owe (worst case). A cheaper variant (semi-join on
+// per-obligation sums) measured slower (≈ 150 ms). A stored per-student balance is the fix if real data needs it (5.3a).
+await measure("Students list, with dues only", `select * from student_list(null, null, null, null, 50, 0, '${INST}', true)`, ...(await sl(null, null, null, null, 50, 0, true)), AGG_BUDGET_MS);
+await measure("Overview (counts, class cards, total due)", `select student_overview('${INST}')`, "student_overview", [INST], AGG_BUDGET_MS);
+await measure("Profile (details, fees, dues, totals, what is due)", `select student_profile('${pick.id}')`, "student_profile", [pick.id]);
+await measure("Profile payments, page 1 (+total, what each paid for)", `select student_payments('${pick.id}', 10, 0)`, "student_payments", [pick.id, 10, 0]);
+{ // Past months preview (read-only). Seeded students are charged from admission, so this is usually the refusal
+  // (already_charged) path, which runs the same plan checks; median of 5 either way.
+  const fee = (await query(`select id from fee_types where institution_id = $1 and frequency = 'monthly' order by name limit 1`, [INST])).rows[0]?.id;
+  const adm = (await query(`select date_trunc('month', admitted_on)::date::text m from students where id = $1`, [pick.id])).rows[0].m;
+  const times = []; let outcome = "ok";
+  for (let i = 0; i < 6; i++) {
+    const s0 = performance.now();
+    try { await query(`select preview_backfill('${pick.id}', '${fee}', '${adm}')`); } catch (e) { outcome = /already_charged/.test(e.message) ? "already charged" : e.message.slice(0, 40); }
+    if (i) times.push(performance.now() - s0);
+  }
+  times.sort((x, y) => x - y);
+  results.push({ name: `Past months: preview (${outcome})`, budget: BUDGET_MS, median: times[2], exe: times[2], scans: ["(plpgsql; median of 5)"], ok: times[2] <= BUDGET_MS });
+}
 await measure("Settings: class summary", `select * from class_summary('${INST}')`, "class_summary", [INST], AGG_BUDGET_MS);
 // 021: charge a one-time fee to a whole class (biggest class ≈ 500 students). Preview reads only; the first confirm
 // writes ≈ 475 assignments + obligations (this month) + 1 audit row; a second confirm is the idempotent path.

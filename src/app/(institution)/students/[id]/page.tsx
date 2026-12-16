@@ -16,15 +16,18 @@ export async function generateMetadata() {
 }
 
 // Queries: layout (institution) + 4 here in one parallel wave = 5 (rule 12): the profile (student, fees, class history,
-// dues by month and totals: student_profile), one page of payments, open classes with default fees, fee categories.
-export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> }) {
+// dues by month, totals, what is due: student_profile), one page of payments with what each paid for (student_payments),
+// open classes with default fees, fee categories. `year` only picks which year of the month grid is shown.
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string; year?: string }> }) {
   const me = await requireRole("institution_admin");
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
-  const page = z.coerce.number().int().min(1).max(10000).catch(1).parse((await searchParams).page);
+  const sp = await searchParams;
+  const page = z.coerce.number().int().min(1).max(10000).catch(1).parse(sp.page);
+  const year = z.coerce.number().int().min(2000).max(2100).optional().catch(undefined).parse(sp.year);
   const [data, locale] = await Promise.all([loadStudentProfile(await createClient(), me.institutionId!, id, page), getLocale()]);
   if (!data) notFound();
   // Month labels use the same Dhaka month SQL used (student_profile.this_month).
   const m = data.thisMonth.slice(0, 7);
-  return <StudentProfileView data={data} page={page} locale={locale as Locale} months={{ this: `${m}-01`, next: `${addMonths(m, 1)}-01`, today: dhakaToday() }} />;
+  return <StudentProfileView data={data} page={page} year={year} locale={locale as Locale} months={{ this: `${m}-01`, next: `${addMonths(m, 1)}-01`, today: dhakaToday() }} />;
 }

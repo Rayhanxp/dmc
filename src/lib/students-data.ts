@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { subMoney, sumMoney } from "@/lib/money";
+import { sumMoney } from "@/lib/money";
 import type { StudentStatus } from "@/lib/validators/students";
 
 // Students list and profile (migration 020). Every list is one page from SQL (rule 12): the list, its total and each
@@ -22,12 +22,13 @@ const listSchema = z.object({
   class: z.string().uuid().optional().catch(undefined),
   section: z.string().trim().max(20).optional().catch(undefined),
   status: z.enum(["active", "inactive", "graduated", "all"]).optional().catch(undefined),
+  dues: z.literal("1").optional().catch(undefined),
   page: int.min(1).max(100000).catch(1),
 });
-export type ListParams = { q: string | null; classId: string | null; section: string | null; status: StudentStatus | "all"; page: number };
+export type ListParams = { q: string | null; classId: string | null; section: string | null; status: StudentStatus | "all"; duesOnly: boolean; page: number };
 export function readListParams(raw: Record<string, string | undefined>): ListParams {
   const p = listSchema.parse(raw);
-  return { q: p.q || null, classId: p.class ?? null, section: p.section || null, status: p.status ?? "active", page: p.page };
+  return { q: p.q || null, classId: p.class ?? null, section: p.section || null, status: p.status ?? "active", duesOnly: p.dues === "1", page: p.page };
 }
 
 export type ClassOption = { id: string; name: string; name_bn: string | null; fees: { feeTypeId: string; amount: string }[] };
@@ -35,9 +36,13 @@ export type FeeOption = { id: string; name: string; nameBn: string | null; frequ
 export type StudentRow = {
   id: string; code: string; name: string; classId: string | null; section: string | null; roll: number | null;
   guardianName: string | null; guardianPhone: string | null; status: StudentStatus; outstanding: string;
+  dueItems: number; oldestDue: string | null; lastPaidAt: string | null;
 };
+/** One card of "Students by class": active students and what they (all statuses) still owe. */
+export type ClassCard = { id: string; name: string; name_bn: string | null; active: number; due: string };
 export type StudentList = {
   rows: StudentRow[]; total: number; counts: Record<StudentStatus, number>; sections: string[];
+  classCards: ClassCard[]; totalDue: string; studentsWithDue: number;
   classes: ClassOption[]; feeTypes: FeeOption[];
 };
 
@@ -53,86 +58,124 @@ type FT = { id: string; name: string; name_bn: string | null; frequency: "monthl
 const toClass = (c: CL): ClassOption => ({ id: c.id, name: c.name, name_bn: c.name_bn, fees: (c.class_fees ?? []).map((f) => ({ feeTypeId: f.fee_type_id, amount: money(f.amount) })) });
 const toFee = (f: FT): FeeOption => ({ id: f.id, name: f.name, nameBn: f.name_bn, frequency: f.frequency, amount: money(f.default_amount), admissionOnly: !!f.admission_only });
 
-/** 4 queries in one parallel wave. */
+/** 4 queries in one parallel wave: the page (SQL dues per row), the overview (counts, sections, class cards, total due), options. */
 export async function loadStudentList(sb: SupabaseClient, inst: string, p: ListParams): Promise<StudentList> {
   const [cl, ft] = optionQueries(sb);
   const [list, filters, classes, fees] = await Promise.all([
     sb.rpc("student_list", {
       p_class: p.classId, p_section: p.section, p_status: p.status === "all" ? null : p.status, p_q: p.q,
-      p_limit: STUDENT_PAGE, p_offset: (p.page - 1) * STUDENT_PAGE, p_inst: inst,
+      p_limit: STUDENT_PAGE, p_offset: (p.page - 1) * STUDENT_PAGE, p_inst: inst, p_dues_only: p.duesOnly,
     }),
-    sb.rpc("student_filters", { p_inst: inst }),
+    sb.rpc("student_overview", { p_inst: inst }),
     cl, ft,
   ]);
   type LR = { id: string; student_code: string; full_name: string; class_id: string | null; section: string | null; roll: number | null;
-    guardian_name: string | null; guardian_phone: string | null; status: StudentStatus; outstanding: string; total: number };
+    guardian_name: string | null; guardian_phone: string | null; status: StudentStatus; outstanding: string; due_items: number;
+    oldest_due: string | null; last_paid_at: string | null; total: number };
   const rows = must<LR[]>(list, "student_list");
-  const f = must<{ counts?: Partial<Record<StudentStatus, number>>; sections?: string[] }>(filters, "student_filters");
+  const f = must<{ counts?: Partial<Record<StudentStatus, number>>; sections?: string[]; total_due?: string; students_with_due?: number;
+    classes?: { id: string; name: string; name_bn: string | null; active: number; due: string }[] }>(filters, "student_overview");
   return {
     rows: rows.map((r) => ({ id: r.id, code: r.student_code, name: r.full_name, classId: r.class_id, section: r.section, roll: r.roll,
-      guardianName: r.guardian_name, guardianPhone: r.guardian_phone, status: r.status, outstanding: money(r.outstanding) })),
+      guardianName: r.guardian_name, guardianPhone: r.guardian_phone, status: r.status, outstanding: money(r.outstanding),
+      dueItems: Number(r.due_items ?? 0), oldestDue: r.oldest_due, lastPaidAt: r.last_paid_at })),
     total: Number(rows[0]?.total ?? 0),
     counts: { active: Number(f.counts?.active ?? 0), inactive: Number(f.counts?.inactive ?? 0), graduated: Number(f.counts?.graduated ?? 0) },
     sections: f.sections ?? [],
+    classCards: (f.classes ?? []).map((c) => ({ id: c.id, name: c.name, name_bn: c.name_bn, active: Number(c.active), due: money(c.due) })),
+    totalDue: money(f.total_due), studentsWithDue: Number(f.students_with_due ?? 0),
     classes: must<CL[]>(classes, "classes").map(toClass),
     feeTypes: must<FT[]>(fees, "fee_types").map(toFee),
   };
 }
 
+export type Frequency = "monthly" | "one_time" | "opening_balance";
 export type Assignment = {
-  id: string; feeTypeId: string; name: string; nameBn: string | null; frequency: "monthly" | "one_time"; amount: string; admissionOnly: boolean;
+  id: string; feeTypeId: string; name: string; nameBn: string | null; frequency: Frequency; amount: string; admissionOnly: boolean;
   start: string; end: string | null; active: boolean; endedReason: "status" | "class_change" | "fee_change" | null;
 };
-export type DueRow = { period: string; name: string; nameBn: string | null; due: string; paid: string; outstanding: string };
+/** One charged month/item (newest 240): paid / waived / outstanding and the last receipt that paid it. */
+export type DueRow = {
+  id: string; period: string; feeTypeId: string; name: string; nameBn: string | null; frequency: Frequency;
+  due: string; paid: string; waived: string; outstanding: string; receipt: string | null; receiptId: string | null; paidAt: string | null;
+};
+/** What is owed per category (SQL): count, first and last month, total. */
+export type DueSummary = { feeTypeId: string; name: string; nameBn: string | null; frequency: Frequency; count: number; first: string; last: string; total: string };
+export type DueItem = { id: string; period: string; name: string; nameBn: string | null; frequency: Frequency; outstanding: string; part: boolean };
 export type HistoryRow = { kind: "admission" | "change" | "promotion"; from: string | null; fromBn: string | null; to: string | null; toBn: string | null; month: string; reason: string | null; at: string };
-export type PaymentRow = { id: string; receipt: string; amount: string; method: string; paidAt: string; status: "confirmed" | "voided" };
+export type PaymentFor = { name: string; nameBn: string | null; frequency: Frequency; first: string; last: string; count: number };
+export type PaymentRow = { id: string; receipt: string; amount: string; method: string; paidAt: string; status: "confirmed" | "voided"; voidReason: string | null; items: PaymentFor[] };
 export type StudentProfile = {
   student: {
     id: string; code: string; name: string; classId: string | null; className: string | null; classNameBn: string | null; section: string | null; roll: number | null;
     guardianName: string | null; guardianPhone: string | null; address: string | null; admittedOn: string; status: StudentStatus;
-    statusReason: string | null; statusChangedAt: string | null; /** Admitted in Kosh this month (admission-only fees allowed). */ admittedThisMonth: boolean;
+    statusReason: string | null; statusChangedAt: string | null;
+    /** Admission date is in this month (Asia/Dhaka): admission-only fees can be added by hand. */ admittedThisMonth: boolean;
+    admissionMonth: string;
   };
   assignments: Assignment[]; history: HistoryRow[]; dues: DueRow[]; thisMonth: string;
-  totals: { due: string; paid: string; outstanding: string };
+  /** All summed in SQL over every obligation. `items` = obligations still owed; `oldest` = oldest month owed. */
+  totals: { due: string; paid: string; waived: string; outstanding: string; items: number; oldest: string | null; first: string | null };
+  dueSummary: DueSummary[]; dueItems: DueItem[];
+  lastPayment: { id: string; receipt: string; amount: string; paidAt: string; method: string } | null;
   payments: PaymentRow[]; paymentCount: number;
   classes: ClassOption[]; feeTypes: FeeOption[];
 };
 
-/** 4 queries in one parallel wave (profile, one page of payments, class and fee options). Null when not visible. */
+/** 4 queries in one parallel wave (profile, one page of payments with what they paid for, class and fee options). Null when not visible. */
 export async function loadStudentProfile(sb: SupabaseClient, inst: string, id: string, paymentPage: number): Promise<StudentProfile | null> {
   const [cl, ft] = optionQueries(sb);
   const from = (paymentPage - 1) * PAYMENT_PAGE;
   const [prof, pays, classes, fees] = await Promise.all([
     sb.rpc("student_profile", { p_id: id }),
-    sb.from("payments").select("id, receipt_no, amount, method, paid_at, status", { count: "exact" })
-      .eq("institution_id", inst).eq("student_id", id).order("paid_at", { ascending: false }).order("id").range(from, from + PAYMENT_PAGE - 1),
+    sb.rpc("student_payments", { p_id: id, p_limit: PAYMENT_PAGE, p_offset: from }),
     cl, ft,
   ]);
   type S = { id: string; student_code: string; full_name: string; class_id: string | null; class_name: string | null; class_name_bn: string | null;
     section: string | null; roll: number | null; guardian_name: string | null; guardian_phone: string | null; address: string | null;
-    admitted_on: string; status: StudentStatus; status_reason: string | null; status_changed_at: string | null; admitted_this_month?: boolean };
-  type A = { id: string; fee_type_id: string; name: string; name_bn: string | null; admission_only?: boolean; frequency: "monthly" | "one_time"; amount: string; start_month: string; end_month: string | null;
+    admitted_on: string; status: StudentStatus; status_reason: string | null; status_changed_at: string | null; admitted_this_month?: boolean;
+    admission_month?: string };
+  type A = { id: string; fee_type_id: string; name: string; name_bn: string | null; admission_only?: boolean; frequency: Frequency; amount: string; start_month: string; end_month: string | null;
     is_active: boolean; ended_reason: Assignment["endedReason"] };
-  type D = { period: string; name: string; name_bn: string | null; due: string; paid: string; outstanding: string };
+  type D = { id: string; period: string; fee_type_id: string; name: string; name_bn: string | null; frequency: Frequency; due: string; paid: string;
+    waived: string; outstanding: string; receipt: string | null; receipt_id: string | null; paid_at: string | null };
+  type T = { due: string; paid: string; waived: string; outstanding: string; items: number; oldest: string | null; first: string | null };
+  type G = { fee_type_id: string; name: string; name_bn: string | null; frequency: Frequency; count: number; first: string; last: string; total: string };
+  type I = { id: string; period: string; name: string; name_bn: string | null; frequency: Frequency; outstanding: string; part: boolean };
+  type L = { id: string; receipt: string; amount: string; paid_at: string; method: string };
   type H = { kind: HistoryRow["kind"]; from: string | null; from_bn: string | null; to: string | null; to_bn: string | null; month: string; reason: string | null; at: string };
-  const p = must<{ student?: S; assignments?: A[]; history?: H[]; dues?: D[]; totals?: { due: string; paid: string }; this_month?: string } | null>(prof, "student_profile");
+  const p = must<{ student?: S; assignments?: A[]; history?: H[]; dues?: D[]; totals?: T; due_summary?: G[]; due_items?: I[];
+    last_payment?: L | null; this_month?: string } | null>(prof, "student_profile");
   if (!p?.student) return null;
   const s = p.student;
-  const dues = (p.dues ?? []).map((d) => ({ period: d.period, name: d.name, nameBn: d.name_bn ?? null, due: money(d.due), paid: money(d.paid), outstanding: money(d.outstanding) }));
-  type P = { id: string; receipt_no: string; amount: string; method: string; paid_at: string; status: PaymentRow["status"] };
+  const dues: DueRow[] = (p.dues ?? []).map((d) => ({ id: d.id, period: d.period, feeTypeId: d.fee_type_id, name: d.name, nameBn: d.name_bn ?? null,
+    frequency: d.frequency, due: money(d.due), paid: money(d.paid), waived: money(d.waived), outstanding: money(d.outstanding),
+    receipt: d.receipt, receiptId: d.receipt_id, paidAt: d.paid_at }));
+  type P = { id: string; receipt: string; amount: string; method: string; paid_at: string; status: PaymentRow["status"]; void_reason: string | null;
+    items: { name: string; name_bn: string | null; frequency: Frequency; first: string; last: string; count: number }[] | null };
+  const pg = must<{ total?: number; rows?: P[] } | null>(pays, "student_payments");
+  const t = p.totals;
+  const lp = p.last_payment;
   return {
     student: { id: s.id, code: s.student_code, name: s.full_name, classId: s.class_id, className: s.class_name, classNameBn: s.class_name_bn,
       section: s.section, roll: s.roll, guardianName: s.guardian_name, guardianPhone: s.guardian_phone, address: s.address,
       admittedOn: s.admitted_on, status: s.status, statusReason: s.status_reason, statusChangedAt: s.status_changed_at,
-      admittedThisMonth: !!s.admitted_this_month },
+      admittedThisMonth: !!s.admitted_this_month, admissionMonth: s.admission_month ?? `${s.admitted_on.slice(0, 7)}-01` },
     assignments: (p.assignments ?? []).map((a) => ({ id: a.id, feeTypeId: a.fee_type_id, name: a.name, nameBn: a.name_bn ?? null, admissionOnly: !!a.admission_only, frequency: a.frequency, amount: money(a.amount),
       start: a.start_month, end: a.end_month, active: a.is_active, endedReason: a.ended_reason })),
     history: (p.history ?? []).map((h) => ({ kind: h.kind, from: h.from, fromBn: h.from_bn, to: h.to, toBn: h.to_bn, month: h.month, reason: h.reason, at: h.at })),
     dues, thisMonth: p.this_month ?? "",
     // Totals are summed in SQL over every obligation (the month list itself is capped at 240 rows).
-    totals: { due: money(p.totals?.due), paid: money(p.totals?.paid), outstanding: subMoney(p.totals?.due, p.totals?.paid) },
-    payments: must<P[]>(pays, "payments").map((x) => ({ id: x.id, receipt: x.receipt_no, amount: money(x.amount), method: x.method, paidAt: x.paid_at, status: x.status })),
-    paymentCount: pays.count ?? 0,
+    totals: { due: money(t?.due), paid: money(t?.paid), waived: money(t?.waived), outstanding: money(t?.outstanding),
+      items: Number(t?.items ?? 0), oldest: t?.oldest ?? null, first: t?.first ?? null },
+    dueSummary: (p.due_summary ?? []).map((g) => ({ feeTypeId: g.fee_type_id, name: g.name, nameBn: g.name_bn, frequency: g.frequency,
+      count: Number(g.count), first: g.first, last: g.last, total: money(g.total) })),
+    dueItems: (p.due_items ?? []).map((i) => ({ id: i.id, period: i.period, name: i.name, nameBn: i.name_bn, frequency: i.frequency,
+      outstanding: money(i.outstanding), part: !!i.part })),
+    lastPayment: lp ? { id: lp.id, receipt: lp.receipt, amount: money(lp.amount), paidAt: lp.paid_at, method: lp.method } : null,
+    payments: (pg?.rows ?? []).map((x) => ({ id: x.id, receipt: x.receipt, amount: money(x.amount), method: x.method, paidAt: x.paid_at, status: x.status,
+      voidReason: x.void_reason, items: (x.items ?? []).map((i) => ({ name: i.name, nameBn: i.name_bn, frequency: i.frequency, first: i.first, last: i.last, count: Number(i.count) })) })),
+    paymentCount: Number(pg?.total ?? 0),
     classes: must<CL[]>(classes, "classes").map(toClass),
     feeTypes: must<FT[]>(fees, "fee_types").map(toFee),
   };

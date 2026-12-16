@@ -39,6 +39,12 @@ export function formatMonth(ym: string, locale: Locale): string {
   return fmt(locale, { month: MONTH[locale], year: "numeric" }).format(new Date(Date.UTC(y, m - 1, 15)));
 }
 
+/** "2026-12" → Dec · ডিসেম্বর (no year: the month grid shows the year in its title) */
+export function formatMonthName(ym: string, locale: Locale): string {
+  const [y, m] = ym.split("-").map(Number);
+  return fmt(locale, { month: MONTH[locale] }).format(new Date(Date.UTC(y, m - 1, 15)));
+}
+
 /** English uses `name`; Bengali uses `name_bn` when it is filled in, else `name`. */
 export function institutionName(i: { name: string; name_bn?: string | null }, locale: Locale): string {
   return locale === "bn" && i.name_bn?.trim() ? i.name_bn.trim() : i.name;
