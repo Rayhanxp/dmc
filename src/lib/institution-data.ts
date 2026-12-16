@@ -1,7 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sumMoney } from "@/lib/money";
-import { nextMonth } from "@/lib/report-math";
 
 // Read-only loaders for the Super Admin screens. Every query runs with the caller's session (RLS applies).
 // Money stays an exact NUMERIC string end to end; a failed query throws (the page shows the error, never zeros).
@@ -27,45 +26,47 @@ function must<T>(r: { data: T | null; error: { message: string } | null }, what:
   return (r.data ?? []) as T;
 }
 
-/** Every institution with period figures for [from, to] and all-time dues. Sorted by name. */
-export async function loadInstitutionRows(sb: SupabaseClient, from: string, to: string): Promise<InstitutionRow[]> {
-  const [inst, stats, totals, pend] = await Promise.all([
-    sb.from("institutions").select("id, name, name_bn, code, address, status, created_at").order("name"),
-    sb.from("v_institution_stats").select("institution_id, students_total, students_active, outstanding_dues, students_owing, billed_total"),
-    sb.rpc("institution_period_totals", { p_from: from, p_to: to }),
-    sb.from("remittance_submissions").select("institution_id, amount").eq("status", "pending"),
-  ]);
-  const st = new Map(must<Record<string, unknown>[]>(stats, "v_institution_stats").map((r) => [r.institution_id as string, r]));
-  const tt = new Map(must<Record<string, unknown>[]>(totals, "institution_period_totals").map((r) => [r.institution_id as string, r]));
-  const pendBy = new Map<string, unknown[]>();
-  for (const r of must<{ institution_id: string; amount: unknown }[]>(pend, "remittance_submissions")) {
-    pendBy.set(r.institution_id, [...(pendBy.get(r.institution_id) ?? []), r.amount]);
-  }
-  return must<Record<string, unknown>[]>(inst, "institutions").map((i) => {
-    const id = i.id as string, s = st.get(id) ?? {}, t = tt.get(id) ?? {}, p = pendBy.get(id) ?? [];
-    return {
-      id, name: i.name as string, name_bn: (i.name_bn as string | null) ?? null, code: i.code as string,
-      address: (i.address as string | null) ?? null, status: i.status as "active" | "inactive", createdAt: i.created_at as string,
-      studentsTotal: count(s.students_total), studentsActive: count(s.students_active), owing: count(s.students_owing),
-      newStudents: count(t.new_students), paymentsCount: count(t.payments_count),
-      outstanding: money(s.outstanding_dues), billedTotal: money(s.billed_total),
-      collections: money(t.collections), otherIncome: money(t.other_income), expenses: money(t.expenses), approved: money(t.approved_remittance),
-      pending: sumMoney(p as (string | null)[]), pendingCount: p.length,
-    };
-  });
+/** institution_rows (029) → InstitutionRow: one jsonb row per institution, money as exact NUMERIC. */
+function toRow(i: Record<string, unknown>): InstitutionRow {
+  return {
+    id: i.id as string, name: i.name as string, name_bn: (i.name_bn as string | null) ?? null, code: i.code as string,
+    address: (i.address as string | null) ?? null, status: i.status as "active" | "inactive", createdAt: i.created_at as string,
+    studentsTotal: count(i.students_total), studentsActive: count(i.students_active), owing: count(i.owing),
+    newStudents: count(i.new_students), paymentsCount: count(i.payments_count),
+    outstanding: money(i.outstanding), billedTotal: money(i.billed_total),
+    collections: money(i.collections), otherIncome: money(i.other_income), expenses: money(i.expenses), approved: money(i.approved),
+    pending: money(i.pending), pendingCount: count(i.pending_count),
+  };
 }
 
-/** Total collections of all institutions for [from, to] (for the "vs last year" comparison). */
-export async function loadCollectionsTotal(sb: SupabaseClient, from: string, to: string): Promise<string> {
-  const r = await sb.rpc("institution_period_totals", { p_from: from, p_to: to });
-  return sumMoney(must<{ collections: string }[]>(r, "institution_period_totals").map((x) => x.collections));
+/** Every institution with period figures for [from, to] and all-time dues, sorted by name (one call: institution_rows, 029). */
+export async function loadInstitutionRows(sb: SupabaseClient, from: string, to: string): Promise<InstitutionRow[]> {
+  return must<Record<string, unknown>[]>(await sb.rpc("institution_rows", { p_from: from, p_to: to }), "institution_rows").map(toRow);
+}
+
+/** The Super Admin Overview in one call (overview_data, 029): rows, previous period, pending, 12 months, owner's net. */
+export type OverviewData = { rows: InstitutionRow[]; prevCollections: string; pending: PendingSummary; months: MonthPoint[]; ownerNet: OwnerNet };
+export async function loadOverview(sb: SupabaseClient, p: { from: string; to: string; prevFrom: string; prevTo: string; year: number })
+  : Promise<OverviewData> {
+  type O = { rows: Record<string, unknown>[] | null; prev_collections: unknown;
+    pending: { count: number; total: unknown; oldest: string | null; institution_ids: string[] | null } | null;
+    months: { month: string; collections: unknown; expenses: unknown; approved: unknown }[] | null;
+    owner_net: { institution_id: string | null; received: unknown; hq_expenses: unknown; net: unknown }[] | null };
+  const o = must<O | null>(await sb.rpc("overview_data", { p_from: p.from, p_to: p.to, p_prev_from: p.prevFrom, p_prev_to: p.prevTo, p_year: p.year }),
+    "overview_data");
+  if (!o) throw new Error("overview_data: empty");
+  return {
+    rows: (o.rows ?? []).map(toRow), prevCollections: money(o.prev_collections),
+    pending: { count: count(o.pending?.count), total: money(o.pending?.total), oldest: o.pending?.oldest ?? null,
+      institutionIds: o.pending?.institution_ids ?? [] },
+    months: (o.months ?? []).map((m) => ({ month: m.month, collections: money(m.collections), expenses: money(m.expenses), approved: money(m.approved) })),
+    ownerNet: ownerNetFrom(o.owner_net ?? []),
+  };
 }
 
 /** Owner's net per institution and in total (027, owner_net_overview: all time, totals in SQL). */
 export type OwnerNet = { total: { received: string; hq: string; net: string }; byInst: Map<string, { received: string; hq: string; net: string }> };
-export async function loadOwnerNet(sb: SupabaseClient): Promise<OwnerNet> {
-  const rows = must<{ institution_id: string | null; received: unknown; hq_expenses: unknown; net: unknown }[]>(
-    await sb.rpc("owner_net_overview"), "owner_net_overview");
+function ownerNetFrom(rows: { institution_id: string | null; received: unknown; hq_expenses: unknown; net: unknown }[]): OwnerNet {
   const pick = (r?: { received: unknown; hq_expenses: unknown; net: unknown }) => ({ received: money(r?.received), hq: money(r?.hq_expenses), net: money(r?.net) });
   return { total: pick(rows.find((r) => r.institution_id === null)),
     byInst: new Map(rows.filter((r) => r.institution_id !== null).map((r) => [r.institution_id as string, pick(r)])) };
@@ -73,38 +74,7 @@ export async function loadOwnerNet(sb: SupabaseClient): Promise<OwnerNet> {
 
 export type PendingSummary = { count: number; total: string; oldest: string | null; institutionIds: string[] };
 
-/** Submissions waiting for review right now, oldest first. */
-export async function loadPending(sb: SupabaseClient): Promise<PendingSummary> {
-  const rows = must<{ institution_id: string; amount: string; submitted_at: string }[]>(
-    await sb.from("remittance_submissions").select("institution_id, amount, submitted_at").eq("status", "pending").order("submitted_at"),
-    "remittance_submissions");
-  return {
-    count: rows.length, total: sumMoney(rows.map((r) => r.amount)), oldest: rows[0]?.submitted_at ?? null,
-    institutionIds: [...new Set(rows.map((r) => r.institution_id))],
-  };
-}
-
 export type MonthPoint = { month: string; collections: string; expenses: string; approved: string };
-
-/** Jan..Dec of `year`: student collections, expenses and approved remittance per month (all institutions, or one). */
-export async function loadYearMonths(sb: SupabaseClient, year: number, institutionId?: string): Promise<MonthPoint[]> {
-  const from = `${year}-01-01`, to = `${year}-12-01`;
-  let a = sb.from("v_monthly_summary").select("month, collections, expenses").gte("month", from).lte("month", to);
-  let b = sb.from("v_monthly_remittance").select("month, approved").gte("month", from).lte("month", to);
-  if (institutionId) { a = a.eq("institution_id", institutionId); b = b.eq("institution_id", institutionId); }
-  const [sum, rem] = await Promise.all([a, b]);
-  const months = new Map<string, { c: unknown[]; e: unknown[]; a: unknown[] }>();
-  for (let m = `${year}-01`; m <= `${year}-12`; m = nextMonth(m)) months.set(m, { c: [], e: [], a: [] });
-  for (const r of must<{ month: string; collections: unknown; expenses: unknown }[]>(sum, "v_monthly_summary")) {
-    const e = months.get(r.month.slice(0, 7)); if (e) { e.c.push(r.collections); e.e.push(r.expenses); }
-  }
-  for (const r of must<{ month: string; approved: unknown }[]>(rem, "v_monthly_remittance")) {
-    months.get(r.month.slice(0, 7))?.a.push(r.approved);
-  }
-  return [...months].map(([month, v]) => ({
-    month, collections: sumMoney(v.c as string[]), expenses: sumMoney(v.e as string[]), approved: sumMoney(v.a as string[]),
-  }));
-}
 
 /** Names of each institution's active admins, by institution id (for lists and search). */
 export async function loadAdminNames(sb: SupabaseClient): Promise<Record<string, string[]>> {

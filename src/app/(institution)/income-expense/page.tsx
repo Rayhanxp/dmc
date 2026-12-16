@@ -22,7 +22,8 @@ const MONTHS_BACK = 36;
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await requireRole("institution_admin");
   const inst = me.institutionId!;
-  const p = readFinanceParams(await searchParams);
+  const sp = await searchParams;
+  const p = readFinanceParams(sp);
   const sb = await createClient();
   const [summary, list, categories, locale, t] = await Promise.all([
     loadFinanceSummary(sb, inst, p.month), loadFinanceEntries(sb, inst, p), loadCategories(sb, inst), getLocale(), getTranslations("finance"),
@@ -36,7 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <PageHeader title={t("title")} sub={t("sub")} actions={<>
         <CategoriesButton categories={categories} />
         <AddEntryButton kind="income" side="ia" categories={categories} today={today} />
-        <AddEntryButton kind="expense" side="ia" categories={categories} today={today} cap={summary.cap} primary />
+        <AddEntryButton kind="expense" side="ia" categories={categories} today={today} cap={summary.cap} primary autoOpen={sp.add === "expense"} />
       </>} />
       <FinanceCards side="ia" s={summary} locale={locale as Locale} />
       <FinanceList side="ia" list={list} s={summary} p={p} categories={categories} locale={locale as Locale} basePath="/income-expense"
