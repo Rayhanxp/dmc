@@ -13,6 +13,7 @@ await db.exec(`
   grant usage on schema public to anon, authenticated;
 `);
 const dir = new URL("../migrations/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+await db.exec(readFileSync(new URL("./storage-stub.sql", import.meta.url), "utf8"));
 for (const f of readdirSync(dir).sort()) { await db.exec(readFileSync(dir + f, "utf8")); console.log("migrated", f); }
 
 // seed as superuser

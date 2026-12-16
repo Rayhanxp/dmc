@@ -19,6 +19,7 @@ await db.exec(`
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to authenticated, anon, service_role; grant usage on schema public to anon, authenticated, service_role;`);
 const dir = new URL("../migrations/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+await db.exec(readFileSync(new URL("./storage-stub.sql", import.meta.url), "utf8"));
 for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(dir + f, "utf8"));
 
 const A = crypto.randomUUID(), B = crypto.randomUUID(), SA = crypto.randomUUID();
@@ -125,7 +126,10 @@ const snapshot = async () => {
 // categories (add / deactivate, brief §4). Each is tested in section 2b below and in expenses-both-sides.test.mjs;
 // record_expense with paid_by 'institution' is still refused (CALLS).
 const SA_OWN = new Set(["create_institution", "set_institution_status", "review_remittance", "reverse_remittance", "set_my_language",
-  "mark_password_set", "log_auth_link", "void_expense", "add_finance_category", "set_finance_category_active"]);
+  "mark_password_set", "log_auth_link", "void_expense", "add_finance_category", "set_finance_category_active",
+  // 030 (media PR, developer's decision): the Super Admin may set any institution's logo and their own profile picture
+  // (tested in media.test.mjs). Student photos stay view-only for the Super Admin (refused below).
+  "set_institution_logo", "clear_institution_logo", "set_my_avatar", "clear_my_avatar"]);
 const SA_EXCEPTION = new Set(["record_expense"]); // allowed only with paid_by = 'headquarters' (section 2b)
 // Every other writing function, called as the Super Admin with real arguments of institution A.
 const R = () => crypto.randomUUID();
@@ -158,6 +162,8 @@ const CALLS = {
   record_expense: `select record_expense((select id from finance_categories where kind='expense' and code='other' and institution_id='${IA}'), 1, date '2026-05-11', 'by SA', '${R()}', null, 'institution', '${IA}')`,
   void_income: `select void_income('${inc}', 'Super Admin tries to void')`,
   submit_remittance: `select submit_remittance(1, 'by SA', '${R()}')`,
+  set_student_photo: `select set_student_photo('${s1}', 'students/${IA}/${s1}/${R()}.webp', 'students/${IA}/${s1}/${R()}-t.webp')`,
+  clear_student_photo: `select clear_student_photo('${s1}')`,
 };
 const fns = (await db.query(`select distinct p.proname from pg_proc p
   where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.provolatile = 'v' and p.prorettype <> 'trigger'::regtype

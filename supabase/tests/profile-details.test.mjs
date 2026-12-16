@@ -11,6 +11,7 @@ await db.exec(`
   grant usage on schema auth to authenticated, anon, service_role; grant usage on schema public to anon, authenticated, service_role;
   grant all on all tables in schema public to service_role;`);
 const dir = new URL("../migrations/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+await db.exec(readFileSync(new URL("./storage-stub.sql", import.meta.url), "utf8"));
 for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(dir + f, "utf8"));
 await db.exec(`grant all on all tables in schema public to service_role;`);
 

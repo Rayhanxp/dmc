@@ -44,6 +44,7 @@ await exec(`create schema auth; create table auth.users (id uuid primary key def
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to authenticated, anon, service_role; grant usage on schema public to anon, authenticated, service_role;`);
 const dir = new URL("../../migrations/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+await exec(readFileSync(new URL("../storage-stub.sql", import.meta.url), "utf8"));
 for (const f of readdirSync(dir).sort()) await exec(readFileSync(dir + f, "utf8"));
 // A fixed clock (December 2026), like the DB tests.
 await exec(`create or replace function _today() returns date language sql stable as $$ select date '2026-12-15' $$`);

@@ -10,6 +10,7 @@ await db.exec(`
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to authenticated, anon; grant usage on schema public to anon, authenticated;`);
 const dir = new URL("../migrations/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+await db.exec(readFileSync(new URL("./storage-stub.sql", import.meta.url), "utf8"));
 for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(dir + f, "utf8"));
 
 const A = crypto.randomUUID(), A2 = crypto.randomUUID(), B = crypto.randomUUID(), SA = crypto.randomUUID();
@@ -269,6 +270,7 @@ await db2.exec(`
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to authenticated, anon; grant usage on schema public to anon, authenticated;`);
 const files = readdirSync(dir).sort();
+await db2.exec(readFileSync(new URL("./storage-stub.sql", import.meta.url), "utf8"));
 for (const f of files.filter((f) => f < "027")) await db2.exec(readFileSync(dir + f, "utf8"));
 await db2.exec(`
  insert into auth.users(id,email) values ('${A}','a'); insert into profiles(id,full_name,role) values ('${A}','A','institution_admin');
