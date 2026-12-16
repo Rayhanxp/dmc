@@ -16,6 +16,11 @@ export function formatDate(d: Date | string | number, locale: Locale): string {
   return fmt(locale, { day: "numeric", month: MONTH[locale], year: "numeric" }).format(toDate(d));
 }
 
+/** Wednesday, 16 December 2026 · বুধবার, 16 ডিসেম্বর, 2026 (a Dhaka calendar day "YYYY-MM-DD"; headings only) */
+export function formatLongDate(day: string, locale: Locale): string {
+  return fmt(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(`${day}T12:00:00+06:00`));
+}
+
 /** 14 Dec · 14 ডিসেম্বর (no year: for lists where the year is clear from context) */
 export function formatDayMonth(d: Date | string | number, locale: Locale): string {
   return fmt(locale, { day: "numeric", month: MONTH[locale] }).format(toDate(d));

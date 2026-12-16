@@ -2270,5 +2270,68 @@
       "colInst": "Institution",
       "note": "Reversed remittances and voided expenses are left out. Head-office expenses do not reduce an institution's cash."
     }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "greet": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}"
+    },
+    "sub": "{date} · {institution}",
+    "actions": {
+      "aria": "Quick actions",
+      "collect": "Collect fee",
+      "expense": "Add expense",
+      "submit": "Submit payment",
+      "import": "Import students"
+    },
+    "kpi": {
+      "today": "Collected today",
+      "todaySub": "{count, plural, =0 {No payments yet} one {{count} payment} other {{count} payments}}",
+      "month": "Collected this month",
+      "up": "Up {pct}% on the same days last month",
+      "down": "Down {pct}% on the same days last month",
+      "same": "Same as the same days last month",
+      "noPrev": "Nothing in the same days last month",
+      "dues": "Total dues",
+      "duesSub": "{count, plural, =0 {No student owes} one {{count} student} other {{count} students}}",
+      "cash": "Cash in hand",
+      "cashSub": "After your expenses and payments sent",
+      "waiting": "Waiting for owner",
+      "waitingSub": "{count, plural, one {Submitted {date} · pending} other {{count} payments since {date} · pending}}",
+      "waitingNone": "Nothing waiting for approval"
+    },
+    "classes": {
+      "title": "Dues by class",
+      "all": "All dues",
+      "line": "{owing, plural, =0 {No one owes} one {{owing} owes} other {{owing} owe}} · {students, plural, one {{students} student} other {{students} students}}",
+      "noClass": "Without a class",
+      "noClassLine": "Students not in any class",
+      "empty": "No class has dues",
+      "barLabel": "{name}: {amount} due, {pct}% of the largest class"
+    },
+    "top": {
+      "title": "Highest dues",
+      "badge": "Top {n}",
+      "oldest": "oldest {month}",
+      "empty": "No dues: every student is paid up"
+    },
+    "payments": {
+      "title": "Recent payments",
+      "all": "View all",
+      "empty": "No payments yet"
+    },
+    "expenses": {
+      "title": "Recent expenses",
+      "all": "View all",
+      "empty": "No expenses yet"
+    },
+    "remit": {
+      "title": "Money sent to owner",
+      "all": "View all",
+      "empty": "No payment sent to the owner yet"
+    },
+    "error": "The dashboard could not be loaded. Please reload the page."
   }
 }

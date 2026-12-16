@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { addCategory, recordEntry, setCategoryActive, voidEntry, type FinanceResult } from "@/actions/finance";
@@ -26,8 +26,10 @@ export function useCategoryLabel() {
 }
 
 /** Add an expense or other income. `side` "sa": an expense paid by head office for `inst`. */
-export function AddEntryButton({ kind, side, inst, categories, today, cap, primary }: {
+export function AddEntryButton({ kind, side, inst, categories, today, cap, primary, autoOpen }: {
   kind: EntryKind; side: "ia" | "sa"; inst?: string; categories: CategoryOption[]; today: string; cap?: string; primary?: boolean;
+  /** Open the dialog once on arrival (the dashboard's "Add expense" links here with ?add=expense); the query is then removed. */
+  autoOpen?: boolean;
 }) {
   const t = useTranslations("finance.add");
   const tm = useTranslations("collect.method");
@@ -46,6 +48,15 @@ export function AddEntryButton({ kind, side, inst, categories, today, cap, prima
     setF({ categoryId: "", amount: "", date: today, method: "", note: "", requestId: crypto.randomUUID() });
     setRes({}); setOpen(true);
   }
+  useEffect(() => {
+    if (!autoOpen) return;
+    start();
+    const url = new URL(window.location.href);
+    url.searchParams.delete("add");
+    router.replace(url.pathname + url.search, { scroll: false });
+    // once, on arrival only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   async function submit() {
     if (busy) return;
     setBusy(true); setRes({});
