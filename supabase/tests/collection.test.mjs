@@ -86,7 +86,7 @@ r = await as(A, "authenticated", `select receipt_no from payments order by recei
 check("receipts sequential 000001, 000002", r.rows.map(x=>x.receipt_no.slice(-6)).join() === "000001,000002", JSON.stringify(r));
 
 r = await as(A, "authenticated", `select void_payment('${p2}', 'x')`);
-check("void needs a real reason", !r.ok && /reason_required/.test(r.err), r.err);
+check("void needs a real reason (023: at least 10 characters)", !r.ok && /reason_too_short/.test(r.err), r.err);
 r = await as(A, "authenticated", `select void_payment('${p2}', 'Wrong amount entered')`);
 check("void succeeds", r.ok, r.err);
 r = await as(A, "authenticated", `select sum(amount_outstanding)::text t from v_obligation_balances`);

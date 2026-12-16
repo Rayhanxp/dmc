@@ -53,7 +53,7 @@ const q = async (sql) => (await admin.query(sql)).rows;
 const fin = async () => (await q(`select collections::numeric c, expenses::numeric e, pending_remittance::numeric p, approved_remittance::numeric r, available::numeric a, available_to_remit::numeric x from _financials('${IA}')`))[0];
 
 // C1: 25 parallel payments of 100 against 1000 due -> exactly 10 succeed
-let res = await race(A, Array.from({ length: 25 }, () => `select record_payment('${students[0]}', 100, 'cash', null, '${id()}')`));
+let res = await race(A, Array.from({ length: 25 }, () => `select record_payment('${students[0]}', 100, 'cash', null, '${id()}', p_allow_repeat => true)`));
 let okN = res.filter((r) => r.ok).length;
 check("C1: 25 parallel payments vs 1000 due: exactly 10 succeed", okN === 10, `succeeded=${okN} errors=${[...new Set(res.filter(r=>!r.ok).map(r=>r.err))]}`);
 let t = (await q(`select coalesce(sum(amount),0)::numeric s, count(*)::int n from payments where student_id='${students[0]}'`))[0];
@@ -297,10 +297,38 @@ const rev = (sid, ps) => `select reverse_remittance('${sid}', 'Money never reach
     && (await q(`select count(*)::int n from fee_obligations where student_id='${sc}'`))[0].n === 1, JSON.stringify(res.map((r) => r.ok || r.err)));
   const ob = (await q(`select id from fee_obligations where student_id='${sd}'`))[0].id;
   res = await race(A, Array.from({ length: 10 }, (_, i) => i % 2 ? `select waive_obligation('${ob}', 'Race waiver reason C15')`
-                                                                   : `select record_payment('${sd}', 300, 'cash', null, '${id()}')`));
+                                                                   : `select record_payment('${sd}', 300, 'cash', null, '${id()}', p_allow_repeat => true)`));
   const b = (await q(`select amount_paid::numeric p, amount_waived::numeric w, amount_outstanding::numeric o from v_obligation_balances where obligation_id='${ob}'`))[0];
   check("C15: payment + waiver race: paid + waived = 1000 exactly, outstanding 0", Number(b.p) + Number(b.w) === 1000 && Number(b.o) === 0
     && (await q(`select count(*)::int n from fee_waivers where obligation_id='${ob}'`))[0].n === 1, JSON.stringify(b));
+}
+
+// C16 (023): record_payment under races — one request id = one payment; many different payments never take more
+//      than is owed; two payments for the same ticked month -> one.
+{
+  const se = id(), tu = id();
+  const m = (await q(`select (_this_month() - interval '1 month')::date::text p, _this_month()::text t`))[0];
+  await admin.query(`
+    insert into fee_types(id,institution_id,name,frequency,default_amount) values ('${tu}','${IA}','Tuition C16','monthly',1500);
+    insert into students(id,institution_id,student_code,full_name) values ('${se}','${IA}','C16-E','C16 E');
+    insert into fee_assignments(institution_id,student_id,fee_type_id,amount,start_month) values ('${IA}','${se}','${tu}',1500,'${m.p}');
+    select _generate_obligations('${m.t}');`);
+  const owed = async () => (await q(`select coalesce(sum(amount_outstanding),0)::text o from v_obligation_balances where student_id='${se}'`))[0].o;
+  const rq = id();
+  let res = await race(A, Array.from({ length: 10 }, () => `select record_payment('${se}', 500, 'cash', null, '${rq}') p`));
+  check("C16: 10 parallel calls with one request id: one payment, all get its id", res.every((r) => r.ok)
+    && new Set(res.map((r) => r.rows[0].p)).size === 1 && (await q(`select count(*)::int n from payments where student_id='${se}'`))[0].n === 1,
+    JSON.stringify(res.map((r) => r.ok || r.err)));
+  res = await race(A, Array.from({ length: 10 }, () => `select record_payment('${se}', 1000, 'cash', null, '${id()}', p_allow_repeat => true) p`));
+  check("C16: 10 parallel 1,000.00 payments on 2,500.00 owed: exactly 2 succeed, the rest overpayment",
+    res.filter((r) => r.ok).length === 2 && res.filter((r) => !r.ok).every((r) => /overpayment/.test(r.err)) && (await owed()) === "500.00",
+    JSON.stringify(res.map((r) => r.ok || r.err)) + await owed());
+  const ob = (await q(`select obligation_id id from v_obligation_balances where student_id='${se}' and amount_outstanding > 0`))[0].id;
+  res = await race(A, Array.from({ length: 10 }, () => `select record_payment('${se}', 500, 'cash', null, '${id()}', p_obligations => array['${ob}'::uuid], p_allow_repeat => true) p`));
+  check("C16: 10 parallel payments for the same ticked month: one", res.filter((r) => r.ok).length === 1
+    && res.filter((r) => !r.ok).every((r) => /no_dues|invalid_selection/.test(r.err)) && (await owed()) === "0.00",
+    JSON.stringify(res.map((r) => r.ok || r.err)));
+  check("C16: allocations never exceed what was due", (await q(`select bool_and(amount_paid <= amount_due) ok from v_obligation_balances where student_id='${se}'`))[0].ok === true);
 }
 
 await admin.end();
