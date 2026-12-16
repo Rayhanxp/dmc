@@ -22,3 +22,5 @@
 | 15 | Super Admin (phone) | Overview-এর period বাছাই ইংরেজিতে পাতার চেয়ে চওড়া হয়ে যেত (426px); KPI-র lakh shorthand থেকে সঠিক অঙ্ক দেখার উপায় ছিল না; ছোট বোতামে tap area < 44px। | Claude (4c) — **✅ 4c-তে সমাধান** |
 | 16 | Dues report | `v_student_dues` view-এর ওপর paginate করে; অনেক ছাত্রছাত্রী হলে ধীর হতে পারে। Phase 5-এ synthetic data দিয়ে মাপতে হবে (B8)। | Claude (4c) |
 | 17 | Dev previews | Phone screenshot-এ topbar-এ পাতার নাম দেখা যেত না (preview URL nav-এর সাথে মেলে না) — `NavPathOverride` দিয়ে সমাধান; production-এ এটা ব্যবহার হয় না। | Claude (4c) — **✅** |
+| 18 | Institutions list (SA) | `loadInstitutionRows` সব প্রতিষ্ঠানের জন্য `v_institution_stats` পড়ে; view-টি প্রতি শিক্ষার্থীর ব্যালান্স দুবার বানায় (6,000 শিক্ষার্থীর একটি প্রতিষ্ঠানে ≈ 0.8 s)। প্রতিষ্ঠানের পাতা 5.3c-তে `institution_view` (026)-এ সরানো হয়েছে; তালিকা পাতা আজকের আকারে চলে, বড় হলে একই পথে (`student_overview`-ভিত্তিক) আনতে হবে। | Claude (5.3c) |
+| 19 | Student profile (1440 px) | "পেমেন্ট" টেবিল পাশে scroll করে (অবস্থা কলাম প্রথমে আংশিক), "শেষ পেমেন্ট" KPI-র রসিদ নম্বর কার্ডের বাইরে যায়। ভাঙা নয়; ছোট CSS fix। | Claude (5.3c) |
