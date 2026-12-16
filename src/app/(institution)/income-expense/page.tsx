@@ -1,60 +1,46 @@
-import { randomUUID } from "node:crypto";
-import { createClient } from "@/lib/supabase/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireRole } from "@/lib/auth";
-import { ActionForm, Field } from "@/components/shared/action-form";
-import { VoidEntry } from "@/components/shared/void-button";
-import { recordExpense, recordIncome } from "@/actions/finance";
-import { formatBDT, formatBDTFixed } from "@/lib/money";
+import { createClient } from "@/lib/supabase/server";
+import { addMonths, dhakaMonth } from "@/lib/reports";
+import { dhakaToday } from "@/lib/period";
+import { financeQuery, loadCategories, loadFinanceEntries, loadFinanceSummary, readFinanceParams } from "@/lib/finance-data";
+import { PageHeader } from "@/components/ui/feedback";
+import { FinanceCards, FinanceList } from "@/components/finance/finance-view";
+import { AddEntryButton, CategoriesButton } from "@/components/finance/entry-dialogs";
+import type { Locale } from "@/i18n/config";
 
-const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+export const dynamic = "force-dynamic";
 
-export default async function IncomeExpense() {
+export async function generateMetadata() {
+  return { title: `Kosh · ${(await getTranslations("finance"))("title")}` };
+}
+
+const MONTHS_BACK = 36;
+
+// Income & expenses (5.4). Queries: layout + 3 in one parallel wave = 4 (rule 12): the cards and month summary
+// (finance_summary), one page of entries with recorder names and the count (finance_entries), the categories.
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await requireRole("institution_admin");
-  const supabase = await createClient();
-  const [{ data: fin }, { data: incomes }, { data: expenses }] = await Promise.all([
-    supabase.from("v_institution_financials").select("available_to_remit").eq("institution_id", me.institutionId!).single(),
-    supabase.from("other_incomes").select("id, source, amount, income_date, status").order("income_date", { ascending: false }).limit(30),
-    supabase.from("expenses").select("id, category, amount, expense_date, status").order("expense_date", { ascending: false }).limit(30),
+  const inst = me.institutionId!;
+  const p = readFinanceParams(await searchParams);
+  const sb = await createClient();
+  const [summary, list, categories, locale, t] = await Promise.all([
+    loadFinanceSummary(sb, inst, p.month), loadFinanceEntries(sb, inst, p), loadCategories(sb, inst), getLocale(), getTranslations("finance"),
   ]);
-  const List = ({ rows, kind }: { rows: { id: string; label: string; amount: number; date: string; status: string }[]; kind: "income" | "expense" }) => (
-    <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-sm">
-      {rows.map((r) => (
-        <li key={r.id} className="flex items-start justify-between gap-3 px-4 py-3">
-          <div><div className={r.status === "voided" ? "text-slate-400 line-through" : ""}>{r.label}</div><div className="text-xs text-slate-500">{r.date}{r.status === "voided" ? " · বাতিল" : ""}</div></div>
-          <div className="text-right"><div className={r.status === "voided" ? "text-slate-400 line-through" : "font-medium"}>{formatBDTFixed(r.amount)}</div>{r.status === "confirmed" && <VoidEntry kind={kind} id={r.id} />}</div>
-        </li>
-      ))}
-      {!rows.length && <li className="px-4 py-6 text-center text-slate-500">কিছু নেই</li>}
-    </ul>
-  );
+  const now = dhakaMonth();
+  const months = Array.from({ length: MONTHS_BACK }, (_, i) => addMonths(now, -i));
+  const q = new URLSearchParams(financeQuery(p, { month: p.month }));
+  const today = dhakaToday();
   return (
-    <div className="space-y-8">
-      <div><h1 className="text-2xl font-semibold text-slate-900">আয় ও ব্যয়</h1>
-        <p className="text-sm text-slate-500">ব্যয় করা যাবে সর্বোচ্চ: <strong>{formatBDT(fin?.available_to_remit ?? 0)}</strong> (Available − Pending remittance)</p></div>
-      <div className="grid gap-8 lg:grid-cols-2">
-        <section className="space-y-4">
-          <h2 className="font-medium">অন্যান্য আয় (ফি ছাড়া)</h2>
-          <ActionForm action={recordIncome} submitLabel="আয় যোগ করুন">
-            <input type="hidden" name="requestId" value={randomUUID()} />
-            <Field label="উৎস" name="source" placeholder="Donation, Admission form…" />
-            <Field label="পরিমাণ (৳)" name="amount" type="number" />
-            <label className="block text-sm font-medium text-slate-700">তারিখ<input name="date" type="date" defaultValue={today()} max={today()} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
-            <Field label="বিবরণ (ঐচ্ছিক)" name="description" />
-          </ActionForm>
-          <List kind="income" rows={(incomes ?? []).map((r) => ({ id: r.id, label: r.source, amount: r.amount, date: r.income_date, status: r.status }))} />
-        </section>
-        <section className="space-y-4">
-          <h2 className="font-medium">ব্যয়</h2>
-          <ActionForm action={recordExpense} submitLabel="ব্যয় যোগ করুন">
-            <input type="hidden" name="requestId" value={randomUUID()} />
-            <Field label="খাত" name="category" placeholder="Utilities, Salary…" />
-            <Field label="পরিমাণ (৳)" name="amount" type="number" />
-            <label className="block text-sm font-medium text-slate-700">তারিখ<input name="date" type="date" defaultValue={today()} max={today()} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
-            <Field label="বিবরণ (ঐচ্ছিক)" name="description" />
-          </ActionForm>
-          <List kind="expense" rows={(expenses ?? []).map((r) => ({ id: r.id, label: r.category, amount: r.amount, date: r.expense_date, status: r.status }))} />
-        </section>
-      </div>
-    </div>
+    <>
+      <PageHeader title={t("title")} sub={t("sub")} actions={<>
+        <CategoriesButton categories={categories} />
+        <AddEntryButton kind="income" side="ia" categories={categories} today={today} />
+        <AddEntryButton kind="expense" side="ia" categories={categories} today={today} cap={summary.cap} primary />
+      </>} />
+      <FinanceCards side="ia" s={summary} locale={locale as Locale} />
+      <FinanceList side="ia" list={list} s={summary} p={p} categories={categories} locale={locale as Locale} basePath="/income-expense"
+        meId={me.id} exportHref={`/api/finance/export?${q}`} months={months} />
+    </>
   );
 }

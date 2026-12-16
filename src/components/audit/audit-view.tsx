@@ -17,7 +17,7 @@ export type AuditViewProps = {
 };
 
 /** Keys in the order they read best; long free text (reason, note, address) goes on its own line. */
-const ORDER = ["code", "student_code", "name", "name_bn", "count", "names", "level", "sort_order", "frequency", "receipt_no", "ps_no", "amount", "method", "period", "paid_on", "approved_at", "reference", "category", "source",
+const ORDER = ["code", "student_code", "name", "name_bn", "count", "names", "level", "sort_order", "frequency", "receipt_no", "ps_no", "amount", "method", "period", "paid_on", "approved_at", "reference", "kind", "category", "source", "paid_by", "date",
   "status", "class", "section", "fee", "from", "to", "month", "fees_from", "admitted_on", "months", "students", "total", "admission_only", "full_name", "eiin", "board_college_code", "established_year", "phone"] as const;
 const LONG = ["changes", "fees", "before", "after", "reason", "note", "address"] as const;
 const STUDENT_STATUS = new Set(["active", "inactive", "graduated"]);
@@ -33,6 +33,8 @@ export function AuditDetails({ d, locale }: { d: Record<string, unknown>; locale
   const tf = useTranslations("school.fees");
   const tl = useTranslations("school.classes.levels");
   const ts = useTranslations("students.status");
+  const tk = useTranslations("finance.kind");
+  const tc = useTranslations("finance.cat");
   const value = (k: string, v: unknown): ReactNode => {
     if (v === null || v === undefined || v === "") return "—";
     if (Array.isArray(v)) return v.map((x) => String(x)).join(", ");
@@ -44,7 +46,11 @@ export function AuditDetails({ d, locale }: { d: Record<string, unknown>; locale
     if (k === "frequency") return s === "monthly" ? tf("monthly") : s === "one_time" ? tf("oneTime") : s;
     if (k === "level") return tl.has(s as "degree") ? tl(s as "degree") : s;
     if (k === "period" || k === "month" || k === "fees_from") return formatMonth(s.slice(0, 7), locale);
-    if (k === "paid_on" || k === "approved_at" || k === "admitted_on") return formatDate(s, locale);
+    if (k === "paid_on" || k === "approved_at" || k === "admitted_on" || k === "date") return formatDate(s, locale);
+    if (k === "paid_by") return s === "headquarters" ? t("paidByHq") : s === "institution" ? t("paidByInst") : s;
+    if (k === "kind") return s === "expense" || s === "income" ? tk(s) : s;
+    if (k === "category" && tc.has(`expense.${s}` as never)) return tc(`expense.${s}` as never);
+    if (k === "source" && tc.has(`income.${s}` as never)) return tc(`income.${s}` as never);
     if (k === "status") return s === "active" ? ti("active") : s === "inactive" ? ti("inactive") : s;
     if ((k === "from" || k === "to") && STUDENT_STATUS.has(s)) return ts(s as "active");
     if (k === "student_status" && STUDENT_STATUS.has(s)) return ts(s as "active");
@@ -89,7 +95,9 @@ export function AuditView({ basePath, isSuper, p, rows, count, failed, instituti
   const t = useTranslations("audit");
   const tc = useTranslations("shell");
   const actionLabel = (a: string) => (t.has(`actions.${a}` as "actions.create") ? t(`actions.${a}` as "actions.create") : a);
-  const who = (r: AuditRow) => r.who ?? (!r.actorId ? t("system") : SUPER_ACTIONS.has(r.action) ? t("superAdmin") : t("otherAdmin"));
+  // A head-office expense is only ever recorded by the Super Admin (027), whose name an Institution Admin cannot read.
+  const who = (r: AuditRow) => r.who ?? (!r.actorId ? t("system")
+    : SUPER_ACTIONS.has(r.action) || (r.action === "record_expense" && r.details.paid_by === "headquarters") ? t("superAdmin") : t("otherAdmin"));
   const inst = (r: AuditRow) => (r.inst ? institutionName(r.inst, locale) : null);
   const pageCount = Math.max(1, Math.ceil(count / AUDIT_PAGE));
   const params: Record<string, string | undefined> = { from: p.from, to: p.to, inst: p.inst ?? undefined, actor: p.actor ?? undefined, action: p.action ?? undefined };

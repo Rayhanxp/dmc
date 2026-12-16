@@ -33,14 +33,14 @@ const fin = async (uid = A) => (await as(uid, "authenticated", `select collectio
 
 let r = await as(A, "authenticated", `select record_payment('${S1}', 3000, 'cash', null, '${u()}') id`);
 check("collect 3000", r.ok, r.err); const pay = r.rows?.[0]?.id;
-r = await as(A, "authenticated", `select record_income('Donation', 500, '2026-12-01', null, '${u()}') id`);
+r = await as(A, "authenticated", `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 500, '2026-12-01', null, '${u()}') id`);
 check("other income 500", r.ok, r.err); const inc = r.rows?.[0]?.id;
-r = await as(A, "authenticated", `select record_expense('Utilities', 700, '2026-12-02', null, '${u()}') id`);
+r = await as(A, "authenticated", `select record_expense((select id from finance_categories where kind='expense' and code='other' and institution_id=my_institution_id()), 700, '2026-12-02', null, '${u()}') id`);
 check("expense 700", r.ok, r.err); const exp = r.rows?.[0]?.id;
 let f = await fin();
 check("available = 3000+500-700 = 2800", f?.a === "2800.00" && f?.x === "2800.00", JSON.stringify(f));
 
-r = await as(A, "authenticated", `select record_expense('X', 1, '2999-01-01', null, '${u()}')`);
+r = await as(A, "authenticated", `select record_expense((select id from finance_categories where kind='expense' and code='other' and institution_id=my_institution_id()), 1, '2999-01-01', null, '${u()}')`);
 check("future date rejected", !r.ok && /future_date/.test(r.err), r.err);
 r = await as(A, "authenticated", `select submit_remittance(3000, null, '${u()}')`);
 check("remit above available rejected", !r.ok && /insufficient_balance/.test(r.err), r.err);
@@ -54,7 +54,7 @@ f = await fin();
 check("pending reserves: available 2800, to-remit 300", f?.a === "2800.00" && f?.x === "300.00" && f?.p === "2500.00", JSON.stringify(f));
 r = await as(A, "authenticated", `select submit_remittance(900, null, '${u()}')`);
 check("second remit above (available − pending) rejected", !r.ok && /insufficient_balance/.test(r.err), r.err);
-r = await as(A, "authenticated", `select record_expense('Big', 900, '2026-12-03', null, '${u()}')`);
+r = await as(A, "authenticated", `select record_expense((select id from finance_categories where kind='expense' and code='other' and institution_id=my_institution_id()), 900, '2026-12-03', null, '${u()}')`);
 check("expense above (available − pending) rejected", !r.ok && /insufficient_balance/.test(r.err), r.err);
 r = await as(A, "authenticated", `select void_payment('${pay}', 'Entered by mistake')`);
 check("cannot void payment when funds committed", !r.ok && /funds_committed/.test(r.err), r.err);
@@ -100,7 +100,7 @@ r = await (async () => { try { await db.exec(`delete from remittance_approvals`)
 check("approvals cannot be deleted", !r.ok);
 r = await as(SA, "authenticated", `select submit_remittance(1, null, '${u()}')`);
 check("super admin cannot submit remittance", !r.ok);
-r = await as(SA, "authenticated", `select record_expense('x', 1, '2026-12-01', null, '${u()}')`);
+r = await as(SA, "authenticated", `select record_expense((select id from finance_categories where kind='expense' and code='other' and institution_id=my_institution_id()), 1, '2026-12-01', null, '${u()}')`);
 check("super admin cannot record expenses", !r.ok);
 r = await as(SA, "authenticated", `select count(*)::int n from v_institution_financials`);
 check("super admin sees financials of all institutions (2)", r.rows?.[0]?.n === 2, JSON.stringify(r));

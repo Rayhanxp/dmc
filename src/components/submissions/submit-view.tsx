@@ -1,0 +1,97 @@
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Chip } from "@/components/ui/chip";
+import { PageHeader } from "@/components/ui/feedback";
+import { Pagination } from "@/components/ui/pagination";
+import { DataTable, ListRow } from "@/components/ui/table";
+import type { Locale } from "@/i18n/config";
+import { formatDate, formatMonth } from "@/i18n/format";
+import { formatBDTFixed } from "@/lib/money";
+import type { FinanceSummary } from "@/lib/finance-data";
+import { SUBMISSION_PAGE, SUBMISSION_STATUSES, type MySubmission, type SubmissionParams, type SubmissionStatus } from "@/lib/submissions-data";
+import { SubmitForm } from "./submit-form";
+
+// Payment to the owner (design/IA-Submit.dc.html, 5.4). The balance line, the cap and the history come from SQL
+// (finance_summary, remittance_submissions); the form is the only client part.
+
+// Not text: the operators of the balance line, its cell classes and the history filter keys.
+const OP = { plus: "+", minus: "\u2212", eq: "=" } as const;
+const CLS = { tot: "tot", pen: "pen", cap: "cap" } as const;
+const FILTERS = ["all", ...SUBMISSION_STATUSES] as const;
+
+const TONE: Record<SubmissionStatus, "wn" | "ok" | "er" | "nt"> = { pending: "wn", approved: "ok", rejected: "er", reversed: "nt" };
+
+export function SubmitView({ s, rows, total, p, locale, today, requestId }: {
+  s: FinanceSummary; rows: MySubmission[]; total: number; p: SubmissionParams; locale: Locale; today: string; requestId: string;
+}) {
+  const t = useTranslations("submissions");
+  const ts = useTranslations("payments.status");
+  const tm = useTranslations("collect.method");
+  const base = "/submissions";
+  const params = p.status === "all" ? {} : { status: p.status };
+  const pageCount = Math.max(1, Math.ceil(total / SUBMISSION_PAGE));
+  const status = (r: MySubmission) => <Chip tone={TONE[r.status]}>{r.status === "reversed" ? t("reversed.badge") : ts(r.status)}</Chip>;
+  const detail = (r: MySubmission) => (
+    <div className="sb-st">
+      {status(r)}
+      {r.status === "pending" && <div className="hint">{t("history.waiting")}</div>}
+      {r.status === "approved" && r.reviewedAt && <div className="hint">{t("history.approvedOn", { date: formatDate(r.reviewedAt, locale) })}</div>}
+      {r.status === "rejected" && r.reviewNote && <div className="hint">{t("history.reason", { reason: r.reviewNote })}</div>}
+      {r.status === "reversed" && <div className="hint" role="note">
+        {t("reversed.line", { ps: r.psNo ?? "—", date: r.reversal ? formatDate(r.reversal.reversedAt, locale) : "—" })}
+        {r.reversal && <> {t("history.reason", { reason: r.reversal.reason })}</>} {t("reversed.effect")}</div>}
+    </div>
+  );
+  const eq = (label: string, v: string, op?: string, cls = "") => (
+    <div className={`sb-eq-i ${cls}`}>{op && <span className="sb-op" aria-hidden>{op}</span>}<div><div className="hint">{label}</div><div className="num sb-v">{formatBDTFixed(v)}</div></div></div>
+  );
+
+  return (
+    <>
+      <PageHeader title={t("title")} sub={t("sub")} />
+      <section className="cd sb-eq" aria-label={t("eq.aria")}>
+        {eq(t("eq.collections"), s.collections)}
+        {eq(t("eq.otherIncome"), s.otherIncome, OP.plus)}
+        {eq(t("eq.expenses"), s.expenses, OP.minus)}
+        {eq(t("eq.approved"), s.approved, OP.minus)}
+        {eq(t("eq.available"), s.available, OP.eq, CLS.tot)}
+        <div className="sb-eq-side">
+          {eq(t("eq.pending"), s.pending, undefined, CLS.pen)}
+          {eq(t("eq.cap"), s.cap, undefined, CLS.cap)}
+        </div>
+        <p className="hint sb-eq-note">{t("eq.note", { hq: formatBDTFixed(s.hqTotal) })}</p>
+      </section>
+
+      <div className="sb-grid">
+        <SubmitForm cap={s.cap} today={today} requestId={requestId} />
+        <section className="cd clip" aria-labelledby="sb-hist">
+          <div className="hd sb-hd">
+            <div><h2 className="ch1" id="sb-hist">{t("history.title")}</h2><p className="hint">{t("history.sub")}</p></div>
+            <nav className="seg" aria-label={t("history.statusAria")}>
+              {FILTERS.map((k) => (
+                <Link key={k} href={k === "all" ? base : `${base}?status=${k}`} className={p.status === k ? "on" : ""}
+                  aria-current={p.status === k ? "true" : undefined}>{k === "all" ? t("history.all") : k === "reversed" ? t("reversed.short") : ts(k)}</Link>
+              ))}
+            </nav>
+          </div>
+          <DataTable caption={t("history.title")} rows={rows} rowKey={(r) => r.id}
+            state={rows.length ? undefined : { kind: "empty", icon: "send", title: p.status === "all" ? t("history.empty") : t("history.noneStatus") }}
+            columns={[
+              { key: "s", header: t("history.colSubmission"), rowHeader: true, cell: (r) => (
+                <div><b className="num">{r.psNo ?? "—"}</b><div className="hint nw">{t("history.sent", { date: formatDate(r.submittedAt, locale) })}</div></div>) },
+              { key: "p", header: t("history.colPeriod"), cell: (r) => (r.period ? <span className="nw">{formatMonth(r.period.slice(0, 7), locale)}</span> : <span className="hint">—</span>) },
+              { key: "m", header: t("history.colMethod"), cell: (r) => (
+                <div>{r.method ? tm(r.method) : "—"}{r.reference && <div className="hint num">{r.reference}</div>}</div>) },
+              { key: "a", header: t("history.colAmount"), align: "right", cell: (r) => <span className={`num nw ${r.status === "rejected" || r.status === "reversed" ? "vd" : ""}`}>{formatBDTFixed(r.amount)}</span> },
+              { key: "st", header: t("history.colStatus"), cell: detail },
+            ]}
+            mobile={(r) => <ListRow title={<>{r.psNo ?? "—"} {status(r)}</>} meta={<>{t("history.sent", { date: formatDate(r.submittedAt, locale) })}{r.method ? ` · ${tm(r.method)}` : ""}
+              {r.status === "rejected" && r.reviewNote && <div className="hint">{t("history.reason", { reason: r.reviewNote })}</div>}
+              {r.status === "reversed" && r.reversal && <div className="hint">{t("history.reason", { reason: r.reversal.reason })}</div>}</>}
+              end={<span className="num nw">{formatBDTFixed(r.amount)}</span>} />} />
+          <Pagination page={p.page} pageCount={pageCount} total={total} basePath={base} params={params} />
+        </section>
+      </div>
+    </>
+  );
+}

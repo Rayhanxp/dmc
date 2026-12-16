@@ -119,6 +119,29 @@ an inlined CTE re-ran it for each of its five fields, ≈ 0.7–1.0 s) and the m
 Institutions **list** still reads `v_institution_stats` for all institutions: within budget at today's size, to watch
 (backlog, not changed here).
 
+### 5.4 additions (income & expenses both sides, owner's net, remittance submit)
+The seed now also has, per institution, 8,000 expenses (1 in 8 paid by head office, 1 in 40 voided), 2,000 other
+incomes and 60 approved remittances.
+| Query | Budget | PGlite median | Postgres 16 median |
+|---|---|---|---|
+| Income & expenses, page 1 / head office only / one category / other income / page 20 (`finance_entries`, 25 rows + count + recorder names) | 50 ms | 4.0 / 2.9 / 2.8 / 2.4 / 4.7 ms | 2.6 / 1.6 / 1.8 / 1.4 / 2.2 ms |
+| Cards + month summary (`finance_summary`, IA or SA) | 300 ms (AGG) | 29 ms | 13–20 ms |
+| Owner's net, all institutions (`owner_net_overview`) | 300 ms (AGG) | 5.9 ms | 4.0 ms |
+| Record expense (lock, cap check, audit) / void payment | 50 ms | 30 / 23 ms | 24 / 15 ms |
+| Finance CSV, one month (829 rows, pages of 100) | 5 s | 50 ms | 29 ms |
+| Institution header (`institution_view`) | 300 ms (AGG) | 241 ms | 199 ms |
+
+Queries per page (B4): Income & expenses = layout + 3 (summary, one page, categories) in one wave; payment to owner =
+layout + 2; SA Expenses tab = layout + `institution_view` + 3; payment review +1 (`finance_summary`, parallel).
+**SA Overview is over the 6-query rule:** it already ran layout + 7 (institution rows 4, previous-period collections,
+pending, months); the owner's net adds 1 in the same parallel wave. One `overview_data` function is the fix (backlog).
+
+Found by the 5.4 run (fixed in 027, which has not been applied anywhere yet): `_financials` (shape from 005) evaluated
+the payments sum once per output column that used it (inlined CTE; 56 → 13 ms, `materialized`);
+`v_institution_financials` the same (pulled-up subquery; 35 → 12 ms, `offset 0` fence); `institution_view` asked
+`institution_period_totals` for every institution and filtered afterwards (new optional `p_inst`). Before these, void
+payment took 53 ms on PGlite and `institution_view` 421 ms.
+
 ### Decision (developer, after PR #20): no stored per-student balance for now
 Dues stay **computed from obligations** (one source of truth: due − confirmed payments − waivers). No `students.balance`
 column, no summary table: a stored copy can drift (void, waiver, concurrency) and the numbers above are within budget.

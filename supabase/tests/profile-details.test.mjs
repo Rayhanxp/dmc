@@ -85,7 +85,7 @@ check("payment without reference still works (old call shape)", r.ok, r.err);
 r = await as(SA, "service_role", `update payments set reference = 'CHANGED' where id='${pay}'`);
 check("payment reference immutable", !r.ok && /immutable/.test(r.err), r.err);
 
-r = await as(A, "authenticated", `select record_expense('Electricity bill', 450, '2026-12-01', null, '${u()}', 'bkash') id`);
+r = await as(A, "authenticated", `select record_expense((select id from finance_categories where kind='expense' and code='other' and institution_id=my_institution_id()), 450, '2026-12-01', null, '${u()}', 'bkash') id`);
 check("expense with method", r.ok, r.err);
 const exp = r.rows?.[0]?.id;
 r = await as(SA, "service_role", `update expenses set method = 'cash' where id='${exp}'`);

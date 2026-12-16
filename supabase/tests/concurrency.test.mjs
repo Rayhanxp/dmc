@@ -73,7 +73,7 @@ check("C2: all calls return the same payment id", new Set(res.filter((r) => r.ok
 
 // C2b: same request id in parallel for income -> one row, no error
 const sameInc = id();
-res = await race(A, Array.from({ length: 10 }, () => `select record_income('Donation', 50, '2026-12-01', null, '${sameInc}') as id`));
+res = await race(A, Array.from({ length: 10 }, () => `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 50, '2026-12-01', null, '${sameInc}') as id`));
 check("C2b: income duplicate x10 in parallel: 1 row, no errors", res.every((r) => r.ok) && (await q(`select count(*)::int n from other_incomes where client_request_id='${sameInc}'`))[0].n === 1, JSON.stringify(res.filter(r=>!r.ok).slice(0,1)));
 await admin.query(`set role authenticated; select set_config('request.jwt.claim.sub','${A}',false); select void_income((select id from other_incomes where client_request_id='${sameInc}'), 'Test cleanup entry'); reset role;`);
 
@@ -105,7 +105,7 @@ for (const p of pend) await admin.query(`set role authenticated; select set_conf
 f = await fin();
 check("setup: after rejects, to-remit = 1100 − 100 approved = 1000", Number(f.x) === 1000, JSON.stringify(f));
 const mix = [];
-for (let i = 0; i < 12; i++) mix.push(`select record_expense('Cat', 100, '2026-12-01', null, '${id()}')`);
+for (let i = 0; i < 12; i++) mix.push(`select record_expense((select id from finance_categories where kind='expense' and code='other' and institution_id=my_institution_id()), 100, '2026-12-01', null, '${id()}')`);
 for (let i = 0; i < 12; i++) mix.push(`select submit_remittance(100, null, '${id()}')`);
 res = await race(A, mix);
 f = await fin();
@@ -142,7 +142,7 @@ const one = async (uid, sql) => (await race(uid, [sql]))[0];
 const finB = async () => (await q(`select available::numeric a, pending_remittance::numeric p, approved_remittance::numeric r from _financials('${IB}')`))[0];
 
 // C8: approve vs void of the income that backs it, at the same moment: the void is refused, the approval stands.
-const incB = (await one(B, `select record_income('Donation', 1000, '2026-12-01', null, '${id()}') id`)).rows[0].id;
+const incB = (await one(B, `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 1000, '2026-12-01', null, '${id()}') id`)).rows[0].id;
 const subB = (await one(B, `select submit_remittance(1000, null, '${id()}') id`)).rows[0].id;
 res = await Promise.all([race(SA, [`select review_remittance('${subB}', true, null)`]), race(B, [`select void_income('${incB}', 'Race void vs approve')`])]);
 let fb = await finB();
@@ -154,11 +154,11 @@ check("C8: available exactly 0, never negative", Number(fb.a) === 0, JSON.string
 //     Whatever order the lock gives, approved money never exceeds what the institution has.
 let c9bad = 0, c9ok = 0;
 for (let round = 0; round < 10; round++) {
-  await one(B, `select record_income('Donation', 1000, '2026-12-01', null, '${id()}')`);
+  await one(B, `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 1000, '2026-12-01', null, '${id()}')`);
   const x = (await one(B, `select submit_remittance(500, null, '${id()}') id`)).rows[0].id;
   const y = (await one(B, `select submit_remittance(500, null, '${id()}') id`)).rows[0].id;
-  await admin.query(`insert into expenses (institution_id, category, amount, expense_date, client_request_id, created_by)
-    values ('${IB}', 'Raw', 400, '2026-12-01', '${id()}', '${B}')`); // now available 600, pending 1000
+  await admin.query(`insert into expenses (institution_id, category, category_id, amount, expense_date, client_request_id, created_by)
+    values ('${IB}', 'Raw', (select id from finance_categories where institution_id='${IB}' and kind='expense' and code='other'), 400, '2026-12-01', '${id()}', '${B}')`); // now available 600, pending 1000
   const rr = await race(SA, [`select review_remittance('${x}', true, null)`, `select review_remittance('${y}', false, 'Race reject')`]);
   if (rr[0].ok) c9ok++;
   else if (!/insufficient_balance_at_approval/.test(rr[0].err)) c9bad++;
@@ -169,17 +169,17 @@ for (let round = 0; round < 10; round++) {
   for (const p of await q(`select id from remittance_submissions where institution_id='${IB}' and status='pending'`))
     await one(SA, `select review_remittance('${p.id}', false, 'Round cleanup')`);
   fb = await finB();
-  if (Number(fb.a) > 0) await admin.query(`insert into expenses (institution_id, category, amount, expense_date, client_request_id, created_by)
-    values ('${IB}', 'Raw', ${fb.a}, '2026-12-01', '${id()}', '${B}')`);
+  if (Number(fb.a) > 0) await admin.query(`insert into expenses (institution_id, category, category_id, amount, expense_date, client_request_id, created_by)
+    values ('${IB}', 'Raw', (select id from finance_categories where institution_id='${IB}' and kind='expense' and code='other'), ${fb.a}, '2026-12-01', '${id()}', '${B}')`);
 }
 check("C9: approve vs reject race x10: only insufficient_balance_at_approval or success, balance never negative", c9bad === 0, `bad=${c9bad}`);
 console.log(`info C9: ${c9ok}/10 rounds approved (the reject took the lock first), the rest refused at approval`);
 
 // C10: 10 parallel approvals of the same over-budget submission: all refused, nothing written.
-await one(B, `select record_income('Donation', 1000, '2026-12-01', null, '${id()}')`);
+await one(B, `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 1000, '2026-12-01', null, '${id()}')`);
 const z = (await one(B, `select submit_remittance(1000, null, '${id()}') id`)).rows[0].id;
-await admin.query(`insert into expenses (institution_id, category, amount, expense_date, client_request_id, created_by)
-  values ('${IB}', 'Raw', 1, '2026-12-01', '${id()}', '${B}')`);
+await admin.query(`insert into expenses (institution_id, category, category_id, amount, expense_date, client_request_id, created_by)
+  values ('${IB}', 'Raw', (select id from finance_categories where institution_id='${IB}' and kind='expense' and code='other'), 1, '2026-12-01', '${id()}', '${B}')`);
 res = await race(SA, Array.from({ length: 10 }, () => `select review_remittance('${z}', true, null)`));
 check("C10: 10 parallel approvals of an over-budget submission: all refused", res.every((x) => !x.ok && /insufficient_balance_at_approval/.test(x.err)),
   JSON.stringify(res.map((x) => (x.ok ? "ok" : x.err.slice(0, 40))).slice(0, 3)));
@@ -200,7 +200,7 @@ const rev = (sid, ps) => `select reverse_remittance('${sid}', 'Money never reach
 // C11: 10 parallel reversals of the same approved submission (different request ids): exactly one succeeds.
 {
   const { adm, inst } = await freshInst();
-  await one(adm, `select record_income('Donation', 1000, '2026-12-01', null, '${id()}')`);
+  await one(adm, `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 1000, '2026-12-01', null, '${id()}')`);
   const s1 = (await one(adm, `select submit_remittance(800, null, '${id()}') id`)).rows[0].id;
   await one(SA, `select review_remittance('${s1}', true, null)`);
   const ps = await psOf(s1);
@@ -218,7 +218,7 @@ const rev = (sid, ps) => `select reverse_remittance('${sid}', 'Money never reach
   let bad = 0, submitted = 0;
   for (let round = 0; round < 10; round++) {
     const { adm, inst } = await freshInst();
-    await one(adm, `select record_income('Donation', 1000, '2026-12-01', null, '${id()}')`);
+    await one(adm, `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 1000, '2026-12-01', null, '${id()}')`);
     const s1 = (await one(adm, `select submit_remittance(1000, null, '${id()}') id`)).rows[0].id;
     await one(SA, `select review_remittance('${s1}', true, null)`);            // available 0
     const ps = await psOf(s1);
@@ -237,12 +237,12 @@ const rev = (sid, ps) => `select reverse_remittance('${sid}', 'Money never reach
   let bad = 0, approvedN = 0;
   for (let round = 0; round < 10; round++) {
     const { adm, inst } = await freshInst();
-    await one(adm, `select record_income('Donation', 1000, '2026-12-01', null, '${id()}')`);
+    await one(adm, `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 1000, '2026-12-01', null, '${id()}')`);
     const s1 = (await one(adm, `select submit_remittance(600, null, '${id()}') id`)).rows[0].id;
     const s2 = (await one(adm, `select submit_remittance(400, null, '${id()}') id`)).rows[0].id;
     await one(SA, `select review_remittance('${s1}', true, null)`);
-    await admin.query(`insert into expenses (institution_id, category, amount, expense_date, client_request_id, created_by)
-      values ('${inst}', 'Raw', 300, '2026-12-01', '${id()}', '${adm}')`);        // available 100, s2 (400) not covered
+    await admin.query(`insert into expenses (institution_id, category, category_id, amount, expense_date, client_request_id, created_by)
+      values ('${inst}', 'Raw', (select id from finance_categories where institution_id='${inst}' and kind='expense' and code='other'), 300, '2026-12-01', '${id()}', '${adm}')`);        // available 100, s2 (400) not covered
     const ps = await psOf(s1);
     const rr = await race(SA, [rev(s1, ps), `select review_remittance('${s2}', true, null)`]);
     if (!rr[0].ok) bad++;
@@ -368,6 +368,41 @@ const rev = (sid, ps) => `select reverse_remittance('${sid}', 'Money never reach
   check("C17: one bulk request id x6 → same result, written once", res.every((r) => r.ok) && new Set(res.map((r) => JSON.stringify(r.rows[0].r))).size === 1
     && (await q(`select count(*)::int n from audit_logs where action = 'opening_balance_bulk' and details->>'request' = '${rq2}'`))[0].n === 1,
     JSON.stringify(res.map((r) => r.ok || r.err)));
+}
+
+// C18 (027): remittance submits racing institution expenses AND head-office expenses. Head-office expenses never touch
+// the cap; submits + institution expenses together never exceed Available − Pending; one request id = one row.
+{
+  const { adm, inst } = await freshInst();
+  const ft = id(), kid = id();
+  await admin.query(`insert into fee_types(id,institution_id,name,frequency,default_amount) values ('${ft}','${inst}','Tuition','one_time',1000);
+    insert into students(id,institution_id,student_code,full_name) values ('${kid}','${inst}','K1','Kid');
+    insert into fee_assignments(institution_id,student_id,fee_type_id,amount,start_month) values ('${inst}','${kid}','${ft}',1000,'2026-12-01');
+    select _generate_obligations('2026-12-01');`);
+  await one(adm, `select record_payment('${kid}', 1000, 'cash', null, '${id()}')`);
+  const catE = (await q(`select id from finance_categories where institution_id='${inst}' and kind='expense' and code='other'`))[0].id;
+  const exp = () => `select record_expense('${catE}', 100, '2026-12-02', null, '${id()}')`;
+  const hq = () => `select record_expense('${catE}', 100, '2026-12-02', null, '${id()}', null, 'headquarters', '${inst}')`;
+  const sub = () => `select submit_remittance(100, null, '${id()}')`;
+  const calls = [...Array.from({ length: 8 }, exp), ...Array.from({ length: 8 }, sub)];
+  const hqCalls = Array.from({ length: 10 }, hq);
+  const [r1, r2] = await Promise.all([race(adm, calls), race(SA, hqCalls)]);
+  const won = r1.filter((x) => x.ok).length;
+  const fb = await finOf(inst);
+  check("C18: 16 competing 100-unit claims vs 1000 free: exactly 10 win", won === 10, `won=${won} ${JSON.stringify(r1.filter(x=>!x.ok).map(x=>x.err.slice(0,30)).slice(0,3))}`);
+  check("C18: …every loser is insufficient_balance", r1.filter((x) => !x.ok).every((x) => /insufficient_balance/.test(x.err)));
+  check("C18: cap exactly 0, never negative", Number(fb.x) === 0 && Number(fb.a) >= 0, JSON.stringify(fb));
+  check("C18: all 10 head-office expenses recorded in the same moment, none refused", r2.every((x) => x.ok), JSON.stringify(r2.filter(x=>!x.ok).slice(0,1)));
+  const hqSum = (await q(`select coalesce(sum(amount),0)::numeric s from expenses where institution_id='${inst}' and paid_by='headquarters'`))[0].s;
+  check("C18: head-office total 1000 did not change Available", Number(hqSum) === 1000 && Number(fb.a) + Number(fb.p) + Number(fb.r) >= 0, `${hqSum} ${JSON.stringify(fb)}`);
+  const rq = id();
+  const dup = await race(adm, Array.from({ length: 10 }, () => `select submit_remittance(1, null, '${rq}') id`));
+  check("C18: one submit request id x10 when the cap is 0 → all refused, nothing written", dup.every((x) => !x.ok) &&
+    (await q(`select count(*)::int n from remittance_submissions where client_request_id='${rq}'`))[0].n === 0);
+  const rqh = id();
+  const dupH = await race(SA, Array.from({ length: 10 }, () => `select record_expense('${catE}', 5, '2026-12-02', null, '${rqh}', null, 'headquarters', '${inst}') id`));
+  check("C18: one head-office request id x10 → one expense, same id everywhere", dupH.every((x) => x.ok) && new Set(dupH.map((x) => x.rows[0].id)).size === 1 &&
+    (await q(`select count(*)::int n from expenses where client_request_id='${rqh}'`))[0].n === 1, JSON.stringify(dupH.filter(x=>!x.ok).slice(0,1)));
 }
 
 await admin.end();

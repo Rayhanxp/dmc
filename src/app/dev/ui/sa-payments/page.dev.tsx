@@ -5,6 +5,7 @@ import { NavPathOverride } from "@/components/shell/nav";
 import { PaymentsView } from "@/components/payments/payments-view";
 import { oldestFirst, parseSubmissionsQuery } from "@/lib/remittance-data";
 import type { Locale } from "@/i18n/config";
+import { SUMMARY } from "../finance-sample";
 import { EMPTY_REM_OVERVIEW, REAL_EMPTY_ROWS, SAMPLE_REM_OVERVIEW, SAMPLE_SUBMISSIONS, sampleReviewInfo } from "../sa-sample";
 
 export const metadata = { title: "Kosh · SA payment submissions preview (dev)" };
@@ -26,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com" }}>
       <PaymentsView query={query} locale={(await getLocale()) as Locale} today="2026-12-14"
         overview={none ? EMPTY_REM_OVERVIEW : SAMPLE_REM_OVERVIEW} rows={rows} total={none ? 0 : query.tab === "pending" ? 4 : rows.length}
-        institutions={REAL_EMPTY_ROWS} selected={selected} info={info} requestId="00000000-0000-4000-8000-00000000dead" />
+        institutions={REAL_EMPTY_ROWS} selected={selected} info={info} money={selected ? SUMMARY : null} requestId="00000000-0000-4000-8000-00000000dead" />
     </SuperAdminShell></NavPathOverride>
   );
 }

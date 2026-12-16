@@ -189,7 +189,7 @@ export function StudentProfileView({ data, months, locale, page, year, ro }: {
           {compareMoney(data.totals.waived, 0) > 0 && <> · {t("waivedTotal", { amount: formatBDTFixed(data.totals.waived) })}</>}</>} />
         <Kpi label={t("kDue")} value={data.totals.outstanding} tone={owes ? "er" : undefined}
           sub={owes ? t("dueSub", { count: data.totals.items, month: data.totals.oldest ? month(data.totals.oldest) : "—" }) : t("allPaid")} />
-        {data.lastPayment ? <Kpi label={t("kLast")} value={data.lastPayment.amount} sub={<span className="num">{formatDate(data.lastPayment.paidAt, locale)} · {receiptLink(data.lastPayment.id, data.lastPayment.receipt, LNK)}</span>} />
+        {data.lastPayment ? <Kpi label={t("kLast")} value={data.lastPayment.amount} sub={<span className="num sp-last"><span className="nw">{formatDate(data.lastPayment.paidAt, locale)}</span>{receiptLink(data.lastPayment.id, data.lastPayment.receipt, LNK)}</span>} />
           : <Kpi label={t("kLast")} value="—" money={false} sub={t("noPayments")} />}
       </div>
 
@@ -246,9 +246,10 @@ export function StudentProfileView({ data, months, locale, page, year, ro }: {
             <DataTable caption={t("payments")} rows={data.payments} rowKey={(r) => r.id}
               state={data.payments.length === 0 ? { kind: "empty", icon: "receipt", title: t("noPayments") } : undefined}
               columns={[
-                { key: "r", header: t("colReceipt"), rowHeader: true, cell: (r: PaymentRow) => <span className="nw">{receiptLink(r.id, r.receipt, `lnk num ${r.status === "voided" ? "strike" : ""}`)}
-                  {ro && <a className="ic-link" href={`/api/receipts/${r.id}/pdf?download=1`} download aria-label={t("downloadReceiptAria", { receipt: r.receipt })}><Icon name="download" /></a>}</span> },
-                { key: "d", header: t("colDate"), cell: (r) => <span className={`nw ${r.status === "voided" ? "hint" : ""}`}>{formatDate(r.paidAt, locale)}</span> },
+                // Receipt and date share one cell so the table fits the main column at 1440 without sideways scrolling (5.4 #7).
+                { key: "r", header: t("colReceiptDate"), rowHeader: true, cell: (r: PaymentRow) => <div><span className="nw">{receiptLink(r.id, r.receipt, `lnk num ${r.status === "voided" ? "strike" : ""}`)}
+                  {ro && <a className="ic-link" href={`/api/receipts/${r.id}/pdf?download=1`} download aria-label={t("downloadReceiptAria", { receipt: r.receipt })}><Icon name="download" /></a>}</span>
+                  <small className="hint nw">{formatDate(r.paidAt, locale)}</small></div> },
                 { key: "m", header: t("colMethod"), cell: (r) => <span className={r.status === "voided" ? "hint" : ""}>{method(r.method)}</span> },
                 { key: "f", header: t("colFor"), cell: (r) => <span className={`for-c ${r.status === "voided" ? "hint" : ""}`}>{r.status === "voided" ? r.voidReason ?? "—" : forText(r.items) || "—"}</span> },
                 { key: "a", header: t("colAmount"), align: "right", cell: (r) => <span className={`num nw ${r.status === "voided" ? "strike hint" : ""}`}>{formatBDTFixed(r.amount)}</span> },

@@ -8,7 +8,8 @@ import { Menu } from "@/components/ui/menu";
 import { PeriodPicker } from "@/components/overview/period-picker";
 import { CollectionExpenseChart, RemittanceChart } from "@/components/overview/month-charts";
 import { InstitutionOverviewTable } from "@/components/overview/institution-overview-table";
-import type { InstitutionRow, MonthPoint, PendingSummary } from "@/lib/institution-data";
+import type { InstitutionRow, MonthPoint, OwnerNet, PendingSummary } from "@/lib/institution-data";
+import { OwnerNetOverview } from "@/components/finance/owner-net-overview";
 import { compareMoney, formatBDTFixed, percentChange, percentOf, sumMoney } from "@/lib/money";
 import { daysInclusive, dhakaToday, type Period } from "@/lib/period";
 import { formatRange, institutionName } from "@/i18n/format";
@@ -17,10 +18,12 @@ import type { Locale } from "@/i18n/config";
 export type OverviewData = {
   period: Period; today: string; locale: Locale;
   rows: InstitutionRow[]; prevCollections: string; pending: PendingSummary; months: MonthPoint[];
+  /** Owner's net (5.4); absent in older dev previews. */
+  ownerNet?: OwnerNet;
 };
 
 /** Super Admin overview (design/SA-Overview.dc.html). Pure view: the page loads the data; dev previews pass samples. */
-export function OverviewView({ period, today, locale, rows, prevCollections, pending, months }: OverviewData) {
+export function OverviewView({ period, today, locale, rows, prevCollections, pending, months, ownerNet }: OverviewData) {
   const t = useTranslations("overview");
   const range = formatRange(period.from, period.to, locale);
   const name = (r: { name: string; name_bn: string | null }) => institutionName(r, locale);
@@ -89,6 +92,9 @@ export function OverviewView({ period, today, locale, rows, prevCollections, pen
         <Kpi label={t("kpi.pending")} value={pending.total} icon="clock" tone="wn" short
           sub={t("kpi.pendingSub", { n: String(pending.count), count: pending.count })} />
       </div>
+
+      {ownerNet && <OwnerNetOverview total={ownerNet.total}
+        rows={rows.map((r) => ({ id: r.id, name: name(r), code: r.code, ...(ownerNet.byInst.get(r.id) ?? { received: "0.00", hq: "0.00", net: "0.00" }) }))} />}
 
       <div className="row" style={{ alignItems: "stretch" }}>
         <CollectionExpenseChart points={months} year={period.year} today={today} />

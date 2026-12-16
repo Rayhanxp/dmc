@@ -46,12 +46,12 @@ await priv(`update payments set paid_at='2025-12-31T18:30:00Z' where id='${p1}';
   update payments set paid_at='2025-12-31T17:59:00Z' where id='${p2}';
   update payments set paid_at='2026-12-10T06:00:00Z' where id in ('${p3}','${p4}')`);
 await as(A, "authenticated", `select void_payment('${p3}', 'Wrong student')`);
-r = await as(A, "authenticated", `select record_income('Donation', 300, '2026-01-01', null, '${u()}')`);
+r = await as(A, "authenticated", `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 300, '2026-01-01', null, '${u()}')`);
 check("setup: income recorded", r.ok, r.err);
-r = await as(A, "authenticated", `select record_income('Old donation', 80, '2025-12-31', null, '${u()}')`);
+r = await as(A, "authenticated", `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), 80, '2025-12-31', null, '${u()}')`);
 check("setup: old income recorded", r.ok, r.err);
-await as(A, "authenticated", `select record_expense('Rent', 200, '2026-01-01', null, '${u()}')`);
-r = await as(A, "authenticated", `select record_expense('Tea', 50, '2026-06-01', null, '${u()}') id`);
+await as(A, "authenticated", `select record_expense((select id from finance_categories where kind='expense' and code='other' and institution_id=my_institution_id()), 200, '2026-01-01', null, '${u()}')`);
+r = await as(A, "authenticated", `select record_expense((select id from finance_categories where kind='expense' and code='other' and institution_id=my_institution_id()), 50, '2026-06-01', null, '${u()}') id`);
 await as(A, "authenticated", `select void_expense('${r.rows?.[0]?.id}', 'Duplicate entry')`);
 // Remittance: A sends 400, approved at 18:10Z Jan 31 2026 (= 00:10 Feb 1 Dhaka). A sends 100, still pending.
 r = await as(A, "authenticated", `select submit_remittance(400, null, '${u()}') id`); const rem = r.rows?.[0]?.id;

@@ -18,11 +18,14 @@ import {
   INST_PAYMENT_PAGE, type InstitutionView, type InstPayment, type InstPaymentStatus,
 } from "@/lib/institution-data";
 import type { ClassCard, ListParams, StudentList } from "@/lib/students-data";
+import { financeQuery, type FinanceCategory, type FinanceList as FinanceListData, type FinanceParams, type FinanceSummary } from "@/lib/finance-data";
+import { FinanceCards, FinanceList, OwnerNetCard } from "@/components/finance/finance-view";
+import { AddEntryButton, CategoriesButton } from "@/components/finance/entry-dialogs";
 import { compareMoney, formatBDTFixed } from "@/lib/money";
 import { formatDate, formatMonthName, institutionName } from "@/i18n/format";
 import type { Locale } from "@/i18n/config";
 
-export const INST_TABS = ["summary", "classes", "students", "payments"] as const;
+export const INST_TABS = ["summary", "classes", "students", "payments", "expenses"] as const;
 export type InstTab = (typeof INST_TABS)[number];
 
 /** What the chosen tab shows (each tab loads only its own data: rule 12). */
@@ -30,7 +33,8 @@ export type InstTabData =
   | { tab: "summary"; admins: AdminRow[]; emailMode: "link" | "smtp" }
   | { tab: "classes"; classes: ClassCard[]; totalDue: string; studentsWithDue: number; active: number }
   | { tab: "students"; data: StudentList; p: ListParams }
-  | { tab: "payments"; rows: InstPayment[]; total: number; status: InstPaymentStatus; page: number };
+  | { tab: "payments"; rows: InstPayment[]; total: number; status: InstPaymentStatus; page: number }
+  | { tab: "expenses"; list: FinanceListData; summary: FinanceSummary; categories: FinanceCategory[]; p: FinanceParams; months: string[]; today: string };
 
 export type InstitutionDetailData = { view: InstitutionView; body: InstTabData; locale: Locale; created?: boolean };
 
@@ -91,6 +95,7 @@ export function InstitutionDetailView({ view, body, locale, created }: Instituti
       {body.tab === "classes" && <Classes body={body} base={base} locale={locale} />}
       {body.tab === "students" && <StudentsView data={body.data} p={body.p} locale={locale} ro={{ base, inst: inst.id }} />}
       {body.tab === "payments" && <Payments body={body} base={base} locale={locale} />}
+      {body.tab === "expenses" && <Expenses body={body} base={base} inst={inst.id} locale={locale} />}
     </>
   );
 }
@@ -110,8 +115,7 @@ function Summary({ view, admins, emailMode, locale, name }: { view: InstitutionV
         <Kpi label={t("kpi.pending")} value={view.pending} icon="clock" tone="wn" short
           sub={t("kpi.pendingSub", { n: String(view.pendingCount), count: view.pendingCount })} />
         <Kpi label={t("kpi.available")} value={view.available} icon="wallet" short sub={t("kpi.availableSub")} />
-        <Kpi label={t("kpi.students")} value={view.studentsTotal.toLocaleString("en-IN")} money={false} icon="users"
-          sub={t("kpi.studentsSub", { n: view.studentsActive.toLocaleString("en-IN") })} />
+        <OwnerNetCard s={{ approved: view.received, hqTotal: view.hqTotal, ownerNet: view.ownerNet }} />
       </div>
 
       <div className="row" style={{ alignItems: "stretch" }}>
@@ -138,6 +142,27 @@ function Summary({ view, admins, emailMode, locale, name }: { view: InstitutionV
           <AdminsPanel institutionId={inst.id} institutionName={name} admins={admins} emailMode={emailMode} />
         </div>
       </div>
+    </>
+  );
+}
+
+/** Expenses (5.4): every expense and other income of the institution, both sides, with who paid and who recorded it.
+ *  The Super Admin adds expenses paid by head office here, voids any expense, and manages the categories. */
+function Expenses({ body, base, inst, locale }: { body: Extract<InstTabData, { tab: "expenses" }>; base: string; inst: string; locale: Locale }) {
+  const tv = useTranslations("institution.view");
+  const q = new URLSearchParams({ inst, ...financeQuery(body.p, { month: body.p.month }) });
+  return (
+    <>
+      <div className="fe-sa-hd">
+        <p className="hint">{tv("expensesNote")}</p>
+        <div className="fe-sa-act">
+          <CategoriesButton categories={body.categories} inst={inst} />
+          <AddEntryButton kind="expense" side="sa" inst={inst} categories={body.categories} today={body.today} primary />
+        </div>
+      </div>
+      <FinanceCards side="sa" s={body.summary} locale={locale} />
+      <FinanceList side="sa" list={body.list} s={body.summary} p={body.p} categories={body.categories} locale={locale} basePath={base}
+        baseParams={{ tab: "expenses" }} meId="" inst={inst} exportHref={`/api/finance/export?${q}`} months={body.months} />
     </>
   );
 }

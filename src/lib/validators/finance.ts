@@ -1,20 +1,53 @@
 import { z } from "zod";
+import { moneyText } from "@/lib/validators/classes";
+import { PAYMENT_METHODS } from "@/lib/payment-methods";
 
-const amount = z.coerce.number({ message: "টাকার পরিমাণ দিন" }).positive("০-এর বেশি হতে হবে").max(100_000_000)
-  .refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6, "সর্বোচ্চ ২ দশমিক");
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "তারিখ দিন");
+// Income & expenses (5.4, migration 027) and the remittance submit. Messages are i18n keys (src/i18n/zod.ts). The
+// database checks every rule again (who may record what, paid_by, the cap, reason length): these only put the message
+// next to the field first.
 
-export const incomeSchema = z.object({
-  source: z.string().trim().min(2, "উৎস লিখুন").max(80), amount, date,
-  description: z.string().trim().max(200).optional(), requestId: z.string().uuid(),
+const uuid = z.string().uuid("validation.invalid");
+const opt = (s: z.ZodString) => s.optional().or(z.literal("")).transform((v) => (v ? v : undefined));
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "validation.date");
+
+export const ENTRY_KINDS = ["expense", "income"] as const;
+export type EntryKind = (typeof ENTRY_KINDS)[number];
+export const PAID_BY = ["institution", "headquarters"] as const;
+export type PaidBy = (typeof PAID_BY)[number];
+
+/** One expense or other-income entry. `inst` only for the Super Admin's head-office expense. */
+export const entrySchema = z.object({
+  kind: z.enum(ENTRY_KINDS, { message: "validation.invalid" }),
+  categoryId: z.string().uuid("validation.pickEntryCategory"),
+  amount: moneyText,
+  date,
+  method: z.enum(PAYMENT_METHODS, { message: "validation.method" }).optional().or(z.literal("")).transform((v) => (v ? v : undefined)),
+  note: opt(z.string().trim().max(200, "validation.tooLong")),
+  requestId: uuid,
+  inst: uuid.optional(),
 });
-export const expenseSchema = z.object({
-  category: z.string().trim().min(2, "খাত লিখুন").max(80), amount, date,
-  description: z.string().trim().max(200).optional(), requestId: z.string().uuid(),
-});
-export const remitSchema = z.object({
-  amount, note: z.string().trim().max(300).optional(), requestId: z.string().uuid(),
-});
+
 export const voidEntrySchema = z.object({
-  kind: z.enum(["income", "expense"]), id: z.string().uuid(), reason: z.string().trim().min(5, "কারণ কমপক্ষে ৫ অক্ষর").max(300),
+  kind: z.enum(ENTRY_KINDS, { message: "validation.invalid" }),
+  id: uuid,
+  reason: z.string().trim().min(10, "validation.voidReason").max(300, "validation.voidReason"),
+  inst: uuid.optional(),
+});
+
+export const categorySchema = z.object({
+  kind: z.enum(ENTRY_KINDS, { message: "validation.invalid" }),
+  name: z.string().trim().min(2, "validation.categoryName").max(60, "validation.tooLong"),
+  inst: uuid.optional(),
+});
+
+export const categoryActiveSchema = z.object({ id: uuid, active: z.boolean(), inst: uuid.optional() });
+
+/** Payment to the owner (submit_remittance, 011/018b): amount ≤ Available − Pending, checked again in SQL. */
+export const remitSchema = z.object({
+  amount: moneyText,
+  method: z.enum(PAYMENT_METHODS, { message: "validation.method" }),
+  reference: opt(z.string().trim().max(60, "validation.reference")),
+  paidOn: date,
+  note: opt(z.string().trim().max(300, "validation.tooLong")),
+  requestId: uuid,
 });

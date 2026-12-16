@@ -29,7 +29,7 @@ async function as(uid, role, sql) {
 let pass = 0, fail = 0;
 const check = (n, c, x = "") => { c ? pass++ : fail++; console.log((c ? "PASS " : "FAIL ") + n + (c ? "" : "  " + x)); };
 const today = `(now() at time zone 'Asia/Dhaka')::date`;
-const income = (k, amt) => as(ADM[k], "authenticated", `select record_income('Donation', ${amt}, ${today}, null, '${u()}') id`);
+const income = (k, amt) => as(ADM[k], "authenticated", `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), ${amt}, ${today}, null, '${u()}') id`);
 const submit = async (k, amt, ref = null) => (await as(ADM[k], "authenticated",
   `select submit_remittance(${amt}, null, '${u()}', null, 'bank', null, ${ref ? `'${ref}'` : "null"}) id`)).rows?.[0]?.id;
 const approve = (id) => as(SA, "authenticated", `select review_remittance('${id}', true, null)`);

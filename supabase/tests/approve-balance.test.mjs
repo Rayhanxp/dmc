@@ -30,15 +30,15 @@ async function as(uid, role, sql) {
 let pass = 0, fail = 0;
 const check = (n, c, x = "") => { c ? pass++ : fail++; console.log((c ? "PASS " : "FAIL ") + n + (c ? "" : "  " + x)); };
 const today = `(now() at time zone 'Asia/Dhaka')::date`;
-const income = (k, amt) => as(ADM[k], "authenticated", `select record_income('Donation', ${amt}, ${today}, null, '${u()}') id`);
+const income = (k, amt) => as(ADM[k], "authenticated", `select record_income((select id from finance_categories where kind='income' and code='other' and institution_id=my_institution_id()), ${amt}, ${today}, null, '${u()}') id`);
 const submit = async (k, amt) => (await as(ADM[k], "authenticated", `select submit_remittance(${amt}, null, '${u()}') id`)).rows?.[0]?.id;
 const approve = (id) => as(SA, "authenticated", `select review_remittance('${id}', true, null)`);
 const reject = (id, note = "Not covered") => as(SA, "authenticated", `select review_remittance('${id}', false, '${note}')`);
 const fin = async (k) => (await db.query(`select available::text a, pending_remittance::text p, approved_remittance::text r from _financials('${INST[k]}')`)).rows[0];
 const status = async (id) => (await db.query(`select status from remittance_submissions where id='${id}'`)).rows[0].status;
 // A money-reducing write that skips the SQL functions (what a future buggy path, or a manual DB edit, could do).
-const rawExpense = (k, amt) => db.exec(`insert into expenses (institution_id, category, amount, expense_date, client_request_id, created_by)
-  values ('${INST[k]}', 'Raw', ${amt}, ${today}, '${u()}', '${ADM[k]}')`);
+const rawExpense = (k, amt) => db.exec(`insert into expenses (institution_id, category, category_id, amount, expense_date, client_request_id, created_by)
+  values ('${INST[k]}', 'Raw', (select id from finance_categories where institution_id='${INST[k]}' and kind='expense' and code='other'), ${amt}, ${today}, '${u()}', '${ADM[k]}')`);
 
 // A: two pending that together use the whole balance can both be approved (boundary: exactly equal is allowed).
 await income("A", 1000);
