@@ -130,7 +130,8 @@
     "method": "Choose a payment method",
     "reference": "Reference can be at most 60 characters",
     "pickItems": "Tick at least one item",
-    "voidReason": "Write a reason of 10–300 characters."
+    "voidReason": "Write a reason of 10–300 characters.",
+    "tooManyRows": "At most {max} rows at a time."
   },
   "ui": {
     "pagination": "Pagination",
@@ -1331,7 +1332,7 @@
       "idLine": "ID {code}",
       "guardianLine": "Guardian: {name} · {phone}",
       "admittedOn": "Admitted {date}",
-      "inactiveOwes": "Dues stay until paid or waived.",
+      "inactiveOwes": "Dues stay until paid or waived. Payment can still be taken; it does not make the student active again.",
       "bannerMonths": "{count, plural, one {{count} month} other {{count} months}} of {fee} unpaid ({range}) = {amount}",
       "bannerTotal": "Total due {amount}",
       "plus": "Plus {list}",
@@ -1553,16 +1554,26 @@
     "nothingDue": "Nothing is due",
     "nothingDueHint": "This student has paid everything charged so far.",
     "openProfile": "Open profile",
-    "studentMissing": "That student cannot take a payment here: not found, or not active. Search below.",
+    "studentMissing": "That student was not found here. Search below.",
     "searchAria": "Search students who owe",
     "searchPh": "Name, student ID or guardian phone",
     "find": "Find",
     "clear": "Clear",
     "listTitle": "Students with dues",
-    "listHint": "Active students only, by class and roll",
+    "listHint": {
+      "active": "Active students, by class and roll",
+      "inactive": "Inactive students who still owe",
+      "graduated": "Graduated students who still owe",
+      "all": "Every student who owes, any status"
+    },
     "noMatch": "No student who owes matches this search",
     "noMatchHint": "Check the spelling, or search by student ID.",
-    "noneDue": "No active student owes anything",
+    "noneDue": {
+      "active": "No active student owes anything",
+      "inactive": "No inactive student owes anything",
+      "graduated": "No graduated student owes anything",
+      "all": "No student owes anything"
+    },
     "noneDueHint": "Dues appear here once fees are charged.",
     "colStudent": "Student",
     "colClass": "Class",
@@ -1621,7 +1632,7 @@
       "selectionChanged": "What is due changed while you were here. Reload the page and tick again.",
       "reference": "Reference can be at most 60 characters.",
       "note": "Note can be at most 300 characters.",
-      "studentNotFound": "Student not found, or not active.",
+      "studentNotFound": "Student not found.",
       "voidReason": "Write a reason of 10–300 characters.",
       "alreadyVoided": "This payment is already voided.",
       "fundsCommitted": "This money is already counted in a sent or approved remittance, so the payment cannot be voided.",
@@ -1656,7 +1667,9 @@
       "another": "Collect from another student",
       "profile": "Open student profile",
       "voidRule": "A wrong receipt is voided with a reason: the months it paid become due again, and the receipt stays with a VOID mark. Nothing is deleted.",
-      "voided": "Payment voided"
+      "voided": "Payment voided",
+      "statusNotice": "Paid while the student was {status}. Paying did not change the student's status.",
+      "statusNow": "Now: {status}."
     },
     "void": {
       "button": "Void payment",
@@ -1666,6 +1679,10 @@
       "reason": "Reason",
       "reasonHint": "At least 10 characters ({n} now). Shown on the receipt and in the audit log.",
       "note": "The payment is kept with a VOID mark; nothing is deleted. A payment already counted in a sent remittance cannot be voided."
-    }
+    },
+    "statusLabel": "Status",
+    "statusAll": "Any status",
+    "inactiveNote": "This student is inactive. You can still collect what they owe; the payment does not make them active again, and no new fees are charged.",
+    "graduatedNote": "This student has graduated. You can still collect what they owe; the payment does not change their status, and no new fees are charged."
   }
 }

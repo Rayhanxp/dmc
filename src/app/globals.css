@@ -827,6 +827,7 @@ fieldset.fl > legend { font-size: 12.5px; font-weight: 500; padding: 0; margin-b
 .co-next-a { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .co-find { padding: 16px; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .co-find > .fl { flex: 1 1 320px; } .co-srch { width: 100%; background: var(--sf); }
+.co-find > .co-status { flex: 0 1 190px; }
 .co-lh { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; padding-bottom: 12px; }
 @media (max-width: 759px) {
   .co-main { padding: 16px; gap: 16px; flex-basis: 100%; }
