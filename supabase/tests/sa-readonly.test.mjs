@@ -1,7 +1,7 @@
 // PR 5.3c: the Super Admin's read-only institution view.
 //  1. The Super Admin can READ one chosen institution through the same functions the Institution Admin uses
 //     (student_list, student_profile, student_payments, class_summary, student_overview, dues_list/export, statement,
-//     receipt_data, student_sections).
+//     receipt_data, student_sections) and the page header in one call (institution_view, 026).
 //  2. The Super Admin cannot WRITE anything of an institution: every writing function that `authenticated` may run is
 //     either on a short allowlist of the Super Admin's own jobs (institutions, remittance review, own profile) or must
 //     refuse the Super Admin. A new writing function fails this test until it is classified here. Each refusal is
@@ -85,6 +85,30 @@ r = await as(SA, `select array_agg(s) s from student_sections('${IA}') s`);
 check("SA: sections in use", r.ok && JSON.stringify(r.rows[0].s) === '["A","B"]', errOf(r));
 r = await as(SA, `select id, amount from payments where institution_id = '${IA}' order by paid_at desc limit 10`);
 check("SA: the institution's payments (table read)", r.ok && r.rows.length === 1, errOf(r));
+
+// 026 institution_view: the page header and Summary in one call, from the same views the old page read.
+p = await one(SA, `select institution_view('${IA}')`);
+const src = await as(SA, `select s.students_active, s.students_total, s.outstanding_dues, s.students_owing, f.available
+  from v_institution_stats s join v_institution_financials f using (institution_id) where institution_id = '${IA}'`);
+const sv = src.rows[0];
+check("SA: institution_view profile + classes", p?.profile?.code === "AAA-001" && p.classes === 2, JSON.stringify(p).slice(0, 300));
+check("SA: institution_view = v_institution_stats", p?.stats?.students_active === sv.students_active && p.stats.students_total === sv.students_total
+  && Number(p.stats.outstanding) === Number(sv.outstanding_dues) && p.stats.owing === sv.students_owing && Number(p.stats.outstanding) > 0, JSON.stringify([p?.stats, sv]));
+check("SA: institution_view year figures", Number(p?.year?.collections) === 3000 && Number(p.year.expenses) === 200 && Number(p.year.other_income) === 500
+  && p.year.payments_count === 1, JSON.stringify(p?.year));
+check("SA: institution_view available = v_institution_financials", Number(p?.finance?.available) === Number(sv.available) && Number(sv.available) === 3300, JSON.stringify(p?.finance));
+check("SA: institution_view 12 months, summing to the year", p?.months?.length === 12 && p.months[0].month.endsWith("-01")
+  && p.months.reduce((t, m) => t + Number(m.collections), 0) === 3000 && p.months.reduce((t, m) => t + Number(m.expenses), 0) === 200, JSON.stringify(p?.months));
+p = await one(SA, `select institution_view('${IB}')`);
+check("SA: institution_view of another institution is scoped to it", p?.profile?.code === "BBB-002" && p.stats.students_total === 1 && Number(p.year.collections) === 0, JSON.stringify(p).slice(0, 200));
+p = await one(SA, `select institution_view('${crypto.randomUUID()}')`);
+check("SA: institution_view of an unknown id is null", p === null, JSON.stringify(p));
+p = await one(A, `select institution_view('${IA}')`);
+check("IA-A: institution_view of its own institution", p?.profile?.code === "AAA-001", JSON.stringify(p).slice(0, 200));
+p = await one(B, `select institution_view('${IA}')`);
+check("IA-B: institution_view of A is null", p === null, JSON.stringify(p));
+await db.exec(`set role anon`); try { await db.query(`select institution_view('${IA}')`); check("anon: institution_view refused", false); }
+catch (e) { check("anon: institution_view refused", /permission denied/.test(e.message), e.message); } finally { await db.exec("reset role"); }
 
 // ═════════ 2. the Super Admin writes nothing of an institution ═════════
 const TABLES = ["institutions", "profiles", "institution_admins", "classes", "students", "fee_types", "fee_assignments", "fee_obligations",
