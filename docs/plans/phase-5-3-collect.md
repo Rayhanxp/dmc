@@ -111,3 +111,56 @@
    `record_payment(uuid, numeric, payment_method, text, uuid, text)` ও 005-এর `void_payment` আবার তৈরি (`docs/ALL-MIGRATIONS.sql`
    থেকে কপি) — **নতুন** numbered migration হিসেবে, পুরনো ফাইল edit নয়। নতুন column (`dues_before` ইত্যাদি) থেকে যাক —
    মুছলে receipt-এর ইতিহাস হারায়।
+
+## ৮. 5.3b-তে যা হলো (বাস্তবায়ন, migration 024)
+- **একটি migration:** `supabase/migrations/024_dues_bulk.sql` (একা চালানোর দরকার নেই)। 023 আগে চলা থাকতে হবে।
+- **নিষ্ক্রিয় / পাস করা ছাত্রের আদায়:** `record_payment` যেকোনো অবস্থার ছাত্র নেয়; ছাত্র আবার সক্রিয় হয় না, নতুন মাস তৈরি হয় না —
+  শুধু যা বকেয়া তা শোধ হয়। পেমেন্টের সময়ের অবস্থা `payments.student_status`-এ থাকে (immutable), audit-এ লেখা থাকে, receipt-এ
+  আলাদা "Status" লাইন (PDF) আর অ্যাপে notice ("পরিশোধের সময় … ; এখন …")। `/collect` search-এ অবস্থা filter (ডিফল্ট সক্রিয়)।
+- **`/dues` (প্রতিষ্ঠান অ্যাডমিন):** `dues_list` — শ্রেণি/শাখা/অবস্থা/মাস filter, বেশি বকেয়া বা পুরনো মাস আগে, ৫০টি করে পাতা;
+  মোট ছাত্র, মোট বকেয়া, সবচেয়ে পুরনো মাস একই query-তে (window function)। মাস filter = শুধু সেই মাসের বকেয়া।
+  `EXECUTE … USING` দিয়ে (student_list-এর মতো), যাতে প্রতি call আসল মান দিয়ে plan হয় — সাধারণ SQL function-এ generic
+  plan 6,000 ছাত্রে 1.6 s নিচ্ছিল, এখন ≈ 125 ms। CSV: `dues_export` — একই সারি ও ক্রম, এক call-এ (≤ 20,000, jsonb), কারণ
+  `dues_list` পাতা ধরে নিলে প্রতি পাতায় পুরো প্রতিষ্ঠানের হিসাব আবার হয় (6,000 সারিতে ≈ 40 s → এখন ≈ 0.3 s)।
+- **শ্রেণিভিত্তিক মওকুফ:** শ্রেণি (+ ঐচ্ছিক শাখা) + একটি ফি category + মাসের পরিসর; এখন শ্রেণিতে থাকা সব অবস্থার ছাত্র।
+  প্রতিটি বকেয়া মাস পুরো মওকুফ, শোধ করা মাস বাদ। আগে preview (কতজন, কত মাস, মোট), তারপর কারণ (≥ 10 অক্ষর) + "নিশ্চিত"
+  টিক → confirm। Confirm preview-এর মোট আবার মেলায় (বদলালে `stale`, নতুন preview লাগে); এক transaction, এক audit সারি
+  (`class_fee_waive`), একই request id = একই ফল (`bulk_requests`)। কিছু মোছে না।
+- **একসাথে পুরনো বকেয়া:** শ্রেণির টেবিলে টাকা লেখা অথবা CSV (Student ID, Amount, ঐচ্ছিক Note; ≤ 500 সারি)। একটি সাধারণ নোট
+  বাধ্যতামূলক, সারির নোট থাকলে সেটা। Preview-এ প্রতি সারির ভুল; একটিও ভুল থাকলে confirm বন্ধ (সব বা কিছুই না)। প্রতি ছাত্রে
+  একটি পুরনো বকেয়া (022b-র নিয়ম)। Audit: প্রতি ছাত্রে `opening_balance_add` (একক entry-র মতো) + একটি `opening_balance_bulk`।
+- **Lock ক্রম:** ছাত্র id ক্রমে একে একে, প্রতি ছাত্রে row `FOR SHARE` তারপর obligation `FOR UPDATE` (record_payment-এর মতো)।
+  পুরনো বকেয়া: আগে প্রতিষ্ঠান `FOR NO KEY UPDATE` (পেমেন্টের FK check আটকায় না), তারপর ছাত্র। Concurrency test C17।
+- **আগে থেকে থাকা সমস্যা, ঠিক করা:** receipt PDF-এ ১২টি লাইন হলে নিচের অংশ (In words, বকেয়ার ঘর) টেবিলের ওপর পড়ত (5.3a থেকে)।
+  এখন জায়গা মেপে যতগুলো সারি ধরে ততগুলো, বাকিগুলো এক লাইনে "N more items" (মোট ঠিক থাকে)।
+
+### Rollback (024)
+024 column/table/function যোগ করে আর `record_payment`, `receipt_data`, `add_opening_balance` একই signature-এ বদলায়; কিছু মোছে না।
+1. App আগের version-এ ফেরান (Vercel → আগের deployment → Promote)।
+2. তারপর **নতুন** numbered migration (পুরনো ফাইল edit নয়): `drop function dues_list(uuid, text, student_status, date, text, int, int, uuid), dues_export(uuid, text, student_status, date, text, uuid, int), _dues_sql(uuid, text, student_status, date, text, boolean), student_sections(uuid), preview_class_waiver(uuid, text, uuid, date, date), waive_class(uuid, text, uuid, date, date, text, numeric, uuid), opening_candidates(uuid, text), preview_opening_balances(jsonb), add_opening_balances(jsonb, text, numeric, uuid);`
+   এবং 023-এর `record_payment` / `receipt_data`, 022b-র `add_opening_balance` আবার তৈরি (`docs/ALL-MIGRATIONS-4.sql` থেকে কপি)।
+   তখন নিষ্ক্রিয়/পাস করা ছাত্রের আদায় আবার বন্ধ হবে।
+3. `payments.student_status` আর `bulk_requests` থেকে যাক — মুছলে receipt আর bulk কাজের ইতিহাস হারায়।
+
+## ৯. মওকুফে Super Admin অনুমোদন (threshold) — শুধু নকশা
+আলাদা ফাইল: `docs/plans/waiver-approval.md`। Developer-এর সিদ্ধান্ত: এই PR-এ শুধু plan; অনুমোদনের পর আলাদা PR-এ setting +
+pending flow। এখন কোনো setting বানানো হয়নি (কাজ না করা setting রাখা হবে না)।
+
+## ১০. পরের PR: 5.3c — Super Admin-এর read-only প্রতিষ্ঠান view (5.3b-র পরে, 5.4-এর আগে)
+লক্ষ্য: Super Admin Institutions পাতা থেকে একটি প্রতিষ্ঠান খুলে তার ছাত্র আর টাকার হিসাব দেখবেন, কিন্তু আদায় বা কিছু বদলাতে পারবেন
+না। আদায় শুধু প্রতিষ্ঠান অ্যাডমিন।
+1. প্রতিষ্ঠানের পাতায় tab: **Summary** (ছাত্র, এ বছরের আদায়, মোট বকেয়া, খরচ, পাঠানো টাকা), **Classes** (প্রতি শ্রেণিতে ছাত্র +
+   বকেয়া), **Students** (server-side পাতা, বকেয়া, filter, search)।
+2. ছাত্রে click → **একই** প্রোফাইল component, read-only mode: header, summary card, এককালীন ফি, ১২ মাসের grid, পেমেন্টের ইতিহাস,
+   তথ্য, শ্রেণির ইতিহাস। সব লেখার কাজ (আদায়, void, মওকুফ, পুরনো বকেয়া, মাস যোগ, edit, শ্রেণি বদল, অবস্থা বদল, ভর্তি) লুকানো বা
+   "শুধু দেখা" লেখা disabled — কোনো অকেজো বাটন নয়।
+3. Database-এও: test — Super Admin `record_payment`, `void_payment`, `waive_obligation`, `add_opening_balance`, ছাত্র create/update
+   ইত্যাদি ডাকলে প্রত্যাখ্যাত; প্রতিষ্ঠান অ্যাডমিন অন্য প্রতিষ্ঠান দেখতে পারেন না।
+4. Receipt: Super Admin আগের receipt PDF খুলতে/নামাতে পারবেন (শুধু পড়া)।
+5. Statement/Export: অনুমোদিত (পড়া), স্পষ্টভাবে বাছাই করা প্রতিষ্ঠানের।
+6. ছাত্রের ছবি এখন নয় (media PR পরে); তখন Super Admin শুধু দেখবেন।
+7. **Super Admin-এর প্রোফাইল দেখা audit-এ লেখা হবে কি না — কাজ শুরুর আগে developer-কে জিজ্ঞেস করা হবে** (ডিফল্ট বন্ধ)।
+8. Performance: একই budget; মোট SQL-এ; প্রতি পাতায় ≤ 6 query; First Load JS ≤ 170 kB।
+- পুনর্ব্যবহার: `student_list`, `student_profile`, `class_summary`, আর 5.3b-র `dues_list` / `dues_export` / `student_sections` —
+  সবগুলো আগে থেকেই `p_inst` নেয় আর RLS মানে (024-এর test: Super Admin বাছাই করা প্রতিষ্ঠান পড়তে পারেন, অন্য অ্যাডমিন পারেন না)।
+  লজিক নকল হবে না। Migration শুধু দরকার হলে; SQL ক্রম PR-এ; আগে staging।

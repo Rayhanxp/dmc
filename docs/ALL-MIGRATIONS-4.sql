@@ -1030,7 +1030,8 @@ grant execute on function student_statement(uuid) to authenticated;
 --     obligation; it settles what is already owed. The status at payment time is kept on the payment (immutable) and
 --     shown on the receipt.
 --   * /dues (dues_list): students who owe, one page, sorted by amount or oldest month; count and total for the whole
---     filter come from SQL (window). Month filter = what is still owed for that month only.
+--     filter come from SQL (window). Month filter = what is still owed for that month only. dues_export: the same rows
+--     for the CSV in one call.
 --   * Class-wide waiver: one category, a month range, the students now in the class (section optional, any status).
 --     Each owed month is waived in full (like the single waiver, 022b); paid months are skipped. Preview first; the
 --     confirm repeats the preview total (p_expected_total) and is refused if anything changed. One transaction, one
@@ -1230,47 +1231,86 @@ revoke all on function _lock_student_dues(uuid, uuid) from public, anon, authent
 -- Read-only, RLS decides (security invoker). p_inst: null = the caller's institution (the Super Admin passes one).
 -- Per-obligation outstanding is computed once for the institution (hash joins), then grouped per student; count,
 -- total and oldest month for the whole filter come from window functions, so the page and its totals are one query.
+-- Built as text and run with EXECUTE … USING (as student_list): each call is planned with its real values. As a plain
+-- SQL function the generic plan guessed 1 student and chose a nested loop (≈ 1.6 s on 6,000 owing students); this way
+-- it is a hash join (perf: docs/plans/performance-budget.md). $1 inst, $2 class, $3 section, $4 status, $5 month,
+-- $6 limit, $7 offset. p_limit null = no limit (dues_export only; dues_list always passes 1–100).
+create or replace function _dues_sql(p_class uuid, p_section text, p_status student_status, p_month date, p_sort text,
+  p_paged boolean)
+returns text language sql immutable set search_path = public as $$
+  select 'with pa as (select a.obligation_id, sum(a.amount) as paid
+           from payment_allocations a join payments p on p.id = a.payment_id and p.status = ''confirmed''
+          where p.institution_id = $1 and a.institution_id = $1 group by a.obligation_id),
+  wv as (select w.obligation_id, sum(w.amount) as waived from fee_waivers w where w.institution_id = $1
+          group by w.obligation_id),
+  d as (select o.student_id, sum(x.remaining) as outstanding, count(*) as items, min(o.period) as oldest
+          from fee_obligations o left join pa on pa.obligation_id = o.id left join wv on wv.obligation_id = o.id
+          cross join lateral (select o.amount_due - coalesce(pa.paid, 0) - coalesce(wv.waived, 0) as remaining) x
+         where o.institution_id = $1 and x.remaining > 0'
+    || case when p_month is not null then ' and o.period = $5' else '' end
+    || ' group by o.student_id),
+  f as (select s.id, s.student_code, s.full_name, s.class_id, s.section, s.roll, s.guardian_name, s.guardian_phone, s.status,
+               d.outstanding, d.items, d.oldest, c.sort_order as c_order, c.name as c_name,
+               count(*) over () as total, sum(d.outstanding) over () as total_due, min(d.oldest) over () as oldest_all
+          from d join students s on s.id = d.student_id and s.institution_id = $1
+          left join classes c on c.id = s.class_id
+         where true'
+    || case when p_class is not null then ' and s.class_id = $2' else '' end
+    || case when p_section is not null then ' and s.section = $3' else '' end
+    || case when p_status is not null then ' and s.status = $4' else '' end
+    || ' order by ' || case when p_sort = 'oldest' then 'd.oldest, ' else '' end
+    || 'd.outstanding desc, c.sort_order nulls last, c.name, s.section nulls last, s.roll nulls last, s.full_name, s.id'
+    || case when p_paged then ' limit $6 offset $7' else ' limit $6' end || ')
+  select f.id, f.student_code, f.full_name, f.class_id, f.section, f.roll, f.guardian_name, f.guardian_phone, f.status,
+         f.outstanding::numeric(14,2), f.items::int, f.oldest, lp.paid_at, f.total, f.total_due::numeric(14,2), f.oldest_all
+    from f
+    left join lateral (select max(p.paid_at) as paid_at from payments p
+                        where p.institution_id = $1 and p.student_id = f.id and p.status = ''confirmed'') lp on true
+   order by ' || case when p_sort = 'oldest' then 'f.oldest, ' else '' end
+    || 'f.outstanding desc, f.c_order nulls last, f.c_name, f.section nulls last, f.roll nulls last, f.full_name, f.id';
+$$;
+-- Builds text only (reads no data), so callers of dues_list/dues_export may run it, like _student_list_sql.
+revoke all on function _dues_sql(uuid, text, student_status, date, text, boolean) from public, anon;
+grant execute on function _dues_sql(uuid, text, student_status, date, text, boolean) to authenticated;
+
 create function dues_list(
   p_class uuid default null, p_section text default null, p_status student_status default null, p_month date default null,
   p_sort text default 'amount', p_limit int default 50, p_offset int default 0, p_inst uuid default null
 ) returns table (id uuid, student_code text, full_name text, class_id uuid, section text, roll int, guardian_name text,
                  guardian_phone text, status student_status, outstanding numeric, due_items int, oldest_due date,
                  last_paid_at timestamptz, total bigint, total_due numeric, oldest_all date)
-language sql stable security invoker set search_path = public as $$
-  with i as (select coalesce(p_inst, my_institution_id()) as id),
-  pa as (select a.obligation_id, sum(a.amount) as paid
-           from payment_allocations a join payments p on p.id = a.payment_id and p.status = 'confirmed'
-          where p.institution_id = (select id from i) group by a.obligation_id),
-  wv as (select w.obligation_id, sum(w.amount) as waived from fee_waivers w where w.institution_id = (select id from i)
-          group by w.obligation_id),
-  ob as (select o.student_id, o.period, o.amount_due - coalesce(pa.paid, 0) - coalesce(wv.waived, 0) as remaining
-           from fee_obligations o left join pa on pa.obligation_id = o.id left join wv on wv.obligation_id = o.id
-          where o.institution_id = (select id from i)
-            and (p_month is null or o.period = date_trunc('month', p_month)::date)),
-  d as (select student_id, sum(remaining) as outstanding, count(*) as items, min(period) as oldest
-          from ob where remaining > 0 group by student_id),
-  f as (select s.id, s.student_code, s.full_name, s.class_id, s.section, s.roll, s.guardian_name, s.guardian_phone, s.status,
-               d.outstanding, d.items, d.oldest, c.sort_order as c_order, c.name as c_name,
-               count(*) over () as total, sum(d.outstanding) over () as total_due, min(d.oldest) over () as oldest_all
-          from d join students s on s.id = d.student_id and s.institution_id = (select id from i)
-          left join classes c on c.id = s.class_id
-         where (p_class is null or s.class_id = p_class)
-           and (nullif(trim(p_section), '') is null or s.section = trim(p_section))
-           and (p_status is null or s.status = p_status)
-         order by case when p_sort = 'oldest' then d.oldest end nulls last,
-                  d.outstanding desc, c.sort_order nulls last, c.name, s.section nulls last, s.roll nulls last, s.full_name, s.id
-         limit least(greatest(coalesce(p_limit, 50), 1), 100) offset greatest(coalesce(p_offset, 0), 0))
-  select f.id, f.student_code, f.full_name, f.class_id, f.section, f.roll, f.guardian_name, f.guardian_phone, f.status,
-         f.outstanding::numeric(14,2), f.items::int, f.oldest,
-         (select max(p.paid_at) from payments p where p.institution_id = (select id from i) and p.student_id = f.id
-             and p.status = 'confirmed'),
-         f.total, f.total_due::numeric(14,2), f.oldest_all
-    from f
-   order by case when p_sort = 'oldest' then f.oldest end nulls last,
-            f.outstanding desc, f.c_order nulls last, f.c_name, f.section nulls last, f.roll nulls last, f.full_name, f.id;
-$$;
+language plpgsql stable security invoker set search_path = public as $$
+declare v_inst uuid := coalesce(p_inst, my_institution_id()); v_section text := nullif(trim(coalesce(p_section, '')), '');
+  v_month date := date_trunc('month', p_month)::date;
+begin
+  if v_inst is null then return; end if;
+  return query execute _dues_sql(p_class, v_section, p_status, v_month, p_sort, true)
+    using v_inst, p_class, v_section, p_status, v_month,
+          least(greatest(coalesce(p_limit, 50), 1), 100), greatest(coalesce(p_offset, 0), 0);
+end $$;
 revoke all on function dues_list(uuid, text, student_status, date, text, int, int, uuid) from public, anon;
 grant execute on function dues_list(uuid, text, student_status, date, text, int, int, uuid) to authenticated;
+
+-- The /dues CSV: the same rows and order as dues_list, all of them in ONE query (paging dues_list would recompute the
+-- institution-wide balances for every page: ≈ 40 s for 6,000 rows). Returned as one jsonb value, so the API's row
+-- limit does not cut it; at most p_max rows (≤ 20,000) plus 'more' = true when the filter has more.
+create function dues_export(p_class uuid default null, p_section text default null, p_status student_status default null,
+  p_month date default null, p_sort text default 'amount', p_inst uuid default null, p_max int default 20000)
+returns jsonb language plpgsql stable security invoker set search_path = public as $$
+declare v_inst uuid := coalesce(p_inst, my_institution_id()); v_section text := nullif(trim(coalesce(p_section, '')), '');
+  v_month date := date_trunc('month', p_month)::date; v_max int := least(greatest(coalesce(p_max, 20000), 1), 20000); v jsonb;
+begin
+  if v_inst is null then return jsonb_build_object('rows', '[]'::jsonb, 'more', false); end if;
+  execute 'select jsonb_build_object(''rows'', coalesce(jsonb_agg(to_jsonb(r) - ''total'' - ''total_due'' - ''oldest_all'' - ''n''
+             order by r.n) filter (where r.n <= $8), ''[]''), ''more'', count(*) > $8)
+             from (select q.*, row_number() over () as n from (' || _dues_sql(p_class, v_section, p_status, v_month, p_sort, false)
+          || ') q (id, student_code, full_name, class_id, section, roll, guardian_name, guardian_phone, status, outstanding,
+                   due_items, oldest_due, last_paid_at, total, total_due, oldest_all)) r'
+    into v using v_inst, p_class, v_section, p_status, v_month, v_max + 1, 0, v_max;
+  return v;
+end $$;
+revoke all on function dues_export(uuid, text, student_status, date, text, uuid, int) from public, anon;
+grant execute on function dues_export(uuid, text, student_status, date, text, uuid, int) to authenticated;
 
 -- Sections in use (filters). Small, RLS decides.
 create function student_sections(p_inst uuid default null) returns setof text

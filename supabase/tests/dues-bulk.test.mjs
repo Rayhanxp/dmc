@@ -123,6 +123,21 @@ r = await dues(SA);
 check("dues: the Super Admin without an institution gets nothing", r.ok && r.rows.length === 0);
 r = await as(null, "anon", `select * from dues_list()`);
 check("dues: anon refused", !r.ok && /permission denied/.test(r.err), errOf(r));
+// CSV export: the same rows and order in one call (jsonb), capped, scoped like dues_list.
+const exp = async (uid, role, args = "") => { const x = await as(uid, role, `select dues_export(${args}) e`); return x.ok ? { ...x, e: x.rows[0].e } : x; };
+r = await exp(A, "authenticated");
+check("export: same rows and order as the list", r.ok && r.e.rows.map((x) => x.student_code).join(",") === "S-1,S-3,S-2" && r.e.more === false, errOf(r) + JSON.stringify(r.e));
+check("export: per-row columns, no page totals", r.ok && r.e.rows[0].outstanding !== undefined && r.e.rows[0].total === undefined && r.e.rows[0].n === undefined, JSON.stringify(r.e?.rows?.[0]));
+r = await exp(A, "authenticated", `p_sort => 'oldest', p_max => 2`);
+check("export: capped, says there are more", r.ok && r.e.rows.length === 2 && r.e.more === true, JSON.stringify(r.e));
+r = await exp(A, "authenticated", `p_month => date '2026-03-01'`);
+check("export: month filter", r.ok && r.e.rows.length === 3 && r.e.rows.every((x) => Number(x.outstanding) === 1500), JSON.stringify(r.e));
+r = await exp(B, "authenticated", `p_inst => '${IA}'`);
+check("export: another institution gets nothing", r.ok && r.e.rows.length === 0, JSON.stringify(r.e));
+r = await exp(SA, "authenticated", `p_inst => '${IA}'`);
+check("export: the Super Admin reads a chosen institution", r.ok && r.e.rows.length === 3, errOf(r));
+r = await exp(null, "anon");
+check("export: anon refused", !r.ok && /permission denied/.test(r.err), errOf(r));
 r = await as(A, "authenticated", `select array_agg(s) s from student_sections() s`);
 check("sections in use", r.ok && JSON.stringify(r.rows[0].s) === '["A","B"]', JSON.stringify(r.rows));
 

@@ -49,6 +49,12 @@ export function duesArgs(p: DuesParams, inst: string, limit: number, offset: num
     p_sort: p.sort, p_limit: limit, p_offset: offset, p_inst: inst };
 }
 
+/** dues_export: the same filters and order, every row in one call (the CSV). */
+export function duesExportArgs(p: DuesParams, inst: string, max: number) {
+  const { p_class, p_section, p_status, p_month, p_sort } = duesArgs(p, inst, 1, 0);
+  return { p_class, p_section, p_status, p_month, p_sort, p_inst: inst, p_max: max };
+}
+
 export async function loadDues(sb: SupabaseClient, inst: string, p: DuesParams): Promise<DuesList> {
   const { data, error } = await sb.rpc("dues_list", duesArgs(p, inst, DUES_PAGE, (p.page - 1) * DUES_PAGE));
   if (error) throw new Error(`dues_list: ${error.message}`);

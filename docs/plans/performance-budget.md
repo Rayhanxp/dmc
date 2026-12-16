@@ -81,6 +81,25 @@ Found and fixed by the 5.3a run: `collect_options` and `student_statement` first
 per obligation (like `student_profile`) they take 3 ms. Earlier, the 5.2 run found RLS helpers running once per row
 (020c, Students list 1.9 s → 14 ms).
 
+### 5.3b additions (`/dues`, bulk work; same data, local Postgres 16, median of 5)
+
+| Query | Budget | Median |
+|---|---|---|
+| **/dues** page 1 (any status, largest first) / page 2 / oldest month first | 300 ms (AGG) | 124 / 124 / 124 ms |
+| /dues, one class / one month / graduated only | 300 ms (AGG) | 140 / 101 / 145 ms |
+| Collect: search, **any status** (owing, 20) | 300 ms (AGG) | 171 ms |
+| **Dues CSV**, all 6,000 owing (`dues_export`, one call) | 5 s | 0.27 s |
+| **Class waiver preview** (500 students, ≈ 1,100 owing months) / confirm (≈ 1,100 waivers) | 300 ms / 1 s | 58 / 132 ms |
+| **Bulk previous balance**: preview 500 rows / confirm 500 rows | 50 ms / 2 s | 23 / 172 ms |
+
+/dues runs 4 queries (+ the layout's), all totals in SQL (window functions in the same query as the page).
+
+Found and fixed by the 5.3b run: `dues_list` was first a plain SQL function. Its generic plan guessed one student and
+chose a nested loop (18 M rows thrown away; 0.6–1.6 s). Built as text and run with `EXECUTE … USING` (like
+`student_list`) it is planned with the real values each call: ≈ 125 ms. The CSV first paged `dues_list` 100 rows at a
+time, so every page recomputed the institution's balances: ≈ 40 s for 6,000 rows. `dues_export` returns every row in
+one call (≤ 20,000, as one jsonb value, so the API row limit does not cut it): 0.27 s.
+
 ### Decision (developer, after PR #20): no stored per-student balance for now
 Dues stay **computed from obligations** (one source of truth: due − confirmed payments − waivers). No `students.balance`
 column, no summary table: a stored copy can drift (void, waiver, concurrency) and the numbers above are within budget.

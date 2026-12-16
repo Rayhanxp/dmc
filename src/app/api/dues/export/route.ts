@@ -2,15 +2,17 @@ import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth";
-import { duesArgs, readDuesParams, type RawDues } from "@/lib/dues-data";
+import { duesExportArgs, readDuesParams, type RawDues } from "@/lib/dues-data";
 import { dhakaToday } from "@/lib/period";
 
 export const runtime = "nodejs";
 
 // Student dues → CSV, with the same filters and order as /dues (class, section, status, month, sort). Same rules as the
-// students export: server side and paged (dues_list, 100 rows at a time, streamed), headers in the user's language,
-// money as plain decimals, UTF-8 with BOM, formula-safe cells, and a last line saying so if the file was cut.
-const PAGE = 100, MAX_ROWS = 20_000;
+// students export: built on the server, headers in the user's language, money as plain decimals, UTF-8 with BOM,
+// formula-safe cells, and a last line saying so if the file was cut. Unlike the students export it is ONE database call
+// (dues_export, ≤ 20,000 rows as one jsonb value): every dues_list page recomputes the institution's balances, so
+// paging it cost ≈ 40 s for 6,000 rows; one call ≈ 0.5 s (docs/plans/performance-budget.md). Rows are written in chunks.
+const MAX_ROWS = 20_000, CHUNK = 500;
 
 const cell = (v: unknown) => {
   let s = v === null || v === undefined ? "" : String(v);
@@ -36,17 +38,16 @@ export async function GET(req: Request) {
     async start(ctrl) {
       ctrl.enqueue(enc.encode(`﻿${head.map((h) => cell(t(`col.${h}`))).join(",")}\r\n`));
       try {
-        for (let offset = 0; offset < MAX_ROWS; offset += PAGE) {
-          const { data, error } = await sb.rpc("dues_list", duesArgs(p, me.institutionId!, PAGE, offset));
-          if (error) throw new Error(error.message);
-          const rows = (data ?? []) as RawDues[];
-          const lines = rows.map((r) => [r.student_code, r.full_name, r.class_id ? className.get(r.class_id) ?? "" : "", r.section, r.roll,
+        const { data, error } = await sb.rpc("dues_export", duesExportArgs(p, me.institutionId!, MAX_ROWS));
+        if (error) throw new Error(error.message);
+        const res = (data ?? { rows: [], more: false }) as { rows: RawDues[]; more: boolean };
+        for (let i = 0; i < res.rows.length; i += CHUNK) {
+          const lines = res.rows.slice(i, i + CHUNK).map((r) => [r.student_code, r.full_name, r.class_id ? className.get(r.class_id) ?? "" : "", r.section, r.roll,
             ts(r.status), r.guardian_name, r.guardian_phone, r.outstanding, r.due_items, r.oldest_due?.slice(0, 7) ?? "",
             r.last_paid_at ? dhakaDay(r.last_paid_at) : ""].map(cell).join(","));
-          if (lines.length) ctrl.enqueue(enc.encode(lines.join("\r\n") + "\r\n"));
-          if (rows.length < PAGE) break;
-          if (offset + PAGE >= MAX_ROWS) ctrl.enqueue(enc.encode(`${cell(t("truncated", { max: MAX_ROWS }))}\r\n`));
+          ctrl.enqueue(enc.encode(lines.join("\r\n") + "\r\n"));
         }
+        if (res.more) ctrl.enqueue(enc.encode(`${cell(t("truncated", { max: MAX_ROWS }))}\r\n`));
         ctrl.close();
       } catch (e) {
         console.error("dues export failed:", e);

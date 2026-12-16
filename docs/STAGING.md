@@ -23,7 +23,7 @@ Production (`dmc`, ref `kbuebhmagvimmsskwavt`) কখনো staging-এর ক�
 | 1 | `docs/ALL-MIGRATIONS.sql` | 001 → 018a (শেষে 018a enum value — তাই এখানেই থামে) |
 | 2 | `docs/ALL-MIGRATIONS-2.sql` | 018b → 020a (শেষে 020a enum value `graduated`) |
 | 3 | `docs/ALL-MIGRATIONS-3.sql` | 020b → 022a (শেষে 022a enum value `opening_balance`) |
-| 4 | `docs/ALL-MIGRATIONS-4.sql` | 022b → সর্বশেষ (এখন 023) |
+| 4 | `docs/ALL-MIGRATIONS-4.sql` | 022b → সর্বশেষ (এখন 024) |
 
 প্রতিটি ফাইলের মাথায় তার run order লেখা আছে। দুটো ফাইল একসাথে paste করবেন না (Postgres একই transaction-এ নতুন enum value ব্যবহার করতে দেয় না)।
 
@@ -115,7 +115,8 @@ Synthetic ডেটা মুছতে: ledger টেবিল থেকে DELE
    select to_regclass('public.fee_type_templates') is not null as has_021,
           to_regclass('public.fee_waivers') is not null as has_022b,
           to_regprocedure('public.student_payments(uuid,integer,integer)') is not null as has_022c,
-          to_regprocedure('public.collect_options(uuid)') is not null as has_023;
+          to_regprocedure('public.collect_options(uuid)') is not null as has_023,
+          to_regclass('public.bulk_requests') is not null as has_024;
    ```
 
 ## ৯. যা staging-এ নেই / সীমা
