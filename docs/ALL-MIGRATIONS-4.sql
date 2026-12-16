@@ -2,7 +2,7 @@
 -- Use this ONLY on an EMPTY database. If the database already has some migrations, run just the newer files
 -- from supabase/migrations/ in order instead.
 -- Run the parts in order, each as its own separate run: docs/ALL-MIGRATIONS.sql → docs/ALL-MIGRATIONS-2.sql → docs/ALL-MIGRATIONS-3.sql → docs/ALL-MIGRATIONS-4.sql.
--- Contains: 022b_dues.sql, 022c_student_payments.sql, 023_collect.sql, 024_dues_bulk.sql
+-- Contains: 022b_dues.sql, 022c_student_payments.sql, 023_collect.sql, 024_dues_bulk.sql, 025_drop_class_waiver.sql
 
 -- ============================================================
 -- 022b_dues.sql
@@ -1581,3 +1581,24 @@ begin
 end $$;
 revoke all on function add_opening_balances(jsonb, text, numeric, uuid) from public, anon;
 grant execute on function add_opening_balances(jsonb, text, numeric, uuid) to authenticated;
+
+-- ============================================================
+-- 025_drop_class_waiver.sql
+-- ============================================================
+-- 025: remove the class-wide waiver (PR 5.3b-fix). Developer decision after 5.3b: not needed now.
+--      Kept: the single waiver (waive_obligation, 022b) and the bulk "Previous balance" (024).
+--
+-- Run after 024. Nothing here needs to run alone. Safe to run again (drop … if exists). 024 is not edited.
+--
+-- Dropped: the preview and confirm functions, and the helpers only they used.
+-- Not touched, on purpose:
+--   * fee_waivers rows a class waiver already wrote stay (records are never deleted); they read like single waivers.
+--   * audit_logs rows 'class_fee_waive' stay, and the app keeps their label.
+--   * bulk_requests keeps 'class_waive' in its kind check: past rows may use it, and the bulk previous balance still
+--     uses the table ('opening_bulk'). Nothing can write 'class_waive' any more (only waive_class did).
+
+drop function if exists waive_class(uuid, text, uuid, date, date, text, numeric, uuid);
+drop function if exists preview_class_waiver(uuid, text, uuid, date, date);
+drop function if exists _class_waiver_rows(uuid, uuid, text, uuid, date, date);
+drop function if exists _class_waiver_args(uuid, uuid, uuid, date, date);
+drop function if exists _lock_student_dues(uuid, uuid);   -- used only by waive_class

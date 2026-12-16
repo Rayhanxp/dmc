@@ -194,7 +194,7 @@ export function OpeningBulk({ classes, sections, sample }: { classes: Cls[]; sec
               <Field label={t("note")} required error={f.note} hint={t("noteHint")}>
                 <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2} disabled={busy} />
               </Field>
-              <label className="cw-sure"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} disabled={busy} />
+              <label className="ob-sure"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} disabled={busy} />
                 <span>{t("sure", { count: preview.ok, total: formatBDTFixed(preview.total) })}</span></label>
               <div className="ob-foot">
                 <span className="tx"><Icon name="info" /><span>{t("rules")}</span></span>

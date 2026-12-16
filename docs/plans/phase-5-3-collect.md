@@ -122,25 +122,39 @@
   `EXECUTE … USING` দিয়ে (student_list-এর মতো), যাতে প্রতি call আসল মান দিয়ে plan হয় — সাধারণ SQL function-এ generic
   plan 6,000 ছাত্রে 1.6 s নিচ্ছিল, এখন ≈ 125 ms। CSV: `dues_export` — একই সারি ও ক্রম, এক call-এ (≤ 20,000, jsonb), কারণ
   `dues_list` পাতা ধরে নিলে প্রতি পাতায় পুরো প্রতিষ্ঠানের হিসাব আবার হয় (6,000 সারিতে ≈ 40 s → এখন ≈ 0.3 s)।
-- **শ্রেণিভিত্তিক মওকুফ:** শ্রেণি (+ ঐচ্ছিক শাখা) + একটি ফি category + মাসের পরিসর; এখন শ্রেণিতে থাকা সব অবস্থার ছাত্র।
+- ~~**শ্রেণিভিত্তিক মওকুফ**~~ — **5.3b-fix-এ সরানো (migration 025, §৮ক দেখুন)।** যা ছিল: শ্রেণি (+ ঐচ্ছিক শাখা) + একটি ফি category + মাসের পরিসর; এখন শ্রেণিতে থাকা সব অবস্থার ছাত্র।
   প্রতিটি বকেয়া মাস পুরো মওকুফ, শোধ করা মাস বাদ। আগে preview (কতজন, কত মাস, মোট), তারপর কারণ (≥ 10 অক্ষর) + "নিশ্চিত"
   টিক → confirm। Confirm preview-এর মোট আবার মেলায় (বদলালে `stale`, নতুন preview লাগে); এক transaction, এক audit সারি
   (`class_fee_waive`), একই request id = একই ফল (`bulk_requests`)। কিছু মোছে না।
 - **একসাথে পুরনো বকেয়া:** শ্রেণির টেবিলে টাকা লেখা অথবা CSV (Student ID, Amount, ঐচ্ছিক Note; ≤ 500 সারি)। একটি সাধারণ নোট
   বাধ্যতামূলক, সারির নোট থাকলে সেটা। Preview-এ প্রতি সারির ভুল; একটিও ভুল থাকলে confirm বন্ধ (সব বা কিছুই না)। প্রতি ছাত্রে
   একটি পুরনো বকেয়া (022b-র নিয়ম)। Audit: প্রতি ছাত্রে `opening_balance_add` (একক entry-র মতো) + একটি `opening_balance_bulk`।
-- **Lock ক্রম:** ছাত্র id ক্রমে একে একে, প্রতি ছাত্রে row `FOR SHARE` তারপর obligation `FOR UPDATE` (record_payment-এর মতো)।
-  পুরনো বকেয়া: আগে প্রতিষ্ঠান `FOR NO KEY UPDATE` (পেমেন্টের FK check আটকায় না), তারপর ছাত্র। Concurrency test C17।
+- **Lock ক্রম:** পুরনো বকেয়া (একক ও একসাথে): আগে প্রতিষ্ঠান `FOR NO KEY UPDATE` (পেমেন্টের FK check আটকায় না), তারপর ছাত্র। Concurrency test C17।
 - **আগে থেকে থাকা সমস্যা, ঠিক করা:** receipt PDF-এ ১২টি লাইন হলে নিচের অংশ (In words, বকেয়ার ঘর) টেবিলের ওপর পড়ত (5.3a থেকে)।
   এখন জায়গা মেপে যতগুলো সারি ধরে ততগুলো, বাকিগুলো এক লাইনে "N more items" (মোট ঠিক থাকে)।
 
 ### Rollback (024)
 024 column/table/function যোগ করে আর `record_payment`, `receipt_data`, `add_opening_balance` একই signature-এ বদলায়; কিছু মোছে না।
 1. App আগের version-এ ফেরান (Vercel → আগের deployment → Promote)।
-2. তারপর **নতুন** numbered migration (পুরনো ফাইল edit নয়): `drop function dues_list(uuid, text, student_status, date, text, int, int, uuid), dues_export(uuid, text, student_status, date, text, uuid, int), _dues_sql(uuid, text, student_status, date, text, boolean), student_sections(uuid), preview_class_waiver(uuid, text, uuid, date, date), waive_class(uuid, text, uuid, date, date, text, numeric, uuid), opening_candidates(uuid, text), preview_opening_balances(jsonb), add_opening_balances(jsonb, text, numeric, uuid);`
+2. তারপর **নতুন** numbered migration (পুরনো ফাইল edit নয়; শ্রেণিভিত্তিক মওকুফের function 025-এ আগেই মোছা): `drop function dues_list(uuid, text, student_status, date, text, int, int, uuid), dues_export(uuid, text, student_status, date, text, uuid, int), _dues_sql(uuid, text, student_status, date, text, boolean), student_sections(uuid), opening_candidates(uuid, text), preview_opening_balances(jsonb), add_opening_balances(jsonb, text, numeric, uuid);`
    এবং 023-এর `record_payment` / `receipt_data`, 022b-র `add_opening_balance` আবার তৈরি (`docs/ALL-MIGRATIONS-4.sql` থেকে কপি)।
    তখন নিষ্ক্রিয়/পাস করা ছাত্রের আদায় আবার বন্ধ হবে।
 3. `payments.student_status` আর `bulk_requests` থেকে যাক — মুছলে receipt আর bulk কাজের ইতিহাস হারায়।
+
+## ৮ক. 5.3b-fix: শ্রেণিভিত্তিক মওকুফ সরানো (migration 025)
+Developer-এর সিদ্ধান্ত (PR #22-এর পরে): শ্রেণিভিত্তিক মওকুফ এখন লাগবে না। থাকছে: **একক মওকুফ** (`waive_obligation`, 022b) আর
+**একসাথে পুরনো বকেয়া** (শ্রেণির টেবিল + CSV, 024)।
+- **025** (`025_drop_class_waiver.sql`, একা চালাতে হবে না, আবার চালালেও নিরাপদ — `drop function if exists`): `waive_class`,
+  `preview_class_waiver`, আর শুধু এদের helper `_class_waiver_rows`, `_class_waiver_args`, `_lock_student_dues` মোছে। 024 বদলানো হয়নি।
+- **রেখে দেওয়া, ইচ্ছা করে:** আগে কেউ শ্রেণিভিত্তিক মওকুফ করে থাকলে তার `fee_waivers` সারি থাকবে (হিসাবের রেকর্ড মোছা হয় না; একক
+  মওকুফের মতোই দেখায়)। Audit-এর `class_fee_waive` সারি আর তার label থাকবে। `bulk_requests`-এর kind check-এ `class_waive`
+  থাকবে (আগের সারি থাকতে পারে; নতুন করে আর কেউ লিখতে পারে না)।
+- **App:** `/dues`-এর "শ্রেণিভিত্তিক মওকুফ" বাটন, dialog, server action, validator, i18n key আর screenshot সরানো। `/dues` এখন 3 query
+  (fee category আর লাগে না)। কোনো menu item বা link এর ওপর নির্ভর করত না।
+- **Test:** মোছা function-গুলো আর নেই, ডাকলে "does not exist"; 025 দুবার চালালে ঠিক থাকে; একক মওকুফ চলে (আংশিক শোধ মাসে শুধু বাকিটা),
+  Super Admin পারেন না। Concurrency: পেমেন্ট বনাম একক মওকুফ C15 থাকছে; C17-এ শুধু একসাথে পুরনো বকেয়ার অংশ।
+- **Rollback (025):** দরকার হলে 024-এর ওই ৫টি function আবার তৈরি (একটি নতুন migration-এ, `docs/ALL-MIGRATIONS-4.sql` থেকে কপি) আর
+  আগের app version। ডেটা কিছু বদলায়নি, তাই অন্য কিছু লাগবে না।
 
 ## ৯. মওকুফে Super Admin অনুমোদন (threshold) — শুধু নকশা
 আলাদা ফাইল: `docs/plans/waiver-approval.md`। Developer-এর সিদ্ধান্ত: এই PR-এ শুধু plan; অনুমোদনের পর আলাদা PR-এ setting +

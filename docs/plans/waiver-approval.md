@@ -2,6 +2,8 @@
 
 > অবস্থা: **প্রস্তাব**। Developer-এর সিদ্ধান্ত (5.3b): আগে এই plan, অনুমোদনের পর আলাদা PR-এ setting + pending flow।
 > এখন কোনো setting নেই (কাজ না করা setting রাখা হবে না)। নিচের "প্রশ্ন" অংশের উত্তর লাগবে।
+> **পিছিয়ে রাখা (developer, PR #22-এর পরে):** Q1–Q6 এখন নয় — একটি প্রতিষ্ঠানের pilot-এ লাগবে না।
+> **শ্রেণিভিত্তিক মওকুফ সরানো হয়েছে (5.3b-fix, migration 025)** — ভবিষ্যতের threshold শুধু **একক মওকুফে** (`waive_obligation`) প্রযোজ্য।
 
 ## ১. লক্ষ্য
 প্রতিষ্ঠান অ্যাডমিন একটি নির্দিষ্ট অঙ্কের বেশি মওকুফ করলে তা সাথে সাথে কার্যকর হবে না; Super Admin অনুমোদন করলে তবেই হবে।
@@ -11,7 +13,6 @@
 | কাজ | এখন | threshold চালু থাকলে |
 |---|---|---|
 | একটি মাস/ফি মওকুফ (`waive_obligation`, 022b) | সাথে সাথে | অঙ্ক > threshold হলে pending |
-| শ্রেণিভিত্তিক মওকুফ (`waive_class`, 024) | সাথে সাথে | **মোট** অঙ্ক > threshold হলে পুরো অনুরোধ pending (ভাগ করে নয়) |
 | পুরনো বকেয়া যোগ | মওকুফ নয় | আওতার বাইরে |
 | Void | মওকুফ নয় | আওতার বাইরে (আলাদা নিয়ম আগে থেকেই) |
 
@@ -26,14 +27,14 @@
 
 ## ৪. Pending flow
 1. **নতুন টেবিল `waiver_requests`** (append-only, RLS: অ্যাডমিন নিজের প্রতিষ্ঠানের, Super Admin সব):
-   `id, institution_id, kind (single|class), args jsonb (ছাত্র/obligation, বা শ্রেণি+শাখা+ফি+মাস), preview jsonb, total,
+   `id, institution_id, obligation_id, student_id, preview jsonb, total,
    reason, requested_by, requested_at, status (pending|approved|rejected|cancelled|stale), decided_by, decided_at,
    decision_note, result jsonb`। মোছা যায় না (ledger_guard); status শুধু function দিয়ে বদলায়।
-2. **অনুরোধ:** `waive_obligation` / `waive_class` threshold-এর বেশি দেখলে মওকুফ না করে একটি pending সারি লেখে আর
+2. **অনুরোধ:** `waive_obligation` threshold-এর বেশি দেখলে মওকুফ না করে একটি pending সারি লেখে আর
    `{pending: true, request_id}` ফেরত দেয়। Audit: `waiver_requested`। কোনো টাকার হিসাব বদলায় না।
 3. **Pending থাকাকালীন:** মাসগুলো বকেয়াই থাকে; অভিভাবক টাকা দিলে আদায় চলবে (আদায় আটকানো হবে না)। ছাত্রের প্রোফাইল আর
    `/dues`-এ "মওকুফের অনুরোধ অপেক্ষায়" chip। একই obligation-এ দ্বিতীয় pending অনুরোধ বন্ধ।
-4. **অনুমোদন (Super Admin):** `approve_waiver_request(id, note)` — একই transaction-এ আবার হিসাব করে (024-এর মতো lock ক্রম):
+4. **অনুমোদন (Super Admin):** `approve_waiver_request(id, note)` — একই transaction-এ আবার হিসাব করে (record_payment-এর মতো lock ক্রম):
    - এখনকার বকেয়া = অনুরোধের সময়ের সমান → মওকুফ কার্যকর (সাধারণ `fee_waivers` সারি, audit `waiver_approved` + আসল waive audit)।
    - এর মধ্যে কিছু শোধ হয়েছে → **প্রস্তাব:** শুধু যা এখনো বকেয়া তা মওকুফ, ফলাফলে পার্থক্য দেখায় (মোট কখনো বাড়ে না)।
      বিকল্প: পুরো অনুরোধ `stale`, অ্যাডমিন নতুন করে পাঠাবেন। (প্রশ্ন §৭)
