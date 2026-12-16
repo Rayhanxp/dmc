@@ -8,7 +8,7 @@ import { DataTable, ListRow } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { className } from "@/components/school/class-name";
 import type { Locale } from "@/i18n/config";
-import { compareMoney, formatBDTFixed, formatBDTShort } from "@/lib/money";
+import { compareMoney, formatBDTFixed } from "@/lib/money";
 import { formatDate, formatMonth } from "@/i18n/format";
 import { STUDENT_PAGE, type ListParams, type StudentList, type StudentRow } from "@/lib/students-data";
 import type { StudentStatus } from "@/lib/validators/students";
@@ -62,7 +62,7 @@ export function StudentsView({ data, p, months, locale, basePath = "/students", 
               <Link key={c.id} href={classHref(p.classId === c.id ? null : c.id)} className={`cd st-card ${p.classId === c.id ? "on" : ""}`} aria-current={p.classId === c.id ? "true" : undefined}>
                 <b>{className(c, locale)}</b>
                 <span className="hint num">{t("cardStudents", { n: c.active })}</span>
-                <span className={`num nw ${compareMoney(c.due, 0) > 0 ? "due" : "ok-t"}`}>{compareMoney(c.due, 0) > 0 ? t("cardDue", { amount: formatBDTShort(c.due) }) : t("paidUp")}</span>
+                <span className={`num nw ${compareMoney(c.due, 0) > 0 ? "due" : "ok-t"}`}>{compareMoney(c.due, 0) > 0 ? t("cardDue", { amount: formatBDTFixed(c.due) }) : t("paidUp")}</span>
               </Link>
             ))}
           </div>

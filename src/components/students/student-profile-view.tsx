@@ -9,7 +9,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { DataTable, ListRow } from "@/components/ui/table";
 import { className, feeName } from "@/components/school/class-name";
 import type { Locale } from "@/i18n/config";
-import { formatDate, formatDayMonth, formatMonth } from "@/i18n/format";
+import { formatDate, formatDayMonth, formatMonth, formatMonthName } from "@/i18n/format";
 import { compareMoney, formatBDTFixed, percentOf } from "@/lib/money";
 import {
   isCurrent, isScheduled, PAYMENT_PAGE, type Assignment, type DueRow, type PaymentFor, type PaymentRow, type StudentProfile,
@@ -118,8 +118,8 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
         {editable && <StudentFeeButton student={who} feeTypes={data.feeTypes} months={months} row={a} />}</span>
     </div>
   );
-  const take = (amount: string, cls = "") => (
-    <ButtonLink variant="primary" icon="collect" href={`/collect?student=${s.id}`} className={cls}>{t("takePayment", { amount: formatBDTFixed(amount) })}</ButtonLink>
+  const take = (amount: string | null, cls = "") => (
+    <ButtonLink variant="primary" icon="collect" href={`/collect?student=${s.id}`} className={cls}>{amount ? t("takePayment", { amount: formatBDTFixed(amount) }) : t("take")}</ButtonLink>
   );
   const yearHref = (y: number) => `/students/${s.id}?year=${y}`;
   const pct = percentOf(data.totals.paid, data.totals.due);
@@ -142,7 +142,7 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
           </div>
         </div>
         <div className="hd-actions sp-actions">
-          {active && owes && take(data.totals.outstanding, TAKE_HEAD)}
+          {active && owes && take(null, TAKE_HEAD)}
           <EditStudentButton student={{ ...who, section: s.section ?? "", roll: s.roll ? String(s.roll) : "", guardianName: s.guardianName ?? "",
             guardianPhone: s.guardianPhone ?? "", address: s.address ?? "", admittedOn: s.admittedOn }} />
           {active && <ClassChangeButton student={who} classes={data.classes} feeTypes={data.feeTypes} months={months} />}
@@ -159,9 +159,9 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
         <section className="cd sp-banner" role="status">
           <Icon name="alert" />
           <div className="sp-bt">
-            <b className="num">{lead ? t("bannerMonths", { count: lead.count, fee: label(lead), range: range(lead.first, lead.last), amount: formatBDTFixed(lead.total) })
+            <b>{lead ? t("bannerMonths", { count: lead.count, fee: label(lead), range: range(lead.first, lead.last), amount: formatBDTFixed(lead.total) })
               : t("bannerTotal", { amount: formatBDTFixed(data.totals.outstanding) })}</b>
-            <div className="num">{others.length > 0 && <>{t("plus", { list: others.map((g) => `${label(g)} ${formatBDTFixed(g.total)}`).join(", ") })} · </>}
+            <div>{others.length > 0 && <>{t("plus", { list: others.map((g) => `${label(g)} ${formatBDTFixed(g.total)}`).join(", ") })} · </>}
               {t("bannerTotalShort", { amount: formatBDTFixed(data.totals.outstanding) })} {t("oldestFirst")}</div>
           </div>
           {active && take(data.totals.outstanding)}
@@ -212,9 +212,9 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
               <ol className="plain mg">
                 {g.cells.map((c) => (
                   <li key={c.m} className={`mo ${CELL_CLASS[c.state]} ${c.m === thisYm ? "cur" : ""}`} aria-current={c.m === thisYm ? "date" : undefined}>
-                    <div className="mh"><b>{month(`${c.m}-01`)}</b><span>{t(`st.${c.state}`)}</span></div>
+                    <div className="mh"><b>{formatMonthName(c.m, locale)}</b><span>{t(`st.${c.state}`)}</span></div>
                     <div className="ma num">{c.amount ? formatBDTFixed(c.amount) : "—"}</div>
-                    <div className="ms num">{cellSub(c)}</div>
+                    <div className="ms">{cellSub(c)}</div>
                   </li>
                 ))}
               </ol>
@@ -233,7 +233,7 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
                 { key: "r", header: t("colReceipt"), rowHeader: true, cell: (r: PaymentRow) => <Link href={`/collect/${r.id}`} className={`lnk num ${r.status === "voided" ? "strike" : ""}`}>{r.receipt}</Link> },
                 { key: "d", header: t("colDate"), cell: (r) => <span className={`nw ${r.status === "voided" ? "hint" : ""}`}>{formatDate(r.paidAt, locale)}</span> },
                 { key: "m", header: t("colMethod"), cell: (r) => <span className={r.status === "voided" ? "hint" : ""}>{method(r.method)}</span> },
-                { key: "f", header: t("colFor"), cell: (r) => r.status === "voided" ? <span className="hint">{r.voidReason ?? "—"}</span> : (forText(r.items) || <span className="hint">—</span>) },
+                { key: "f", header: t("colFor"), cell: (r) => <span className={`for-c ${r.status === "voided" ? "hint" : ""}`}>{r.status === "voided" ? r.voidReason ?? "—" : forText(r.items) || "—"}</span> },
                 { key: "a", header: t("colAmount"), align: "right", cell: (r) => <span className={`num nw ${r.status === "voided" ? "strike hint" : ""}`}>{formatBDTFixed(r.amount)}</span> },
                 { key: "s", header: t("colStatus"), cell: (r) => r.status === "voided" ? <Chip tone="nt">{t("voided")}</Chip> : <Chip tone="ok">{t("confirmed")}</Chip> },
               ]}

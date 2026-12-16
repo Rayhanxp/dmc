@@ -48,6 +48,9 @@ export function BackfillDialog({ student, feeTypes, months, onClose, fee, sample
   const [feeId, setFeeId] = useState(fee ?? "");
   const [month, setMonth] = useState(ym(sample?.startsOn ?? student.admissionMonth));
   const close = () => onClose?.();
+  // Dev previews render this open from the server; open it only once mounted (the modal is client-only).
+  const [mounted, setMounted] = useState(!sample);
+  useEffect(() => setMounted(true), []);
   const [preview, setPreview] = useState<BackfillPreview | null>(sample ?? null);
   const [checking, setChecking] = useState(false);
   const type = feeTypes.find((x) => x.id === feeId);
@@ -69,6 +72,7 @@ export function BackfillDialog({ student, feeTypes, months, onClose, fee, sample
   };
   const name = preview ? feeName(preview, locale) : type ? feeName(type, locale) : "";
   const reset = () => setPreview(null);
+  if (!mounted) return null;
   return (
     <Modal open onClose={() => !busy && close()} busy={busy} wide title={t("title")}
       description={t("sub", { name: student.name, date: formatDate(`${student.admittedOn}T12:00:00+06:00`, locale) })}
