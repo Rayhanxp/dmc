@@ -7,6 +7,7 @@ import { moneyText } from "@/lib/validators/classes";
 
 const uuid = z.string().uuid("validation.invalid");
 const opt = (s: z.ZodString) => s.optional().or(z.literal("")).transform((v) => (v ? v : undefined));
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const BD_PHONE = /^(\+?88)?01[3-9]\d{8}$/;
 export const STUDENT_STATUSES = ["active", "inactive", "graduated"] as const;
 export type StudentStatus = (typeof STUDENT_STATUSES)[number];
@@ -27,8 +28,10 @@ const profile = {
 export const newStudentSchema = z.object({
   ...profile,
   classId: opt(z.string().uuid("validation.invalid")),
-  /** Fees start this month or next month (never earlier: no back-dues). */
-  feesFrom: z.enum(["this", "next"]),
+  /** First fee month (YYYY-MM): the admission month by default, never before it, at most next month (022b). */
+  feesFrom: z.string().regex(MONTH, "validation.month"),
+  /** When fees start in a past month: the total the admin confirmed in the preview (SQL refuses a different plan). */
+  backfillTotal: moneyText.optional(),
   fees: z.array(z.object({ feeTypeId: uuid, amount: moneyText })).max(50)
     .refine((a) => new Set(a.map((f) => f.feeTypeId)).size === a.length, "validation.invalid"),
 });
@@ -53,5 +56,27 @@ export const studentFeeSchema = z.object({
   /** Empty = stop (monthly) or cancel (one-time). */
   amount: moneyText.optional().or(z.literal("")).transform((v) => (v ? v : undefined)),
   /** One-time fees: the month it is due (YYYY-MM). */
-  month: opt(z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "validation.month")),
+  month: opt(z.string().regex(MONTH, "validation.month")),
+});
+
+/** Create past months of one category from `month` (022b backfill_fee); `total` is the confirmed preview's total. */
+export const backfillSchema = z.object({
+  id: uuid,
+  feeTypeId: uuid,
+  month: z.string().regex(MONTH, "validation.month"),
+  total: moneyText.optional(),
+});
+
+/** One "Previous balance" for a student whose month history is unknown (022b add_opening_balance). */
+export const openingBalanceSchema = z.object({
+  id: uuid,
+  amount: moneyText,
+  note: z.string().trim().min(3, "validation.note").max(300, "validation.note"),
+});
+
+/** Waive what is still unpaid on one month/item (022b waive_obligation); reason ≥ 10 characters. */
+export const waiveSchema = z.object({
+  id: uuid,
+  obligationId: uuid,
+  reason: z.string().trim().min(10, "validation.waiveReason").max(300, "validation.waiveReason"),
 });

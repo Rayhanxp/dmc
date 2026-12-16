@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { PageHeader } from "@/components/ui/feedback";
+import { Avatar, PageHeader } from "@/components/ui/feedback";
 import { Chip, type Tone } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icons";
 import { Pagination } from "@/components/ui/pagination";
@@ -8,7 +8,8 @@ import { DataTable, ListRow } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { className } from "@/components/school/class-name";
 import type { Locale } from "@/i18n/config";
-import { compareMoney, formatBDTFixed } from "@/lib/money";
+import { compareMoney, formatBDTFixed, formatBDTShort } from "@/lib/money";
+import { formatDate, formatMonth } from "@/i18n/format";
 import { STUDENT_PAGE, type ListParams, type StudentList, type StudentRow } from "@/lib/students-data";
 import type { StudentStatus } from "@/lib/validators/students";
 import { AddStudentButton, type Months } from "./student-dialogs";
@@ -28,23 +29,45 @@ export function StudentsView({ data, p, months, locale, basePath = "/students", 
     const name = c ? className(c, locale) : r.classId ? t("archivedClass") : null;
     return [name, r.section ? t("sectionShort", { s: r.section }) : null].filter(Boolean).join(" · ") || null;
   };
-  const params = { q: p.q ?? undefined, class: p.classId ?? undefined, section: p.section ?? undefined, status: p.status === "active" ? undefined : p.status };
+  const params = { q: p.q ?? undefined, class: p.classId ?? undefined, section: p.section ?? undefined, status: p.status === "active" ? undefined : p.status,
+    dues: p.duesOnly ? "1" : undefined };
+  const classHref = (id: string | null) => {
+    const q = new URLSearchParams(Object.entries({ ...params, class: id ?? undefined, page: undefined }).filter((e): e is [string, string] => !!e[1]));
+    return q.size ? `${basePath}?${q}` : basePath;
+  };
   const tabHref = (s: string) => {
     const q = new URLSearchParams(Object.entries({ ...params, status: s === "active" ? undefined : s }).filter((e): e is [string, string] => !!e[1]));
     return q.size ? `${basePath}?${q}` : basePath;
   };
   const all = data.counts.active + data.counts.inactive + data.counts.graduated;
-  const filtered = !!(p.q || p.classId || p.section);
+  const filtered = !!(p.q || p.classId || p.section || p.duesOnly);
   const pageCount = Math.max(1, Math.ceil(data.total / STUDENT_PAGE));
-  const dues = (r: StudentRow) => compareMoney(r.outstanding, 0) > 0
-    ? <span className="num nw due">{formatBDTFixed(r.outstanding)}</span> : <span className="num hint">{formatBDTFixed(r.outstanding)}</span>;
+  const owes = (r: StudentRow) => compareMoney(r.outstanding, 0) > 0;
+  const dues = (r: StudentRow) => owes(r)
+    ? <div className="ta-r"><span className="num nw due">{formatBDTFixed(r.outstanding)}</span>
+        <div className="hint nw">{t("dueItems", { count: r.dueItems, month: r.oldestDue ? formatMonth(r.oldestDue.slice(0, 7), locale) : "—" })}</div></div>
+    : <span className="hint ok-t nw">{t("paidUp")}</span>;
 
   return (
     <>
-      <PageHeader title={t("title")} sub={t("sub")} actions={<>
+      <PageHeader title={t("title")} sub={t("overview", { active: data.counts.active, due: formatBDTFixed(data.totalDue), n: data.studentsWithDue })} actions={<>
         <ChargeClassButton classes={data.classes} feeTypes={data.feeTypes} sections={data.sections} months={months} defaultClass={p.classId ?? undefined} sample={chargeSample} />
         <AddStudentButton classes={data.classes} feeTypes={data.feeTypes} months={months} defaultClass={p.classId ?? undefined} />
       </>} />
+      {data.classCards.length > 0 && (
+        <nav className="st-classes" aria-label={t("byClass")}>
+          <div className="lb">{t("byClass")}</div>
+          <div className="st-cards">
+            {data.classCards.map((c) => (
+              <Link key={c.id} href={classHref(p.classId === c.id ? null : c.id)} className={`cd st-card ${p.classId === c.id ? "on" : ""}`} aria-current={p.classId === c.id ? "true" : undefined}>
+                <b>{className(c, locale)}</b>
+                <span className="hint num">{t("cardStudents", { n: c.active })}</span>
+                <span className={`num nw ${compareMoney(c.due, 0) > 0 ? "due" : "ok-t"}`}>{compareMoney(c.due, 0) > 0 ? t("cardDue", { amount: formatBDTShort(c.due) }) : t("paidUp")}</span>
+              </Link>
+            ))}
+          </div>
+        </nav>
+      )}
       <Tabs label={t("statusTabs")} value={p.status} items={[
         { value: "active", label: ts("active"), count: data.counts.active, href: tabHref("active") },
         { value: "inactive", label: ts("inactive"), count: data.counts.inactive, href: tabHref("inactive") },
@@ -68,6 +91,7 @@ export function StudentsView({ data, p, months, locale, basePath = "/students", 
             {data.sections.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
+        <label className="st-dues"><input type="checkbox" name="dues" value="1" defaultChecked={p.duesOnly} /><span>{t("duesOnly")}</span></label>
         <div className="st-go">
           <button type="submit" className="bt p"><Icon name="search" />{t("apply")}</button>
           {filtered && <Link className="bt g" href={tabHref(p.status)}>{t("clear")}</Link>}
@@ -81,18 +105,20 @@ export function StudentsView({ data, p, months, locale, basePath = "/students", 
             : { kind: "empty", icon: "search", title: t("noMatch"), hint: t("noMatchHint") }) : undefined}
           columns={[
             { key: "n", header: t("colStudent"), rowHeader: true, cell: (r) => (
-              <div><Link href={`/students/${r.id}`} className="lnk"><b>{r.name}</b></Link><div className="hint num">{r.code}</div></div>) },
+              <div className="st-who"><Avatar name={r.name} /><div><Link href={`/students/${r.id}`} className="lnk"><b>{r.name}</b></Link><div className="hint num">{r.code}</div></div></div>) },
             { key: "c", header: t("colClass"), cell: (r) => cls(r) ?? <span className="hint">—</span> },
             { key: "r", header: t("colRoll"), align: "right", cell: (r) => (r.roll ? <span className="num">{r.roll}</span> : <span className="hint">—</span>) },
             { key: "g", header: t("colGuardian"), cell: (r) => (r.guardianName || r.guardianPhone
               ? <div>{r.guardianName}{r.guardianPhone && <div className="hint num">{r.guardianPhone}</div>}</div> : <span className="hint">—</span>) },
+            { key: "l", header: t("colLastPayment"), cell: (r) => (r.lastPaidAt ? <span className="nw">{formatDate(r.lastPaidAt, locale)}</span> : <span className="hint">{t("never")}</span>) },
             { key: "d", header: t("colDues"), align: "right", cell: dues },
             ...(p.status === "all" ? [{ key: "s", header: t("colStatus"), cell: (r: StudentRow) => <Chip tone={STATUS_TONE[r.status]}>{ts(r.status)}</Chip> }] : []),
           ]}
           mobile={(r) => (
             <Link href={`/students/${r.id}`} className="li-link">
-              <ListRow title={r.name} meta={[r.code, cls(r), r.roll ? t("rollShort", { r: r.roll }) : null].filter(Boolean).join(" · ")}
-                end={<>{dues(r)}{p.status === "all" && <div><Chip tone={STATUS_TONE[r.status]}>{ts(r.status)}</Chip></div>}</>} />
+              <ListRow lead={<Avatar name={r.name} size="lg" />} title={r.name} meta={[cls(r), r.roll ? t("rollShort", { r: r.roll }) : null].filter(Boolean).join(" · ") || r.code}
+                end={<>{owes(r) ? <span className="num nw due">{formatBDTFixed(r.outstanding)}</span> : <span className="hint ok-t nw">{t("paidUp")}</span>}
+                  {p.status === "all" && <div><Chip tone={STATUS_TONE[r.status]}>{ts(r.status)}</Chip></div>}</>} />
             </Link>
           )} />
         <Pagination page={p.page} pageCount={pageCount} total={data.total} basePath={basePath} params={params} />

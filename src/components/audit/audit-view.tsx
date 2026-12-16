@@ -18,7 +18,7 @@ export type AuditViewProps = {
 
 /** Keys in the order they read best; long free text (reason, note, address) goes on its own line. */
 const ORDER = ["code", "student_code", "name", "name_bn", "count", "names", "level", "sort_order", "frequency", "receipt_no", "ps_no", "amount", "method", "period", "paid_on", "approved_at", "reference", "category", "source",
-  "status", "class", "section", "fee", "from", "to", "month", "fees_from", "students", "total", "admission_only", "full_name", "eiin", "board_college_code", "established_year", "phone"] as const;
+  "status", "class", "section", "fee", "from", "to", "month", "fees_from", "admitted_on", "months", "students", "total", "admission_only", "full_name", "eiin", "board_college_code", "established_year", "phone"] as const;
 const LONG = ["changes", "fees", "before", "after", "reason", "note", "address"] as const;
 const STUDENT_STATUS = new Set(["active", "inactive", "graduated"]);
 
@@ -47,6 +47,7 @@ export function AuditDetails({ d, locale }: { d: Record<string, unknown>; locale
     if (k === "paid_on" || k === "approved_at" || k === "admitted_on") return formatDate(s, locale);
     if (k === "status") return s === "active" ? ti("active") : s === "inactive" ? ti("inactive") : s;
     if ((k === "from" || k === "to") && STUDENT_STATUS.has(s)) return ts(s as "active");
+    if ((k === "from" || k === "to") && /^\d{4}-\d{2}-01$/.test(s)) return formatMonth(s.slice(0, 7), locale);   // fee_backfill months
     return s;
   };
   /** `changes` {field: [old, new]} → "Field: old → new"; `before`/`after`/`fees` {fee name: amount} → "Name ৳ x";

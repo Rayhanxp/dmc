@@ -288,6 +288,19 @@ r = await as(A, "authenticated", `select outstanding::text o from class_summary(
 check("class summary (Settings) net of waivers, same as overview", r.ok && r.rows[0].o === listAll.t, JSON.stringify(r.rows));
 void bClass;
 
+// ───────── payments page with what each paid for ─────────
+r = await as(A, "authenticated", `select student_payments('${s1}') p`);
+p = r.rows?.[0]?.p;
+check("student_payments: one page with total and what was paid for (per category, first…last month)", r.ok && p.total === 1 && p.rows.length === 1
+  && Number(p.rows[0].amount) === 8200 && p.rows[0].items.some((i) => i.frequency === "monthly" && i.first === "2026-01-01" && i.count >= 1)
+  && p.rows[0].items.some((i) => i.frequency === "one_time"), JSON.stringify(p));
+r = await as(A, "authenticated", `select student_payments('${s1}', 1000, 5) p`);
+check("student_payments: limit capped, offset past the end → empty rows, same total", r.ok && r.rows[0].p.total === 1 && r.rows[0].p.rows.length === 0, JSON.stringify(r.rows?.[0]));
+r = await as(B, "authenticated", `select student_payments('${s1}') p`);
+check("student_payments: another institution sees nothing (RLS)", r.ok && r.rows[0].p.total === 0 && r.rows[0].p.rows.length === 0, JSON.stringify(r.rows?.[0]));
+r = await as(null, "anon", `select student_payments('${s1}')`);
+check("anon cannot call student_payments", !r.ok, errOf(r));
+
 // ───────── inactive students ─────────
 await val(A, `select set_student_status('${s4}', 'inactive', 'Left the school')`);
 r = await as(A, "authenticated", `select preview_backfill('${s4}', '${tuition}', date '2026-05-01')`);
