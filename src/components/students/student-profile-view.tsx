@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Notice } from "@/components/ui/feedback";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, btnClass } from "@/components/ui/button";
 import { Chip, type Tone } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icons";
 import { Kpi } from "@/components/ui/kpi";
@@ -142,7 +142,7 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
           </div>
         </div>
         <div className="hd-actions sp-actions">
-          {active && owes && take(null, TAKE_HEAD)}
+          {active && owes && take(data.totals.outstanding, TAKE_HEAD)}
           <EditStudentButton student={{ ...who, section: s.section ?? "", roll: s.roll ? String(s.roll) : "", guardianName: s.guardianName ?? "",
             guardianPhone: s.guardianPhone ?? "", address: s.address ?? "", admittedOn: s.admittedOn }} />
           {active && <ClassChangeButton student={who} classes={data.classes} feeTypes={data.feeTypes} months={months} />}
@@ -226,7 +226,8 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
           ))}
 
           <section className="cd clip" aria-labelledby="sp-pay">
-            <div className="hd"><h2 className="ch1" id="sp-pay">{t("payments")}</h2></div>
+            <div className="hd"><h2 className="ch1" id="sp-pay">{t("payments")}</h2>
+              <a className={btnClass({ size: "sm" })} href={`/api/students/${s.id}/statement`} target="_blank" rel="noopener" aria-label={t("statementAria")}><Icon name="print" /><span>{t("statement")}</span></a></div>
             <DataTable caption={t("payments")} rows={data.payments} rowKey={(r) => r.id}
               state={data.payments.length === 0 ? { kind: "empty", icon: "receipt", title: t("noPayments") } : undefined}
               columns={[

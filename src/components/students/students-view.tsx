@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { Avatar, PageHeader } from "@/components/ui/feedback";
 import { Chip, type Tone } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icons";
+import { btnClass } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
 import { DataTable, ListRow } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
@@ -39,6 +40,9 @@ export function StudentsView({ data, p, months, locale, basePath = "/students", 
     const q = new URLSearchParams(Object.entries({ ...params, status: s === "active" ? undefined : s }).filter((e): e is [string, string] => !!e[1]));
     return q.size ? `${basePath}?${q}` : basePath;
   };
+  // CSV of every row the current filters match (server side, paged): /api/students/export with the same query.
+  const exportQ = new URLSearchParams(Object.entries({ ...params, status: p.status }).filter((e): e is [string, string] => !!e[1]));
+  const exportHref = `/api/students/export?${exportQ}`;
   const all = data.counts.active + data.counts.inactive + data.counts.graduated;
   const filtered = !!(p.q || p.classId || p.section || p.duesOnly);
   const pageCount = Math.max(1, Math.ceil(data.total / STUDENT_PAGE));
@@ -51,6 +55,7 @@ export function StudentsView({ data, p, months, locale, basePath = "/students", 
   return (
     <>
       <PageHeader title={t("title")} sub={t("overview", { active: data.counts.active, due: formatBDTFixed(data.totalDue), n: data.studentsWithDue })} actions={<>
+        <a className={btnClass({})} href={exportHref} download aria-label={t("export.aria")}><Icon name="download" /><span>{t("export.button")}</span></a>
         <ChargeClassButton classes={data.classes} feeTypes={data.feeTypes} sections={data.sections} months={months} defaultClass={p.classId ?? undefined} sample={chargeSample} />
         <AddStudentButton classes={data.classes} feeTypes={data.feeTypes} months={months} defaultClass={p.classId ?? undefined} />
       </>} />

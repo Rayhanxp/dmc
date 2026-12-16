@@ -31,20 +31,23 @@ const big = cmap(new Map(Array.from({ length: 250 }, (_, i) => [i, "a"])));
 eq("cmap: blocks of at most 100", (big.match(/beginbfchar/g) ?? []).length, 3);
 ok("cmap: header + codespace", cm.includes("/CMapName /Adobe-Identity-UCS def") && cm.includes("<0000> <FFFF>"));
 
-// ── End-to-end receipt ──
-const NAME_BN = "ভালুকা বিজনেস ম্যানেজমেন্ট কলেজ";
+// ── End-to-end receipt (voucher Variant B: English labels, user text as entered) ──
 const STUDENT = "ক্ষ ন্ট স্ট্রি জ্ঞ";
+const NOTE = "কৌ র্ক ক্ষমা";
+const base = {
+  institution: { name: "Valuka Business Management College", address: "Valuka, Mymensingh", phone: "01700-000000", eiin: "136124" },
+  receiptNo: "VBM-004-2026-000001", dateText: "15 Dec 2026, 10:30",
+  student: { name: STUDENT, code: "VBM-0001", className: "একাদশ", section: "A", roll: "7" },
+  lines: [{ label: "Monthly Tuition Fee", period: "Dec 2026", amount: "3500.00", part: false }],
+  total: "3500.00", method: "bKash", reference: "TRX-1", previousDues: "5000.00", currentDues: "1500.00",
+  note: NOTE, receivedBy: "Kamal", printedAt: "15 Dec 2026, 10:31",
+};
 const t0 = performance.now();
-const bytes = await buildReceiptPdf({
-  institution: { name: "Valuka Business Management College", nameBn: NAME_BN, address: "Valuka, Mymensingh", phone: "01700-000000", eiin: "136124" },
-  reference: "TRX-1", receiptNo: "VBM-004-2026-000001", studentCode: "VBM-0001", studentName: STUDENT,
-  paidAtText: "15 Dec 2026, 10:30", method: "bKash", note: "কৌ র্ক", total: "৳ 3,500.00",
-  lines: [{ label: "মাসিক বেতন · 2026-12", amount: "৳ 3,500.00" }], voided: true, voidReason: "ভুল শিক্ষার্থী",
-});
+const bytes = await buildReceiptPdf({ ...base, voided: true, voidReason: "ভুল শিক্ষার্থী" });
 const coldMs = performance.now() - t0;
 const t1 = performance.now();
-await buildReceiptPdf({ institution: { name: "X" }, receiptNo: "R", studentCode: "S", studentName: "ম্যানেজমেন্ট", paidAtText: "-",
-  method: "cash", note: null, total: "৳ 1.00", lines: [], voided: false, voidReason: null });
+await buildReceiptPdf({ ...base, student: { ...base.student, name: "ম্যানেজমেন্ট" }, note: null, previousDues: null, currentDues: null,
+  voided: false, voidReason: null });
 const warmMs = performance.now() - t1;
 
 const doc = await PDFDocument.load(bytes);
@@ -69,7 +72,8 @@ for (const tok of text.matchAll(/\/(\S+) [\d.]+ Tf|<([0-9A-F]{4})>|\/ActualText 
   else if (tok[2] && cur) { if (!glyphsUsed.has(cur)) glyphsUsed.set(cur, new Set()); glyphsUsed.get(cur).add(parseInt(tok[2], 16)); }
 }
 const actual = [...text.matchAll(/\/ActualText <FEFF([0-9A-F]*)>/g)].map((m) => Buffer.from(m[1], "hex").swap16().toString("utf16le"));
-for (const s of [NAME_BN, `VBM-0001 · ${STUDENT}`, "Total / মোট", "Cancelled / বাতিল: ভুল শিক্ষার্থী"]) ok(`ActualText keeps "${s}" exactly`, actual.includes(s), JSON.stringify(actual.slice(0, 4)));
+for (const s of [STUDENT, NOTE, "Class একাদশ  ·  Section A  ·  Roll 7", "VOIDED — reason: ভুল শিক্ষার্থী", "Three thousand five hundred taka only",
+  "STUDENT COPY", "OFFICE COPY", "Previous dues", "Remaining dues"]) ok(`ActualText keeps "${s}" exactly`, actual.includes(s), JSON.stringify(actual.slice(0, 4)));
 
 for (const f of fonts) {
   const base = f.get(PDFName.of("BaseFont")).asString();
@@ -109,6 +113,7 @@ for (const f of fonts) {
   })());
 }
 
+ok("receipt: A4, one page with both copies", doc.getPageCount() === 1 && Math.round(page.getWidth()) === 595 && Math.round(page.getHeight()) === 842);
 ok(`receipt PDF is small (${(bytes.length / 1024).toFixed(1)} KB)`, bytes.length < 60 * 1024);
 
 console.log(failed ? `pdf-text: ${failed} failed, ${passed} passed` : `pdf-text: ${passed} passed (receipt ${(bytes.length / 1024).toFixed(1)} KB; builds ${coldMs.toFixed(0)} ms + ${warmMs.toFixed(0)} ms)`);

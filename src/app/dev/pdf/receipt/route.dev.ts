@@ -1,25 +1,31 @@
 import { NextResponse } from "next/server";
-import { buildReceiptPdf } from "@/lib/pdf/receipt";
+import { buildReceiptPdf, type ReceiptData } from "@/lib/pdf/receipt";
 
 export const runtime = "nodejs";
 
-// Dev-only sample receipt (not compiled in production: `*.dev.ts`). Invented student and amounts; nothing is read from
-// or written to any database. ?void=1 shows the cancelled stamp. Used to check Bengali shaping in real PDF viewers.
+// Dev-only sample receipt (not compiled in production: `*.dev.ts`). A fictional institution (SMP-000) and invented
+// amounts; nothing is read from or written to any database. ?void=1 shows the VOID copy, ?many=1 a long list.
 export async function GET(req: Request) {
-  const voided = new URL(req.url).searchParams.get("void") === "1";
+  const q = new URL(req.url).searchParams;
+  const voided = q.get("void") === "1";
+  const many = q.get("many") === "1";
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const d: ReceiptData = {
+    institution: { name: "Sample Business Management College", address: "Station Road, Valuka, Mymensingh (2nd floor)", phone: "01700-000000", eiin: "000000" },
+    receiptNo: "SMP-000-2026-000123", dateText: "16 Dec 2026, 10:30",
+    student: { name: "নুসরাত জাহান ক্ষমা", code: "2026-0012", className: "11 (HSC BMT)", section: "A", roll: "12" },
+    lines: many
+      ? months.map((m) => ({ label: "Monthly Tuition Fee", period: `${m} 2026`, amount: "1500.00", part: false }))
+      : [{ label: "Monthly Tuition Fee", period: "Oct 2026", amount: "800.00", part: false },
+         { label: "Monthly Tuition Fee", period: "Nov 2026", amount: "1500.00", part: false },
+         { label: "Form Fill-up Fee", period: "Nov 2026", amount: "2000.00", part: true }],
+    total: many ? "18000.00" : "4300.00", method: "bKash", reference: "TRX-88231947",
+    previousDues: many ? "18000.00" : "7300.00", currentDues: many ? "0.00" : "3000.00",
+    note: "অক্টোবর ও নভেম্বরের বেতন", receivedBy: "Kamal Hossain", printedAt: "16 Dec 2026, 10:31",
+    voided, voidReason: voided ? "ভুল শিক্ষার্থীর নামে আদায় (wrong student)" : null,
+  };
   const t0 = performance.now();
-  const pdf = await buildReceiptPdf({
-    institution: { name: "Valuka Business Management College", nameBn: "ভালুকা বিজনেস ম্যানেজমেন্ট কলেজ",
-      address: "Square Masterbari, Valuka, Mymensingh (Care Aid Hospital building, 2nd floor)", phone: "01700-000000", eiin: "136124" },
-    reference: "TRX-88231947", receiptNo: "VBM-004-2026-000123", studentCode: "VBM-0042", studentName: "শিক্ষার্থী নমুনা ক্ষুদ্র স্ত্রী",
-    paidAtText: "15 Dec 2026, 10:30", method: "bKash", note: "ম্যানেজমেন্ট বিভাগ · স্ট্রিম ক্ষ ন্ট জ্ঞ ন্ত্র র্ক কৌ",
-    total: "৳ 3,500.00",
-    lines: [
-      { label: "মাসিক বেতন · 2026-12", amount: "৳ 2,500.00" },
-      { label: "পরীক্ষা ফি (Exam fee) · 2026-12", amount: "৳ 1,000.00" },
-    ],
-    voided, voidReason: voided ? "ভুল শিক্ষার্থীর নামে আদায়" : null,
-  });
+  const pdf = await buildReceiptPdf(d);
   return new NextResponse(Buffer.from(pdf), {
     headers: { "Content-Type": "application/pdf", "Content-Disposition": "inline; filename=\"sample-receipt.pdf\"",
       "Cache-Control": "no-store", "X-Build-Ms": (performance.now() - t0).toFixed(1) },
