@@ -283,8 +283,8 @@ grant execute on function preview_student_import(jsonb) to authenticated;
 create function import_students(p_rows jsonb, p_note text, p_expected_total numeric, p_past_ok boolean, p_request_id uuid)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare v_inst uuid := _my_inst_or_forbid(); v_note text := _text(p_note, 3, 300, 'note'); v_done jsonb; v_month date := _this_month();
-  r record; v_total numeric(14,2); v_new int; v_skip int; v_charges numeric(14,2); v_opening numeric(14,2); v_next int; v_code text;
-  v_id uuid; v_result jsonb; w record; v_fees jsonb; v_obl int; v_expect int;
+  r record; v_total numeric(14,2); v_new int; v_skip int; v_charges numeric(14,2); v_opening numeric(14,2); v_next int;
+  v_result jsonb; w record; v_obl int; v_expect int;
 begin
   if p_request_id is null then raise exception 'invalid_request'; end if;
   select result into v_done from bulk_requests where id = p_request_id and institution_id = v_inst and kind = 'student_import';
@@ -311,41 +311,58 @@ begin
     from (select student_code as x from students where institution_id = v_inst and student_code ~* '^IMP-\d{1,9}$'
           union all select code from _imp where code ~* '^IMP-\d{1,9}$') c;
 
-  for r in select * from _imp where existing_id is null order by line loop
-    if r.code is null then
-      v_next := v_next + 1; v_code := 'IMP-' || lpad(v_next::text, 4, '0');
-    else
-      v_code := r.code;
-    end if;
-    perform pg_advisory_xact_lock(hashtext('student_code:' || v_inst::text || lower(v_code)));
-    if exists (select 1 from students where institution_id = v_inst and lower(student_code) = lower(v_code)) then
-      raise exception 'duplicate_student_code';
-    end if;
-    insert into students (institution_id, student_code, full_name, class_id, section, roll, guardian_phone, admitted_on)
-    values (v_inst, v_code, r.name, r.class_id, r.section, r.roll, r.phone, r.admitted_on)
-    returning id into v_id;
-    insert into student_class_history (institution_id, student_id, to_class_id, kind, effective_month, batch_id, changed_by)
-    values (v_inst, v_id, r.class_id, 'admission', r.fee_start, p_request_id, auth.uid());
-    insert into fee_assignments (institution_id, student_id, fee_type_id, amount, start_month)
-    select v_inst, v_id, cf.fee_type_id, coalesce(r.monthly_amount, cf.amount), r.fee_start
-      from class_fees cf join fee_types ft on ft.id = cf.fee_type_id and ft.is_active and ft.frequency = 'monthly' and not ft.admission_only
-     where cf.class_id = r.class_id and cf.institution_id = v_inst;
-    if r.fee_start <= v_month then
-      v_obl := _generate(v_month, v_inst, v_id);
-      select count(*)::int into v_expect from fee_assignments where student_id = v_id;
-      if r.per_month > 0 and v_obl <> v_expect * r.months_now then raise exception 'preview_changed'; end if;
-    end if;
-    if r.previous_balance is not null then
-      w := _opening_balance(v_inst, v_id, r.previous_balance, v_note);
-    end if;
-    select coalesce(jsonb_object_agg(f.name, fa.amount order by f.name), '{}') into v_fees
-      from fee_assignments fa join fee_types f on f.id = fa.fee_type_id where fa.student_id = v_id and f.frequency <> 'opening_balance';
-    perform _audit(v_inst, 'student_create', v_id, jsonb_build_object('name', r.name, 'student_code', v_code,
-      'class', r.class_name, 'admitted_on', r.admitted_on, 'fees_from', r.fee_start, 'fees', v_fees, 'existing', true,
-      'months', case when r.fee_start < v_month then r.months_now end,
-      'total', case when r.fee_start < v_month then r.charges end,
-      'previous_balance', r.previous_balance::numeric(12,2), 'import', p_request_id));
+  -- Set-based from here (a loop of 500 single inserts measured ≈ 2 s on Postgres): one statement per table.
+  drop table if exists _imc;
+  create temp table _imc on commit drop as
+    select i.*, gen_random_uuid() as sid,
+           coalesce(i.code, 'IMP-' || lpad((v_next + row_number() over (partition by i.code is null order by i.line))::text, 4, '0')) as scode
+      from _imp i where i.existing_id is null;
+  -- Same lock as create_student, taken in code order (no deadlock between two imports), then one check for all codes.
+  perform pg_advisory_xact_lock(hashtext('student_code:' || v_inst::text || lower(scode))) from (select scode from _imc order by lower(scode)) c;
+  if exists (select 1 from _imc c join students s on s.institution_id = v_inst and lower(s.student_code) = lower(c.scode)) then
+    raise exception 'duplicate_student_code';
+  end if;
+
+  insert into students (id, institution_id, student_code, full_name, class_id, section, roll, guardian_phone, admitted_on)
+  select sid, v_inst, scode, name, class_id, section, roll, phone, admitted_on from _imc order by line;
+  insert into student_class_history (institution_id, student_id, to_class_id, kind, effective_month, batch_id, changed_by)
+  select v_inst, sid, class_id, 'admission', fee_start, p_request_id, auth.uid() from _imc;
+  insert into fee_assignments (institution_id, student_id, fee_type_id, amount, start_month)
+  select v_inst, c.sid, cf.fee_type_id, coalesce(c.monthly_amount, cf.amount), c.fee_start
+    from _imc c join class_fees cf on cf.class_id = c.class_id and cf.institution_id = v_inst
+    join fee_types ft on ft.id = cf.fee_type_id and ft.is_active and ft.frequency = 'monthly' and not ft.admission_only;
+  -- The months up to now: _generate's rule (monthly, start … current month; active student of an active institution),
+  -- for these students only.
+  insert into fee_obligations (institution_id, assignment_id, student_id, period, amount_due)
+  select fa.institution_id, fa.id, fa.student_id, gs::date, fa.amount
+    from _imc c join fee_assignments fa on fa.student_id = c.sid
+    join institutions i on i.id = fa.institution_id and i.status = 'active'
+    cross join lateral generate_series(fa.start_month, v_month, interval '1 month') gs
+   where fa.start_month <= v_month
+  on conflict (assignment_id, period) do nothing;
+  get diagnostics v_obl = row_count;
+  select coalesce(sum(n.k * c.months_now), 0)::int into v_expect
+    from _imc c cross join lateral (select count(*) as k from fee_assignments fa where fa.student_id = c.sid) n;
+  if v_obl <> v_expect or (select coalesce(sum(o.amount_due), 0) from fee_obligations o join _imc c on c.sid = o.student_id) <> v_charges then
+    raise exception 'preview_changed';
+  end if;
+  -- Previous balance: 024's single writer (system category, the month before every charge), one per student.
+  for r in select sid, previous_balance from _imc where previous_balance is not null order by sid loop
+    w := _opening_balance(v_inst, r.sid, r.previous_balance, v_note);
   end loop;
+  -- One audit row per student (like a single admission), then one for the batch.
+  insert into audit_logs (actor_id, institution_id, action, entity, entity_id, details)
+  select auth.uid(), v_inst, 'student_create', 'student', c.sid::text, jsonb_strip_nulls(jsonb_build_object('name', c.name,
+      'student_code', c.scode, 'class', c.class_name, 'admitted_on', c.admitted_on, 'fees_from', c.fee_start, 'fees', f.fees,
+      'existing', true, 'months', case when c.fee_start < v_month then c.months_now end,
+      'total', case when c.fee_start < v_month then c.charges end,
+      'previous_balance', c.previous_balance::numeric(12,2), 'import', p_request_id))
+    from _imc c cross join lateral (
+      select coalesce(jsonb_object_agg(ft.name, fa.amount order by ft.name), '{}') as fees
+        from fee_assignments fa join fee_types ft on ft.id = fa.fee_type_id
+       where fa.student_id = c.sid and ft.frequency <> 'opening_balance') f
+   order by c.line;
+  drop table _imc;
 
   v_result := jsonb_build_object('created', v_new, 'skipped', v_skip, 'charges', v_charges::text, 'opening', v_opening::text,
     'total', v_total::text, 'batch', p_request_id);

@@ -405,5 +405,54 @@ const rev = (sid, ps) => `select reverse_remittance('${sid}', 'Money never reach
     (await q(`select count(*)::int n from expenses where client_request_id='${rqh}'`))[0].n === 1, JSON.stringify(dupH.filter(x=>!x.ok).slice(0,1)));
 }
 
+// C19 (028): existing-students import under races — the same file with 6 different request ids imports each student
+// once (the others see a changed preview and write nothing); one request id x6 = one result; an import racing a single
+// admission with the same code, payments and a bulk previous balance: no deadlock, codes stay unique.
+{
+  const { adm, inst } = await freshInst();
+  const cls = id(), tu = id(), kid = id();
+  const m = (await q(`select _this_month()::text t, to_char(_this_month() - interval '2 months', 'YYYY-MM') p`))[0];
+  await admin.query(`insert into classes(id,institution_id,name) values ('${cls}','${inst}','C19 class');
+    insert into fee_types(id,institution_id,name,frequency,default_amount) values ('${tu}','${inst}','Tuition C19','monthly',1000);
+    insert into class_fees(institution_id,class_id,fee_type_id,amount) values ('${inst}','${cls}','${tu}',1000);
+    insert into students(id,institution_id,student_code,full_name,class_id) values ('${kid}','${inst}','K-1','Kid','${cls}');
+    insert into fee_assignments(institution_id,student_id,fee_type_id,amount,start_month) values ('${inst}','${kid}','${tu}',1000,'${m.t}');
+    select _generate_obligations('${m.t}');`);
+  const rows = Array.from({ length: 40 }, (_, i) => ({ name: `C19 Kid ${i}`, class: "C19 class", roll: String(i + 1), fee_start: i % 2 ? m.t.slice(0, 7) : m.p,
+    ...(i % 4 === 0 ? { previous_balance: "100" } : {}), ...(i === 3 ? { code: "C19-X" } : {}) }));
+  const rj = JSON.stringify(rows).replace(/'/g, "''");
+  const pv = (await race(adm, [`select preview_student_import('${rj}'::jsonb) p`]))[0].rows[0].p;
+  const imp = (rq = id()) => `select import_students('${rj}'::jsonb, 'C19 before Kosh', ${pv.total}, true, '${rq}') r`;
+  let res = await race(adm, [imp(), imp(), imp(), `select create_student('C19-X', 'Hand Made', '${cls}', null, 99) id`,
+    `select record_payment('${kid}', 100, 'cash', null, '${id()}') p`, imp(), imp(), imp()]);
+  check("C19: same file x6 + a single admission + a payment: no deadlock", res.every((r) => r.ok || !/deadlock/.test(r.err)), JSON.stringify(res.map((r) => r.ok || r.err)));
+  const imps = [...res.slice(0, 3), ...res.slice(5)];
+  const won = imps.filter((r) => r.ok);
+  const nStud = (await q(`select count(*)::int n from students where institution_id='${inst}' and full_name like 'C19 Kid %'`))[0].n;
+  const handFirst = res[3].ok;
+  // If the single admission took C19-X first, every import refuses that row (rows_invalid); otherwise exactly one import wins.
+  check("C19: …each student imported at most once; at most one import won",
+    won.length <= 1 && (won.length === 1 ? nStud === 40 : nStud === 0) && (handFirst || won.length === 1),
+    `won=${won.length} n=${nStud} hand=${handFirst} ${JSON.stringify(imps.map((r) => r.ok || r.err))}`);
+  check("C19: …the losers refused cleanly (preview changed / rows invalid / code taken), nothing half-written",
+    imps.filter((r) => !r.ok).every((r) => /preview_changed|rows_invalid|duplicate_student_code/.test(r.err)), JSON.stringify(imps.map((r) => r.ok || r.err)));
+  check("C19: …student codes unique (case ignored)", (await q(`select count(*)::int n from (select lower(student_code) c from students where institution_id='${inst}' group by 1 having count(*) > 1) d`))[0].n === 0);
+  check("C19: …the payment went through", res[4].ok, res[4].err);
+  const ob = (await q(`select count(*)::int n from fee_obligations o join fee_assignments fa on fa.id=o.assignment_id join fee_types ft on ft.id=fa.fee_type_id
+     where o.institution_id='${inst}' and ft.frequency='opening_balance'`))[0].n;
+  check("C19: …one previous balance per imported student who had one", ob === (won.length ? 10 : 0), `ob=${ob}`);
+  // one request id x6 → one result, written once (fresh file so it has something to write)
+  const rows2 = Array.from({ length: 20 }, (_, i) => ({ name: `C19 Late ${i}`, class: "C19 class", roll: String(200 + i), fee_start: m.t.slice(0, 7) }));
+  const rj2 = JSON.stringify(rows2).replace(/'/g, "''");
+  const pv2 = (await race(adm, [`select preview_student_import('${rj2}'::jsonb) p`]))[0].rows[0].p;
+  const rq = id();
+  res = await race(adm, Array.from({ length: 6 }, () => `select import_students('${rj2}'::jsonb, 'C19 before Kosh', ${pv2.total}, false, '${rq}') r`));
+  check("C19: one request id x6 → same result, 20 students once, one summary audit row",
+    res.every((r) => r.ok) && new Set(res.map((r) => JSON.stringify(r.rows[0].r))).size === 1
+    && (await q(`select count(*)::int n from students where institution_id='${inst}' and full_name like 'C19 Late %'`))[0].n === 20
+    && (await q(`select count(*)::int n from audit_logs where action='student_import' and details->>'request'='${rq}'`))[0].n === 1,
+    JSON.stringify(res.map((r) => r.ok || r.err)));
+}
+
 await admin.end();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
