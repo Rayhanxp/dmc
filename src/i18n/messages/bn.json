@@ -472,7 +472,44 @@
       "students": "শিক্ষার্থী",
       "studentsSub": "{n} জন সক্রিয়"
     },
-    "chartSub": "এই প্রতিষ্ঠান · {year}"
+    "chartSub": "এই প্রতিষ্ঠান · {year}",
+    "view": {
+      "back": "সব প্রতিষ্ঠান",
+      "admins": "{count, plural, other {অ্যাডমিন}}: {names}",
+      "noAdmin": "এখনো কোনো অ্যাডমিন নেই",
+      "viewOnly": "শুধু দেখা · আদায় করেন প্রতিষ্ঠান অ্যাডমিন",
+      "kActive": "সক্রিয় শিক্ষার্থী",
+      "kClasses": "{count, plural, other {{n}টি শ্রেণি}}",
+      "kCollected": "{year} সালে আদায়",
+      "kMonth": "{month}: {amount}",
+      "kDues": "মোট বকেয়া",
+      "kOwing": "{count, plural, other {{n} জন শিক্ষার্থী}}",
+      "kExpenses": "খরচ ({year})",
+      "kRemitted": "পাঠানো {amount}",
+      "tabsAria": "প্রতিষ্ঠানের অংশ",
+      "tab": {
+        "summary": "সারসংক্ষেপ",
+        "classes": "শ্রেণি",
+        "students": "শিক্ষার্থী",
+        "payments": "পেমেন্ট"
+      },
+      "classesTitle": "শ্রেণি অনুযায়ী শিক্ষার্থী ও বকেয়া",
+      "classesSub": "{active} জন সক্রিয় শিক্ষার্থী · {n} জনের কাছে বকেয়া {due}",
+      "noClasses": "এখনো কোনো শ্রেণিতে শিক্ষার্থী বা বকেয়া নেই",
+      "colActive": "সক্রিয় শিক্ষার্থী",
+      "colOpen": "খুলুন",
+      "seeStudents": "শিক্ষার্থী দেখুন",
+      "classesNote": "বকেয়া = এ পর্যন্ত ধার্য সব ফি থেকে আদায় ও মওকুফ বাদে। শিক্ষার্থী বা বকেয়া আছে এমন খোলা শ্রেণি দেখানো হয়েছে।",
+      "payStatusAria": "পেমেন্টের অবস্থা",
+      "pay": {
+        "all": "সব",
+        "confirmed": "নিশ্চিত",
+        "voided": "বাতিল"
+      },
+      "colStudent": "শিক্ষার্থী",
+      "noPayments": "এখানে কোনো পেমেন্ট নেই",
+      "paymentsNote": "নতুনগুলো আগে। রসিদ PDF হিসেবে খোলে (শুধু দেখা); বাতিল করেন প্রতিষ্ঠান অ্যাডমিন।"
+    }
   },
   "admins": {
     "title": "অ্যাডমিন",
@@ -1397,7 +1434,12 @@
       "neverChange": "কখনো বদলায় না",
       "take": "পেমেন্ট নিন",
       "statement": "স্টেটমেন্ট প্রিন্ট",
-      "statementAria": "প্রিন্টের জন্য হিসাব বিবরণী (PDF) খুলুন"
+      "statementAria": "প্রিন্টের জন্য হিসাব বিবরণী (PDF) খুলুন",
+      "backTo": "{name} · শিক্ষার্থী",
+      "viewOnly": "শুধু দেখা",
+      "viewOnlyNote": "শুধু দেখা: টাকা নেওয়া, বাতিল, মওকুফ আর এই শিক্ষার্থীর যেকোনো পরিবর্তন করেন প্রতিষ্ঠান অ্যাডমিন।",
+      "openReceiptAria": "রসিদ {receipt} খুলুন (PDF)",
+      "downloadReceiptAria": "রসিদ {receipt} নামান (PDF)"
     },
     "errors": {
       "fix": "চিহ্নিত ঘরগুলো ঠিক করুন।",

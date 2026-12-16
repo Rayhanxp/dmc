@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth";
+import { exportScope } from "@/lib/export-scope";
 import { readListParams } from "@/lib/students-data";
 import { dhakaToday } from "@/lib/period";
 
@@ -25,12 +26,15 @@ const dhakaDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "
 
 export async function GET(req: Request) {
   const me = await getSessionProfile();
-  if (!me || me.role !== "institution_admin" || !me.institutionId || !me.passwordSetAt) return new NextResponse("Forbidden", { status: 403 });
-  const p = readListParams(Object.fromEntries(new URL(req.url).searchParams));
+  const url = new URL(req.url);
+  const sb = await createClient();
+  // The Institution Admin's own institution, or (Super Admin, read only) the one named by ?inst=.
+  const scope = await exportScope(me, url, sb);
+  if (!scope) return new NextResponse("Forbidden", { status: 403 });
+  const p = readListParams(Object.fromEntries(url.searchParams));
   const t = await getTranslations("students.export");
   const ts = await getTranslations("students.status");
-  const sb = await createClient();
-  const { data: classes, error: ce } = await sb.from("classes").select("id, name").limit(500);
+  const { data: classes, error: ce } = await sb.from("classes").select("id, name").eq("institution_id", scope.inst).limit(500);
   if (ce) { console.error("export classes failed:", ce.message); return new NextResponse("Error", { status: 500 }); }
   const className = new Map((classes ?? []).map((c) => [c.id as string, c.name as string]));
   const head = ["code", "name", "class", "section", "roll", "status", "guardian", "phone", "due", "dueItems", "oldestDue", "lastPayment"] as const;
@@ -43,7 +47,7 @@ export async function GET(req: Request) {
         for (let offset = 0; offset < MAX_ROWS; offset += PAGE) {
           const { data, error } = await sb.rpc("student_list", {
             p_class: p.classId, p_section: p.section, p_status: p.status === "all" ? null : p.status, p_q: p.q,
-            p_limit: PAGE, p_offset: offset, p_inst: me.institutionId, p_dues_only: p.duesOnly,
+            p_limit: PAGE, p_offset: offset, p_inst: scope.inst, p_dues_only: p.duesOnly,
           });
           if (error) throw new Error(error.message);
           const rows = (data ?? []) as LR[];
@@ -63,7 +67,7 @@ export async function GET(req: Request) {
     },
   });
   return new NextResponse(stream, {
-    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="students-${dhakaToday()}.csv"`,
+    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="students-${scope.tag}${dhakaToday()}.csv"`,
       "Cache-Control": "private, no-store" },
   });
 }

@@ -91,7 +91,7 @@ p = await one(SA, `select institution_view('${IA}')`);
 const src = await as(SA, `select s.students_active, s.students_total, s.outstanding_dues, s.students_owing, f.available
   from v_institution_stats s join v_institution_financials f using (institution_id) where institution_id = '${IA}'`);
 const sv = src.rows[0];
-check("SA: institution_view profile + classes", p?.profile?.code === "AAA-001" && p.classes === 2, JSON.stringify(p).slice(0, 300));
+check("SA: institution_view profile + classes + admin names", p?.profile?.code === "AAA-001" && p.classes === 2 && JSON.stringify(p.admins) === '["Kamal Hossain"]', JSON.stringify(p).slice(0, 300));
 check("SA: institution_view = v_institution_stats", p?.stats?.students_active === sv.students_active && p.stats.students_total === sv.students_total
   && Number(p.stats.outstanding) === Number(sv.outstanding_dues) && p.stats.owing === sv.students_owing && Number(p.stats.outstanding) > 0, JSON.stringify([p?.stats, sv]));
 check("SA: institution_view year figures", Number(p?.year?.collections) === 3000 && Number(p.year.expenses) === 200 && Number(p.year.other_income) === 500

@@ -23,6 +23,8 @@ language sql stable security invoker set search_path = public as $$
       'status', i.status, 'status_reason', i.status_reason, 'created_at', i.created_at),
     'today', d.today,
     'classes', (select count(*) from classes c where c.institution_id = i.id and c.archived_at is null),
+    'admins', coalesce((select jsonb_agg(p.full_name order by p.full_name) from institution_admins ia
+      join profiles p on p.id = ia.user_id and p.is_active where ia.institution_id = i.id), '[]'),
     -- All time, as of today.
     'stats', (select jsonb_build_object('students_total', s.students_total, 'students_active', s.students_active,
         'outstanding', s.outstanding_dues, 'owing', s.students_owing, 'billed_total', s.billed_total, 'month_collection', s.month_collection)

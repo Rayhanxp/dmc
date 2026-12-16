@@ -472,7 +472,44 @@
       "students": "Students",
       "studentsSub": "{n} active"
     },
-    "chartSub": "This institution · {year}"
+    "chartSub": "This institution · {year}",
+    "view": {
+      "back": "All institutions",
+      "admins": "{count, plural, one {Admin} other {Admins}}: {names}",
+      "noAdmin": "No admin yet",
+      "viewOnly": "View only · collection is done by the Institution Admin",
+      "kActive": "Active students",
+      "kClasses": "{count, plural, one {{n} class} other {{n} classes}}",
+      "kCollected": "Collected in {year}",
+      "kMonth": "{month}: {amount}",
+      "kDues": "Total dues",
+      "kOwing": "{count, plural, one {{n} student} other {{n} students}}",
+      "kExpenses": "Expenses ({year})",
+      "kRemitted": "Remitted {amount}",
+      "tabsAria": "Institution sections",
+      "tab": {
+        "summary": "Summary",
+        "classes": "Classes",
+        "students": "Students",
+        "payments": "Payments"
+      },
+      "classesTitle": "Students and dues by class",
+      "classesSub": "{active} active students · {due} due across {n} students",
+      "noClasses": "No class has students or dues yet",
+      "colActive": "Active students",
+      "colOpen": "Open",
+      "seeStudents": "See students",
+      "classesNote": "Outstanding = everything charged so far minus what is paid and what is waived. Open classes with students or dues are shown.",
+      "payStatusAria": "Payment status",
+      "pay": {
+        "all": "All",
+        "confirmed": "Confirmed",
+        "voided": "Voided"
+      },
+      "colStudent": "Student",
+      "noPayments": "No payments here",
+      "paymentsNote": "Newest first. A receipt opens as a PDF (read only); voiding is done by the Institution Admin."
+    }
   },
   "admins": {
     "title": "Admins",
@@ -1397,7 +1434,12 @@
       "neverChange": "never change",
       "take": "Take payment",
       "statement": "Print statement",
-      "statementAria": "Open the statement of account (PDF) to print"
+      "statementAria": "Open the statement of account (PDF) to print",
+      "backTo": "{name} · Students",
+      "viewOnly": "View only",
+      "viewOnlyNote": "View only: taking payments, voids, waivers and every change to this student are done by the Institution Admin.",
+      "openReceiptAria": "Open receipt {receipt} (PDF)",
+      "downloadReceiptAria": "Download receipt {receipt} (PDF)"
     },
     "errors": {
       "fix": "Please fix the marked fields.",
