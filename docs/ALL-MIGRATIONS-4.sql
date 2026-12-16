@@ -2745,6 +2745,7 @@ begin
   fin as materialized (select * from _financials(v_inst))
   select jsonb_build_object(
     'today', v_today,
+    'institution', (select jsonb_build_object('name', i.name, 'name_bn', i.name_bn, 'code', i.code) from institutions i where i.id = v_inst),
     'collections', (select jsonb_build_object(
         'today', today_sum::numeric(14,2), 'today_count', today_n,
         'month', month_sum::numeric(14,2), 'month_count', month_n,
