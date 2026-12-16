@@ -18,7 +18,7 @@ export type AuditViewProps = {
 
 /** Keys in the order they read best; long free text (reason, note, address) goes on its own line. */
 const ORDER = ["code", "student_code", "name", "name_bn", "count", "names", "level", "sort_order", "frequency", "receipt_no", "ps_no", "amount", "method", "period", "paid_on", "approved_at", "reference", "kind", "category", "source", "paid_by", "date",
-  "status", "class", "section", "fee", "from", "to", "month", "fees_from", "admitted_on", "months", "students", "total", "admission_only", "full_name", "eiin", "board_college_code", "established_year", "phone"] as const;
+  "status", "class", "section", "fee", "from", "to", "month", "fees_from", "admitted_on", "months", "students", "total", "existing", "previous_balance", "created", "skipped", "charges", "opening", "admission_only", "full_name", "eiin", "board_college_code", "established_year", "phone"] as const;
 const LONG = ["changes", "fees", "before", "after", "reason", "note", "address"] as const;
 const STUDENT_STATUS = new Set(["active", "inactive", "graduated"]);
 
@@ -40,7 +40,7 @@ export function AuditDetails({ d, locale }: { d: Record<string, unknown>; locale
     if (Array.isArray(v)) return v.map((x) => String(x)).join(", ");
     if (typeof v === "object") return String(JSON.stringify(v));
     const s = String(v);
-    if (k === "amount" || k === "total") return <span className="num">{formatBDTFixed(s)}</span>;
+    if (k === "amount" || k === "total" || k === "previous_balance" || k === "charges" || k === "opening") return <span className="num">{formatBDTFixed(s)}</span>;
     if (typeof v === "boolean") return v ? t("yes") : t("no");
     if (k === "method") return tm.has(s as "cash") ? tm(s as "cash") : s;
     if (k === "frequency") return s === "monthly" ? tf("monthly") : s === "one_time" ? tf("oneTime") : s;

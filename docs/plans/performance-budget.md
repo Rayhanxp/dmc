@@ -142,6 +142,22 @@ the payments sum once per output column that used it (inlined CTE; 56 → 13 ms,
 `institution_period_totals` for every institution and filtered afterwards (new optional `p_inst`). Before these, void
 payment took 53 ms on PGlite and `institution_view` 421 ms.
 
+### 5.3d additions (existing students CSV import, 500 rows into the 6,000-student institution)
+The file: 500 rows over 12 classes, 1 in 5 with a monthly fee override, 1 in 3 with a previous balance, 1 in 4
+starting three months back (125 rows with past months). Budget from the brief: 500 rows < 2 s.
+| Step | Budget | PGlite | Postgres 16 |
+|---|---|---|---|
+| Preview (`preview_student_import`, parse + validate + charges, median of 5) | 2 s | 93 ms | 66 ms |
+| Confirm (`import_students`: 500 students, history, 500 monthly fee assignments, 875 month dues, 167 opening balances, 500 audit rows) | 2 s | 1,364 ms | 922 ms |
+| Same file again: preview (all 500 already there) / confirm (0 created) | 2 s | 88 / 94 ms | 64 / 68 ms |
+
+Queries per page (B4): `/students/import` = layout + 1 (classes); preview and confirm are one RPC each.
+
+Found by the 5.3d run (fixed in 028 before it was applied anywhere): the first `import_students` went row by row
+(per-row duplicate-code check without an index on `lower(student_code)` = a scan of 6,000 students per row, plus
+`_generate` and `_audit` per row) and took 2,055 ms on Postgres. It is now set-based (one insert per table, one
+duplicate check, dues inserted with the same rule as `_generate`, then checked against the preview's total).
+
 ### Decision (developer, after PR #20): no stored per-student balance for now
 Dues stay **computed from obligations** (one source of truth: due − confirmed payments − waivers). No `students.balance`
 column, no summary table: a stored copy can drift (void, waiver, concurrency) and the numbers above are within budget.

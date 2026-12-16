@@ -4,7 +4,7 @@
 
 export type CsvRow = { code: string; amount: string; note?: string };
 
-function splitLine(line: string, sep: string): string[] {
+export function splitLine(line: string, sep: string): string[] {
   const out: string[] = [];
   let cur = "", q = false;
   for (let i = 0; i < line.length; i++) {

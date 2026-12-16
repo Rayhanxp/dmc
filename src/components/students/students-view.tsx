@@ -68,6 +68,7 @@ export function StudentsView({ data, p, months, locale, basePath: listPath = "/s
       {ro ? <div className="ro-bar"><p className="hint">{overview}</p>{exportLink}</div>
         : <PageHeader title={t("title")} sub={overview} actions={<>
         {exportLink}
+        <Link className={btnClass({})} href="/students/import"><Icon name="upload" /><span>{t("importLink")}</span></Link>
         <ChargeClassButton classes={data.classes} feeTypes={data.feeTypes} sections={data.sections} months={months!} defaultClass={p.classId ?? undefined} sample={chargeSample} />
         <AddStudentButton classes={data.classes} feeTypes={data.feeTypes} months={months!} defaultClass={p.classId ?? undefined} />
       </>} />}

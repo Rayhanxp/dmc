@@ -277,7 +277,7 @@ select.in { appearance: none; padding-right: 34px; background-image: url("data:i
 .seg > a:hover, .seg > button:hover { color: var(--tx); }
 .seg > .on { background: var(--sf); color: var(--tx); box-shadow: var(--sh); }
 :root[data-theme="dark"] .seg > .on { box-shadow: 0 0 0 1px var(--bd); }
-.seg.full { display: flex; } .seg.full > a, .seg.full > button { flex: 1; text-align: center; padding: 7px 10px; }
+.seg.full { display: flex; } .seg.full > a, .seg.full > button, .seg.full > .seg-o { flex: 1; text-align: center; padding: 7px 10px; }
 .seg.full.rv-quick { flex-wrap: nowrap; } .seg.full.rv-quick > button { flex: 1 1 0; min-width: 0; white-space: normal; padding: 7px 6px; line-height: 1.3; } /* reject quick reasons: one row, long labels wrap inside (Modals.dc.html) */
 .tabs { display: flex; gap: 4px; padding: 0 16px; overflow-x: auto; overflow-y: hidden; box-shadow: inset 0 -1px 0 var(--bd); }
 /* Underline drawn with inset shadows, not border + negative margin: nothing pokes outside the box, so no stray scrollbar. */
@@ -801,6 +801,7 @@ label.co-row { cursor: pointer; } label.co-row:hover { background: var(--sf2); }
 fieldset.fl { border: 0; padding: 0; margin: 0; min-width: 0; }
 fieldset.fl > legend { font-size: 12.5px; font-weight: 500; padding: 0; margin-bottom: 6px; }
 .fl > .seg { align-self: flex-start; }
+.fl > .seg.full { align-self: stretch; }
 .co-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .co-side { flex: 1 1 380px; min-width: 0; max-width: 480px; display: flex; flex-direction: column; gap: 14px; }
 .co-ph { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -867,6 +868,7 @@ fieldset.fl > legend { font-size: 12.5px; font-weight: 500; padding: 0; margin-b
   .ob-tbl tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; padding: 12px 14px; border-bottom: 1px solid var(--bd); }
   .ob-tbl tr > * { display: block; padding: 0; border: 0; text-align: left; }
   .ob-tbl tr > th[scope="row"] { grid-column: 1 / -1; }
+  .t.ob-tbl tbody tr > th[scope="row"] { padding: 0; border: 0; } /* beats .t tbody th, so the card's title lines up */
   .ob-tbl tr > td.ob-line { display: none; }
   .ob-tbl tr > td[colspan] { grid-column: 1 / -1; }
 }
@@ -1010,3 +1012,21 @@ tr.fe-voided > td, tr.fe-voided > th { background: var(--sf2); }
 .sp-last { display: flex; flex-wrap: wrap; gap: 0 8px; min-width: 0; }
 .sp-last > a { overflow-wrap: anywhere; }
 .sp-main .for-c { min-width: 160px; max-width: 280px; }
+
+/* 5.3d — existing-students import (/students/import) */
+.stack8 { display: flex; flex-direction: column; gap: 8px; }
+.si-cols > summary { cursor: pointer; font-size: 13px; font-weight: 500; width: fit-content; }
+.si-cols[open] > summary { margin-bottom: 10px; }
+.si-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0 0 10px; font-size: 13px; }
+.si-dl > div { display: contents; }
+.si-dl dt { color: var(--tx); font-weight: 500; }
+.si-dl dd { margin: 0; color: var(--mu); }
+.si-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.si-sum > div { padding: 10px 12px; border: 1px solid var(--bd); border-radius: 10px; background: var(--sf2); }
+.si-sum dt { font-size: 12px; color: var(--mu); }
+.si-sum dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; }
+@media (max-width: 759px) {
+  .si-dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .si-dl dd { margin-bottom: 8px; }
+  .si-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

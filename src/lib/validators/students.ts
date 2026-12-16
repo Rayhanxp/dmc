@@ -32,6 +32,8 @@ export const newStudentSchema = z.object({
   feesFrom: z.string().regex(MONTH, "validation.month"),
   /** When fees start in a past month: the total the admin confirmed in the preview (SQL refuses a different plan). */
   backfillTotal: moneyText.optional(),
+  /** Existing student (already paid admission/registration): no admission-only fee, fees from this month (028). */
+  existing: z.boolean().optional(),
   fees: z.array(z.object({ feeTypeId: uuid, amount: moneyText })).max(50)
     .refine((a) => new Set(a.map((f) => f.feeTypeId)).size === a.length, "validation.invalid"),
 });

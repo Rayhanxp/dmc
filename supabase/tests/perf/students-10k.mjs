@@ -354,6 +354,32 @@ await measure("SA: read-only profile", `select student_profile('${pick.id}')`, "
   const ms = performance.now() - s0;
   results.push({ name: "Record expense (cap check)", budget: BUDGET_MS, median: ms, exe: ms, scans: ["(single write, timed once)"], ok: ms <= BUDGET_MS });
 }
+// 5.3d: existing-students import, 500 rows into the biggest institution (6,000 students): preview, confirm (one
+// transaction: 500 students + monthly assignments + past months + 1 in 3 with a previous balance), then the same file
+// again (every row already there: skipped, nothing written). Budget: 2 s each (the brief: 500 rows < 2 s).
+{
+  const cls = (await query(`select name from classes where institution_id = $1 order by sort_order`, [INST])).rows.map((r) => r.name);
+  const rows = Array.from({ length: 500 }, (_, i) => ({
+    name: `Import Kid ${i + 1}`, class: cls[i % cls.length], section: i % 2 ? "B" : "A", roll: String(900 + i),
+    phone: `0171${String(1000000 + i).slice(-7)}`, admitted_on: "2025-01-10", fee_start: i % 4 === 0 ? "2026-09" : "2026-12",
+    ...(i % 5 === 0 ? { monthly_fee: "1000" } : {}), ...(i % 3 === 0 ? { previous_balance: String(300 + i) } : {}),
+  }));
+  const rj = JSON.stringify(rows).replace(/'/g, "''");
+  const pcall = `select preview_student_import('${rj}'::jsonb) p`;
+  const pv = (await query(pcall)).rows[0].p, prev = typeof pv === "string" ? JSON.parse(pv) : pv;
+  await measure(`Import: preview (${prev.count} rows, ${prev.errors} errors)`, pcall, null, null, 2000);
+  const i0 = performance.now();
+  const done = (await query(`select import_students('${rj}'::jsonb, 'perf test: before Kosh', ${prev.total}, true, gen_random_uuid()) r`)).rows[0].r;
+  const ims = performance.now() - i0, dn = typeof done === "string" ? JSON.parse(done) : done;
+  results.push({ name: `Import: confirm (${dn.created} students, ${prev.past_rows} with past months)`, budget: 2000, median: ims, exe: ims,
+    scans: ["(single write, timed once)"], ok: ims <= 2000 && prev.errors === 0 && dn.created === 500 });
+  await measure("Import: same file again (preview, all there)", pcall, null, null, 2000);
+  const a0 = performance.now();
+  const again = (await query(`select import_students('${rj}'::jsonb, 'perf test: before Kosh', 0, false, gen_random_uuid()) r`)).rows[0].r;
+  const ams = performance.now() - a0, ag = typeof again === "string" ? JSON.parse(again) : again;
+  results.push({ name: `Import: same file again (confirm, ${ag.created} created)`, budget: 2000, median: ams, exe: ams, scans: ["(single write, timed once)"],
+    ok: ams <= 2000 && ag.created === 0 && ag.skipped === 500 });
+}
 await exec("reset role");
 
 const pad = (s, w) => String(s).padEnd(w);

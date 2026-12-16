@@ -135,6 +135,7 @@ const CALLS = {
   waive_obligation: `select waive_obligation((select id from fee_obligations where student_id = '${s1}' and period = '2026-05-01'), 'Super Admin tries to waive')`,
   add_opening_balance: `select add_opening_balance('${s1}', 1000, 'Super Admin tries')`,
   add_opening_balances: `select add_opening_balances('[{"code":"S-2","amount":"100"}]'::jsonb, 'Super Admin tries', 100, '${R()}')`,
+  import_students: `select import_students('[{"name":"SA Kid","class":"Class 10","roll":"90","fee_start":"2026-05"}]'::jsonb, 'Super Admin tries', 0, true, '${R()}')`,
   backfill_fee: `select backfill_fee('${s2}', '${tuition}', date '2026-01-01', 3000)`,
   change_student_class: `select change_student_class('${s1}', '${c11}', 'Super Admin tries')`,
   charge_class_fee: `select charge_class_fee('${c10}', null, '${exam}', date '2026-05-01', null, true)`,
