@@ -28,7 +28,14 @@ export const RECEIPT_METHOD: Record<string, string> = { cash: "Cash", bkash: "bK
 
 const INK = rgb(0.06, 0.09, 0.16), MUTE = rgb(0.38, 0.43, 0.51), RULE = rgb(0.82, 0.85, 0.9);
 const BAND = rgb(0.93, 0.94, 0.98), ACCENT = rgb(0.26, 0.22, 0.79), RED = rgb(0.72, 0.1, 0.1);
-const MAX_LINES = 12; // a copy is half a page; more items are summed into one "… more items" line
+const ROW_H = 17; // one fee line; a copy is half a page, so the rows that fit are counted from the space left
+
+/** "Jun 2026" … "Dec 2026" → "Jun–Dec 2026" (same year), else "Dec 2025–Feb 2026": fits the Period column. */
+function span(a: string, b: string): string {
+  if (a === b) return a;
+  const [am, ay] = a.split(" "), [bm, by] = b.split(" ");
+  return ay && ay === by ? `${am}–${bm} ${ay}` : `${a}–${b}`;
+}
 
 type Box = { x: number; y: number; w: number; h: number }; // y = bottom edge (PDF coordinates)
 
@@ -68,33 +75,40 @@ function copy(page: PDFPage, t: PdfText, wm: PDFFont, d: ReceiptData, b: Box, co
   const kv = (k: string, v: string, x: number, yy: number, bold = false) => {
     txt(k, x, yy, 8, { color: MUTE }); txt(fit(v, 9, colW - 74, bold), x + 74, yy, 9, { bold });
   };
-  const classLine = [d.student.className && (/^class\b/i.test(d.student.className) ? d.student.className : `Class ${d.student.className}`), d.student.section && `Section ${d.student.section}`, d.student.roll && `Roll ${d.student.roll}`, d.student.status]
+  const classLine = [d.student.className && (/^class\b/i.test(d.student.className) ? d.student.className : `Class ${d.student.className}`), d.student.section && `Section ${d.student.section}`, d.student.roll && `Roll ${d.student.roll}`]
     .filter(Boolean).join("  ·  ") || "—";
   kv("Received from", d.student.name, L, y, true);
   kv("Student ID", d.student.code, L, y - 13);
   kv("Class", classLine, L, y - 26);
+  // 5.3b: only when the student was not active when paying ("Graduated student" / "Inactive student").
+  if (d.student.status) kv("Status", d.student.status, L, y - 39, true);
   const px = L + colW + 24;
   kv("Date", d.dateText, px, y);
   kv("Payment method", d.method, px, y - 13);
   if (d.reference) kv("Reference", d.reference, px, y - 26);
-  y -= 26 + 20;
+  y -= (d.student.status ? 39 : 26) + 20;
 
   // ── Fee lines
-  const cAmt = R - 6, cPer = R - 120;
+  const cAmt = R - 6, cPer = R - 150;
   page.drawRectangle({ x: L, y: y - 5, width: R - L, height: 16, color: BAND });
   txt("#", L + 6, y, 8, { bold: true, color: MUTE }); txt("Description", L + 22, y, 8, { bold: true, color: MUTE });
   txt("Period", cPer, y, 8, { bold: true, color: MUTE }); txt("Amount (৳)", cAmt, y, 8, { bold: true, color: MUTE, right: true });
   y -= 18;
-  const shown = d.lines.length > MAX_LINES ? d.lines.slice(0, MAX_LINES - 1) : d.lines;
+  // Space below the rows: total (18) + in words (18) + dues box (20 under its baseline), then note/void.
+  // Everything must stay above the signature lines (sy + 16 leaves room to sign), so the rows that fit
+  // are counted here; the rest are summed into one "N more items" line.
+  const below = 56 + (d.note ? 14 : 0) + (d.voided ? 20 : 0);
+  const fits = Math.max(2, Math.floor((y - below - (b.y + m + 30 + 16)) / ROW_H));
+  const shown = d.lines.length > fits ? d.lines.slice(0, fits - 1) : d.lines;
   const row = (n: string, label: string, period: string, amount: string) => {
     txt(n, L + 6, y, 9, { color: MUTE }); txt(fit(label, 9, cPer - L - 30), L + 22, y, 9);
-    txt(period, cPer, y, 9); txt(formatBDTFixed(amount).replace("৳", "").trim(), cAmt, y, 9, { right: true });
+    txt(fit(period, 9, cAmt - cPer - 62), cPer, y, 9); txt(formatBDTFixed(amount).replace("৳", "").trim(), cAmt, y, 9, { right: true });
     y -= 6; hr(L, R, y); y -= 11;
   };
   shown.forEach((l, i) => row(String(i + 1), l.part ? `${l.label} (part)` : l.label, l.period, l.amount));
   if (shown.length < d.lines.length) {
     const rest = d.lines.slice(shown.length);
-    row(String(shown.length + 1), `${rest.length} more items`, `${rest[0].period} – ${rest[rest.length - 1].period}`, sumMoney(rest.map((l) => l.amount)));
+    row(String(shown.length + 1), `${rest.length} more items`, span(rest[0].period, rest[rest.length - 1].period), sumMoney(rest.map((l) => l.amount)));
   }
   txt("Total", cPer, y, 10, { bold: true }); txt(formatBDTFixed(d.total), cAmt, y, 10.5, { bold: true, right: true });
   y -= 5; hr(cPer - 6, R, y, 0.9, INK); y -= 13;

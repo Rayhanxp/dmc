@@ -1674,7 +1674,7 @@
       "profile": "Open student profile",
       "voidRule": "A wrong receipt is voided with a reason: the months it paid become due again, and the receipt stays with a VOID mark. Nothing is deleted.",
       "voided": "Payment voided",
-      "statusNotice": "Paid while the student was {status}. Paying did not change the student's status.",
+      "statusNotice": "Student status when paid: {status}. Paying did not change it.",
       "statusNow": "Now: {status}."
     },
     "void": {

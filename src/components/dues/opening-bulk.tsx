@@ -178,10 +178,10 @@ export function OpeningBulk({ classes, sections, sample }: { classes: Cls[]; sec
               <tbody>
                 {preview.rows.map((r) => (
                   <tr key={r.line} className={r.error ? "is-err" : ""}>
-                    <td className="num hint">{r.line}</td>
+                    <td className="num hint ob-line">{r.line}</td>
                     <th scope="row">{r.name ? <><b>{r.name}</b> {r.status && r.status !== "active" && <Chip tone={TONE[r.status]}>{ts(r.status)}</Chip>}</> : <span className="hint">—</span>}
                       <div className="hint num">{r.code ?? "—"}</div></th>
-                    <td className="ta-r num nw">{r.amount ? formatBDTFixed(r.amount) : "—"}</td>
+                    <td className="ta-r num nw ob-amt">{r.amount ? formatBDTFixed(r.amount) : "—"}</td>
                     <td>{r.note ?? <span className="hint">{t("commonNote")}</span>}</td>
                     <td>{r.error ? <Chip tone="er">{te(r.error)}</Chip> : <Chip tone="ok">{t("rowOk")}</Chip>}</td>
                   </tr>
