@@ -82,7 +82,7 @@ export function OverviewView({ period, today, locale, rows, prevCollections, pen
         <Kpi label={t("kpi.collections")} value={total.collections} icon="up" short
           sub={change === null ? t("kpi.noLastYear") : <><Chip tone={change.startsWith("-") ? "er" : "ok"}>{t("kpi.pct", { pct: change })}</Chip> {t("kpi.vsLastYear")}</>} />
         <Kpi label={t("kpi.expenses")} value={total.expenses} icon="down" short
-          sub={expShare === null ? t("kpi.noCollections") : t("kpi.expensesSub", { pct: expShare })} />
+          sub={expShare !== null ? t("kpi.expensesSub", { pct: expShare }) : compareMoney(total.expenses, 0) > 0 ? t("kpi.expensesNoCollections") : t("kpi.noExpenses")} />
         <Kpi label={t("kpi.dues")} value={total.outstanding} icon="clock" tone="er" short
           sub={dueShare === null ? t("kpi.duesNoBill") : t("kpi.duesSub", { pct: dueShare, n: owing.toLocaleString("en-IN") })} />
         <Kpi label={t("kpi.received")} value={total.approved} icon="check" tone="ok" short sub={t("kpi.receivedSub")} />
