@@ -840,3 +840,26 @@ fieldset.fl > legend { font-size: 12.5px; font-weight: 500; padding: 0; margin-b
   .co-actions > * { flex: 1 1 100%; }
   .seg-o { min-height: 36px; display: inline-flex; align-items: center; }
 }
+
+/* ── Student dues, class waiver, bulk previous balance (5.3b) ── */
+.du-hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cw-sure { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; padding: 10px 12px; border: 1px solid var(--bd); border-radius: 10px; background: var(--sf2); cursor: pointer; }
+.cw-sure input { margin-top: 3px; flex: none; }
+.ob-card { margin-bottom: 16px; }
+.ob-card > .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ob-pick { padding: 0; }
+.ob-pick .fl { min-width: 180px; }
+.ob-scroll { max-height: 520px; overflow: auto; border-top: 1px solid var(--bd); }
+.ob-tbl { width: 100%; }
+.ob-tbl th[scope="row"] { font-weight: 400; text-align: left; }
+.ob-tbl td .in { min-width: 120px; }
+.ob-tbl tr.is-off { opacity: .6; }
+.ob-tbl tr.is-err > * { background: var(--ers, rgba(220, 38, 38, .06)); }
+.ob-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 18px 16px; }
+.ob-file { cursor: pointer; align-self: flex-start; }
+@media (max-width: 759px) {
+  .ob-pick .fl { flex: 1 1 100%; }
+  .ob-foot { padding: 12px 14px 14px; }
+  .ob-foot .bt { flex: 1 1 100%; justify-content: center; }
+  .ob-tbl td .in { min-width: 96px; }
+}
