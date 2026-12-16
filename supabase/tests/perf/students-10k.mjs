@@ -111,6 +111,27 @@ insert into payments(id, institution_id, student_id, receipt_no, amount, method,
          case when p.rn % 50 = 0 then 'Synthetic void' end
     from seed_p p join institutions i on i.id = p.inst join institution_admins ia on ia.institution_id = p.inst;
 insert into payment_allocations(institution_id, payment_id, obligation_id, amount) select inst, id, obligation, amount_due from seed_p;
+-- 5.4: income & expenses, both sides. 8,000 expenses (1 in 8 paid by head office, 1 in 40 voided) and 2,000 other
+-- incomes per institution over 2026, plus 60 approved remittances each. Synthetic, in this throwaway database only.
+insert into expenses(institution_id, category, category_id, amount, expense_date, description, status, client_request_id, created_by,
+                     voided_at, voided_by, void_reason, method, paid_by)
+  select i.id, c.code, c.id, 100 + (n * 37) % 9000, date '2026-01-01' + (n % 349), 'Synthetic expense ' || n,
+         case when n % 40 = 0 then 'voided' else 'confirmed' end::entry_status, gen_random_uuid(),
+         case when n % 8 = 0 then '00000000-0000-4000-a000-000000000009'::uuid else ia.user_id end,
+         case when n % 40 = 0 then timestamptz '2026-12-01' end, case when n % 40 = 0 then ia.user_id end,
+         case when n % 40 = 0 then 'Synthetic void reason' end,
+         (array['cash','bkash','nagad','bank'])[1 + n % 4]::payment_method,
+         case when n % 8 = 0 then 'headquarters' else 'institution' end
+    from institutions i join institution_admins ia on ia.institution_id = i.id, generate_series(1, 8000) n,
+         lateral (select id, code from finance_categories f where f.institution_id = i.id and f.kind = 'expense' order by f.sort_order offset (n % 8) limit 1) c;
+insert into other_incomes(institution_id, source, category_id, amount, income_date, description, client_request_id, created_by)
+  select i.id, c.code, c.id, 200 + (n * 53) % 5000, date '2026-01-01' + (n % 349), 'Synthetic income ' || n, gen_random_uuid(), ia.user_id
+    from institutions i join institution_admins ia on ia.institution_id = i.id, generate_series(1, 2000) n,
+         lateral (select id, code from finance_categories f where f.institution_id = i.id and f.kind = 'income' order by f.sort_order offset (n % 3) limit 1) c;
+insert into remittance_submissions(institution_id, ps_no, amount, status, client_request_id, submitted_by, submitted_at, reviewed_by, reviewed_at)
+  select i.id, 'PS-' || i.code || '-' || lpad(n::text, 4, '0'), 1000 + n, 'approved', gen_random_uuid(), ia.user_id, timestamptz '2026-01-05' + n * interval '5 days',
+         '00000000-0000-4000-a000-000000000009', timestamptz '2026-01-06' + n * interval '5 days'
+    from institutions i join institution_admins ia on ia.institution_id = i.id, generate_series(1, 60) n;
 analyze;`);
 const seedMs = performance.now() - t0;
 const counts = (await query(`select (select count(*) from students) s, (select count(*) from fee_obligations) o,
@@ -304,6 +325,35 @@ await measure("SA: Payments tab, page 200 (offset 4975)", `select p.id, p.receip
 await measure("SA: Payments tab, exact count", `select count(*) from payments where institution_id = '${INST}'`);
 await measure("SA: Payments tab, voided only", `select p.id from payments p where p.institution_id = '${INST}' and p.status = 'voided' order by p.paid_at desc, p.id desc limit 25`);
 await measure("SA: read-only profile", `select student_profile('${pick.id}')`, "student_profile", [pick.id]);
+// 5.4: Income & expenses (finance_entries / finance_summary, security definer with an explicit access check) and the
+// Super Admin overview's owner's net, first as the Super Admin (still set above), then as the Institution Admin.
+{
+  const month = "2026-11";
+  const cat = (await query(`select id from finance_categories where institution_id = $1 and kind = 'expense' and code = 'salary'`, [INST])).rows[0].id;
+  const E = (type, cat_, by, lim, off) => `select * from finance_entries('${INST}', '${type}', '${month}-01', ${lit(cat_)}, ${lit(by)}, ${lim}, ${off})`;
+  await measure("SA: Expenses tab, page 1 (all, 25)", E("all", null, null, 25, 0));
+  await measure("SA: owner's net, all institutions", `select * from owner_net_overview()`, null, null, AGG_BUDGET_MS);
+  await measure("SA: money summary (finance_summary)", `select finance_summary('${INST}', '${month}-01')`, null, null, AGG_BUDGET_MS);
+  await exec(`select set_config('request.jwt.claim.sub', '${A}', false);`);
+  await measure("IA: Income & expenses, page 1 (all)", E("all", null, null, 25, 0));
+  await measure("IA: expenses only, head office", E("expense", null, "headquarters", 25, 0));
+  await measure("IA: one category (salary)", E("expense", cat, null, 25, 0));
+  await measure("IA: other income only", E("income", null, null, 25, 0));
+  await measure("IA: page 20 (offset 475)", E("all", null, null, 25, 475));
+  await measure("IA: cards + month summary", `select finance_summary('${INST}', '${month}-01')`, null, null, AGG_BUDGET_MS);
+  {
+    const s0 = performance.now(); let rows = 0;
+    for (let off = 0; off < 5000; off += 100) {
+      const r = await query(E("all", null, null, 100, off)); rows += r.rows.length; if (r.rows.length < 100) break;
+    }
+    const ms = performance.now() - s0;
+    results.push({ name: `Finance CSV: one month, ${rows} rows`, budget: 5000, median: ms, exe: ms, scans: ["(whole export, timed once)"], ok: ms <= 5000 });
+  }
+  const s0 = performance.now();
+  await query(`select record_expense((select id from finance_categories where institution_id = '${INST}' and kind = 'expense' and code = 'other'), 1, '2026-12-14', 'perf', gen_random_uuid())`);
+  const ms = performance.now() - s0;
+  results.push({ name: "Record expense (cap check)", budget: BUDGET_MS, median: ms, exe: ms, scans: ["(single write, timed once)"], ok: ms <= BUDGET_MS });
+}
 await exec("reset role");
 
 const pad = (s, w) => String(s).padEnd(w);

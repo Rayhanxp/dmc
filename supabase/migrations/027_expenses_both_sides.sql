@@ -155,7 +155,9 @@ create or replace function _financials(p_inst uuid)
 returns table (collections numeric, other_income numeric, expenses numeric, approved_remittance numeric,
                pending_remittance numeric, available numeric, available_to_remit numeric)
 language sql stable security definer set search_path = public as $$
-  with c as (
+  -- materialized: each sum runs once (inlined, the payments sum ran once per output column that uses it; found by the
+  -- 5.4 load test, ≈ 3× slower on 60,000 payments; the shape dates from 005).
+  with c as materialized (
     select
       (select coalesce(sum(amount), 0) from payments where institution_id = p_inst and status = 'confirmed') as col,
       (select coalesce(sum(amount), 0) from other_incomes where institution_id = p_inst and status = 'confirmed') as inc,
@@ -183,6 +185,7 @@ cross join lateral (
     (select coalesce(sum(amount), 0) from remittance_submissions where institution_id = i.id and status = 'approved') as approved_remittance,
     (select coalesce(sum(amount), 0) from remittance_submissions where institution_id = i.id and status = 'pending') as pending_remittance,
     (select coalesce(sum(amount), 0) from expenses where institution_id = i.id and status = 'confirmed' and paid_by = 'headquarters') as hq_expenses
+  offset 0  -- fence: each sum runs once (pulled up, collections was summed again for available and available_to_remit)
 ) f0;
 
 create or replace view v_monthly_summary with (security_invoker = true) as
@@ -203,7 +206,9 @@ group by institution_id, date_trunc('month', d)::date;
 
 -- 018b + hq_expenses (appended). `expenses` = institution-paid.
 drop function if exists institution_period_totals(date, date);
-create function institution_period_totals(p_from date, p_to date)
+-- p_inst (new, optional): one institution only. institution_view needs one; without it every institution's sums ran
+-- and were filtered afterwards (found by the 5.4 load test). Callers that pass two arguments are unchanged.
+create function institution_period_totals(p_from date, p_to date, p_inst uuid default null)
 returns table (institution_id uuid, collections numeric, payments_count int, other_income numeric, expenses numeric,
                approved_remittance numeric, new_students int, hq_expenses numeric)
 language plpgsql stable security invoker set search_path = public as $$
@@ -234,10 +239,11 @@ begin
     (select coalesce(sum(e.amount), 0) from expenses e
       where e.institution_id = i.id and e.status = 'confirmed' and e.paid_by = 'headquarters'
         and e.expense_date between p_from and p_to)::numeric(14,2)
-  from institutions i;
+  from institutions i
+  where p_inst is null or i.id = p_inst;
 end $$;
-revoke all on function institution_period_totals(date, date) from public, anon;
-grant execute on function institution_period_totals(date, date) to authenticated;
+revoke all on function institution_period_totals(date, date, uuid) from public, anon;
+grant execute on function institution_period_totals(date, date, uuid) to authenticated;
 
 -- 017 + hq_expenses. `expenses` = institution-paid; net = collections + other income − both kinds of expense.
 drop function if exists report_monthly(date, date, uuid);
@@ -288,7 +294,7 @@ grant execute on function report_monthly(date, date, uuid) to authenticated;
 
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
-    grant execute on function institution_period_totals(date, date), report_monthly(date, date, uuid) to service_role;
+    grant execute on function institution_period_totals(date, date, uuid), report_monthly(date, date, uuid) to service_role;
     grant select on finance_categories to service_role;
   end if;
 end $$;
@@ -590,7 +596,7 @@ language sql stable security invoker set search_path = public as $$
         'month_collection', coalesce((select collections from mo where mo.month = d.this_month), 0)) from ov),
     'year', (select jsonb_build_object('collections', t.collections, 'payments_count', t.payments_count, 'other_income', t.other_income,
         'expenses', t.expenses, 'hq_expenses', t.hq_expenses, 'approved', t.approved_remittance, 'new_students', t.new_students)
-      from institution_period_totals(d.year_start, d.today) t where t.institution_id = i.id),
+      from institution_period_totals(d.year_start, d.today, i.id) t),
     'finance', (select jsonb_build_object('available', f.available, 'pending', f.pending_remittance,
         'received', f.approved_remittance, 'hq_expenses', f.hq_expenses, 'owner_net', f.owner_net)
       from v_institution_financials f where f.institution_id = i.id),

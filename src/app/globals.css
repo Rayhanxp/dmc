@@ -923,18 +923,18 @@ fieldset.fl > legend { font-size: 12.5px; font-weight: 500; padding: 0; margin-b
 .fe-sum .tot dd { color: var(--tx); font-size: 16px; }
 .fe-sum .inc dd { color: var(--ok); }
 .fe-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.fe-tag.in { background: var(--prs); color: var(--pr); }
+.fe-tag.own { background: var(--prs); color: var(--pr); }
 .fe-tag.hq { background: var(--wns); color: var(--wn); }
 .fe-by { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .fe-by .hint { font-size: 12px; }
 .fe-amt { font-weight: 600; }
-.fe-amt.out { color: var(--er); }
-.fe-amt.in { color: var(--ok); }
+.fe-amt.minus { color: var(--er); }
+.fe-amt.plus { color: var(--ok); }
 .vd, .fe-amt.vd { text-decoration: line-through; color: var(--mu); }
 .fe-note { max-width: 320px; overflow-wrap: anywhere; }
 .fe-note .hint { font-size: 12px; }
 .fe-vr { text-decoration: none; }
-.fe-voided td, .fe-voided th { background: var(--sf2); }
+tr.fe-voided > td, tr.fe-voided > th { background: var(--sf2); }
 .fe-void { font-size: 13px; color: var(--er); }
 .fe-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 18px; border-top: 1px solid var(--bd); }
 .fe-foot .pgn { padding: 0; border: 0; flex: 1 1 auto; justify-content: flex-end; }
@@ -995,7 +995,7 @@ fieldset.fl > legend { font-size: 12.5px; font-weight: 500; padding: 0; margin-b
 .sb-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (min-width: 1200px) { .sb-grid { grid-template-columns: 400px minmax(0, 1fr); } .sb-form { position: sticky; top: 76px; } }
 .sb-form { padding: 18px; }
-.sb-full { font-size: 13px; }
+.sb-full { font-size: 13px; align-self: flex-start; margin-top: -8px; }
 .sb-hd { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .sb-hd p { margin: 2px 0 0; }
 .sb-st { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 360px; }

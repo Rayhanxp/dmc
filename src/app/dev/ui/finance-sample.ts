@@ -46,7 +46,7 @@ export const ROWS: FinanceRow[] = [
     voidedAt: "2026-12-05T09:00:00Z", voidedBy: "Kamal Hossain", voidReason: "Duplicate entry, recorded twice" }),
   row(6, { kind: "expense", date: "2026-12-03", categoryName: "Exam fees (board)", note: "Board registration for 42 students", amount: "5000.00" }),
 ];
-export const LIST: FinanceList = { rows: ROWS, total: 14 };
+export const LIST: FinanceList = { rows: ROWS, total: ROWS.length };
 
 export function params(sp: Record<string, string | undefined>): FinanceParams {
   const type = sp.type === "expense" || sp.type === "income" ? sp.type : "all";

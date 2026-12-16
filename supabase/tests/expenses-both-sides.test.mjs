@@ -94,6 +94,8 @@ r = await as(SA, `select expenses::text e, hq_expenses::text h, net::text n from
 check("report_monthly: own 10,000 + head office 30,000, net = 100,000 − 40,000", r.rows?.[0]?.e === "10000.00" && r.rows?.[0]?.h === "30000.00" && r.rows?.[0]?.n === "60000.00", errOf(r));
 r = await as(SA, `select expenses::text e, hq_expenses::text h from institution_period_totals('${month}', '${today}') where institution_id='${IA}'`);
 check("institution_period_totals splits the two", r.rows?.[0]?.e === "10000.00" && r.rows?.[0]?.h === "30000.00", errOf(r));
+r = await as(SA, `select count(*)::int n, max(expenses)::text e, max(hq_expenses)::text h from institution_period_totals('${month}', '${today}', '${IA}')`);
+check("institution_period_totals(p_inst): one institution only, same figures", r.rows?.[0]?.n === 1 && r.rows?.[0]?.e === "10000.00" && r.rows?.[0]?.h === "30000.00", errOf(r));
 r = await as(SA, `select (institution_view('${IA}')->'finance') f`);
 check("institution_view carries received / hq / owner's net", r.rows?.[0]?.f?.owner_net === 60000 && r.rows?.[0]?.f?.hq_expenses === 30000, errOf(r));
 r = await as(A, `select audit_logs.details from audit_logs where action = 'record_expense' and entity_id = '${hqId}'`);

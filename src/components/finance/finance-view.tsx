@@ -84,11 +84,11 @@ export function FinanceList({ side, list, s, p, categories, locale, basePath, ba
   const paidBy = (r: FinanceRow) => {
     const hq = r.paidBy === "headquarters";
     const tag = r.kind === "income" ? null
-      : <span className={`fe-tag ${hq ? "hq" : "in"}`}>{hq ? t("byHq") : side === "ia" ? t("byYou") : t("byInst")}</span>;
+      : <span className={`fe-tag ${hq ? "hq" : "own"}`}>{hq ? t("byHq") : side === "ia" ? t("byYou") : t("byInst")}</span>;
     return <div className="fe-by">{tag}<span className="hint">{r.recorder ?? "—"}</span></div>;
   };
   const amount = (r: FinanceRow) => (
-    <span className={`num nw fe-amt ${r.kind === "income" ? "in" : "out"} ${r.status === "voided" ? "vd" : ""}`}>
+    <span className={`num nw fe-amt ${r.kind === "income" ? "plus" : "minus"} ${r.status === "voided" ? "vd" : ""}`}>
       {r.kind === "income" ? PLUS : MINUS}{formatBDTFixed(r.amount)}
     </span>
   );
