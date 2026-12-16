@@ -158,6 +158,24 @@ Found by the 5.3d run (fixed in 028 before it was applied anywhere): the first `
 `_generate` and `_audit` per row) and took 2,055 ms on Postgres. It is now set-based (one insert per table, one
 duplicate check, dues inserted with the same rule as `_generate`, then checked against the preview's total).
 
+### 5.5 additions (Institution Admin dashboard, Super Admin overview; same data)
+One SQL function per page. Budget from the 5.5 brief: 300 ms at 6,000 students. Median of 5 (client round trip).
+| Query | Budget | PGlite (2 runs) | Postgres 16 |
+|---|---|---|---|
+| IA dashboard (`dashboard_data()`: KPIs, dues by class, top 5, recent payments / expenses / remittances, Available) | 300 ms | 180 / 249 ms | 240 ms |
+| SA: dashboard of one institution (`dashboard_data(id)`) | 300 ms | 176 / 234 ms | 225 ms |
+| SA overview table (`institution_rows`, 10,000 students in 5 institutions) | 300 ms | 167 / 238 ms | 148 ms |
+| SA overview, whole page (`overview_data`: table + previous period + pending + 12 months + owner's net) | 300 ms | 232 / **315 ms** | 191 ms |
+| Old `v_institution_stats` (for comparison; no longer used by any page) | — | 1,271 ms | 1,509 ms |
+
+- PGlite (WASM) is noisy here: between the two runs `institution_view` (untouched since 026) also moved 364 → 220 ms.
+  `overview_data` went over once in PGlite (315 ms); on Postgres it is 191 ms. Of that, `institution_rows` ≈ 122 ms
+  and the 12-month sums ≈ 32 ms (one year of payments). Reported, not hidden; to watch with real data.
+- Found: `v_institution_stats` joined every obligation and did `count(distinct)` over ≈ 130,000 rows (≈ 1.5 s). The
+  new `institution_rows` aggregates per student first (as `student_overview` does). Values are identical (DB test).
+- Queries per page (B4): `/dashboard` = layout + 1; `/overview` = layout + 1 (was layout + 8, backlog 20);
+  `/institutions` = layout + 1.
+
 ### Decision (developer, after PR #20): no stored per-student balance for now
 Dues stay **computed from obligations** (one source of truth: due − confirmed payments − waivers). No `students.balance`
 column, no summary table: a stored copy can drift (void, waiver, concurrency) and the numbers above are within budget.

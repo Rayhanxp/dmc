@@ -380,6 +380,17 @@ await measure("SA: read-only profile", `select student_profile('${pick.id}')`, "
   results.push({ name: `Import: same file again (confirm, ${ag.created} created)`, budget: 2000, median: ams, exe: ams, scans: ["(single write, timed once)"],
     ok: ams <= 2000 && ag.created === 0 && ag.skipped === 500 });
 }
+// 5.5: the Institution Admin dashboard (one call: dashboard_data) and the Super Admin overview (one call: overview_data,
+// whose institution table is institution_rows). Budget: 300 ms each (the 5.5 brief). The old view is timed for comparison.
+{
+  await exec(`select set_config('request.jwt.claim.sub', '${A}', false);`);
+  await measure("IA: dashboard (dashboard_data)", `select dashboard_data()`, null, null, 300);
+  await exec(`select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000009', false);`);
+  await measure("SA: dashboard of one institution", `select dashboard_data('${INST}')`, null, null, 300);
+  await measure("SA: overview table (institution_rows)", `select institution_rows('2026-12-01', '2026-12-31')`, null, null, 300);
+  await measure("SA: overview (overview_data, one call)", `select overview_data('2026-12-01', '2026-12-31', '2026-11-01', '2026-11-30', 2026)`, null, null, 300);
+  await measure("SA: old v_institution_stats (comparison)", `select * from v_institution_stats`, null, null, 5000);
+}
 await exec("reset role");
 
 const pad = (s, w) => String(s).padEnd(w);
