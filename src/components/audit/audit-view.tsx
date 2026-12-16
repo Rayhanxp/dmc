@@ -47,6 +47,7 @@ export function AuditDetails({ d, locale }: { d: Record<string, unknown>; locale
     if (k === "paid_on" || k === "approved_at" || k === "admitted_on") return formatDate(s, locale);
     if (k === "status") return s === "active" ? ti("active") : s === "inactive" ? ti("inactive") : s;
     if ((k === "from" || k === "to") && STUDENT_STATUS.has(s)) return ts(s as "active");
+    if (k === "student_status" && STUDENT_STATUS.has(s)) return ts(s as "active");
     if ((k === "from" || k === "to") && /^\d{4}-\d{2}-01$/.test(s)) return formatMonth(s.slice(0, 7), locale);   // fee_backfill months
     return s;
   };

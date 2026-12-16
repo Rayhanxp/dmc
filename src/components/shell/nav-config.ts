@@ -40,7 +40,7 @@ export function institutionNav(t: NavT, home = "/dashboard"): { groups: NavGroup
         { href: home, label: t("dashboard"), icon: "dashboard" },
         { href: "/students", label: t("students"), icon: "student" },
         { href: "/fees", label: t("feeManagement"), icon: "receipt", ready: false },
-        { href: "/dues", label: t("studentDues"), icon: "clock", ready: false },
+        { href: "/dues", label: t("studentDues"), icon: "clock" },
       ] },
       { label: t("money"), items: [
         { href: "/income-expense", label: t("incomeExpenses"), icon: "swap" },

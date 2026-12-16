@@ -180,10 +180,11 @@ check("receipt of a voided payment: status, reason, who voided", r.ok && r.rows[
 r = await pay(A, s1, 1500, `, p_obligations => array['${may}'::uuid], p_allow_repeat => true`);
 check("after the void, May can be collected again", r.ok, errOf(r));
 
-// ───────── inactive students (5.3b) ─────────
+// ───────── inactive students (024: collected, never reactivated) ─────────
 await val(A, `select set_student_status('${s2}', 'inactive', 'Moved away')`);
 r = await pay(A, s2, 100);
-check("inactive student: not collected in 5.3a", !r.ok && /student_not_found/.test(r.err), errOf(r));
+check("inactive student: collected since 024, stays inactive", r.ok
+  && (await db.query(`select status from students where id = '${s2}'`)).rows[0].status === "inactive", errOf(r));
 
 // ───────── statement ─────────
 r = await as(A, "authenticated", `select student_statement('${s1}') s`);

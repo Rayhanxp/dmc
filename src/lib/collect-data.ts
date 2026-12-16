@@ -1,23 +1,26 @@
 import "server-only";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { StudentStatus } from "@/lib/validators/students";
+import { STUDENT_STATUSES, type StudentStatus } from "@/lib/validators/students";
 import type { Frequency } from "@/lib/students-data";
 
-// Collect page (5.3a). Either one student (collect_options: everything owed, totals — one query) or a server-side
-// search of active students who owe (student_list with p_dues_only — one paged query). Never all students.
+// Collect page (5.3a/5.3b). Either one student of any status (collect_options: everything owed, totals — one query) or
+// a server-side search of students who owe (student_list with p_dues_only — one paged query), active by default; the
+// status filter also finds inactive / graduated students who still owe (5.3b). Never all students.
 
 export const COLLECT_PAGE = 20;
 
 const params = z.object({
   student: z.string().uuid().optional().catch(undefined),
   q: z.string().trim().max(60).optional().catch(undefined),
+  status: z.enum([...STUDENT_STATUSES, "all"]).catch("active"),
   page: z.coerce.number().int().min(1).max(10000).catch(1),
 });
-export type CollectParams = { student: string | null; q: string | null; page: number };
+export type CollectStatus = StudentStatus | "all";
+export type CollectParams = { student: string | null; q: string | null; status: CollectStatus; page: number };
 export function readCollectParams(raw: Record<string, string | undefined>): CollectParams {
   const p = params.parse(raw);
-  return { student: p.student ?? null, q: p.q || null, page: p.page };
+  return { student: p.student ?? null, q: p.q || null, status: p.status ?? "active", page: p.page };
 }
 
 export type CollectItem = { id: string; period: string; name: string; nameBn: string | null; frequency: Frequency;
@@ -29,7 +32,7 @@ export type CollectOptions = {
   items: CollectItem[];
 };
 export type SearchRow = { id: string; code: string; name: string; classId: string | null; section: string | null; roll: number | null; outstanding: string;
-  dueItems: number; oldestDue: string | null };
+  dueItems: number; oldestDue: string | null; status: StudentStatus };
 
 type Raw = {
   student: { id: string; code: string; name: string; status: StudentStatus; class_name: string | null; class_name_bn: string | null; section: string | null; roll: number | null };
@@ -53,19 +56,20 @@ export async function loadCollectOptions(sb: SupabaseClient, student: string): P
   };
 }
 
-/** Active students who owe, matching q (name / code / phone, trigram index); same order as the Students list. */
+/** Students who owe (of the chosen status; "all" = any), matching q (name / code / phone, trigram index); same order as
+ *  the Students list. */
 export async function searchDue(sb: SupabaseClient, inst: string, p: CollectParams): Promise<{ rows: SearchRow[]; total: number }> {
   const { data, error } = await sb.rpc("student_list", {
-    p_class: null, p_section: null, p_status: "active", p_q: p.q, p_limit: COLLECT_PAGE, p_offset: (p.page - 1) * COLLECT_PAGE,
+    p_class: null, p_section: null, p_status: p.status === "all" ? null : p.status, p_q: p.q, p_limit: COLLECT_PAGE, p_offset: (p.page - 1) * COLLECT_PAGE,
     p_inst: inst, p_dues_only: true,
   });
   if (error) throw new Error(`student_list: ${error.message}`);
   type LR = { id: string; student_code: string; full_name: string; class_id: string | null; section: string | null; roll: number | null; outstanding: string;
-    due_items: number; oldest_due: string | null; total: number };
+    due_items: number; oldest_due: string | null; status: StudentStatus; total: number };
   const rows = (data ?? []) as LR[];
   return {
     rows: rows.map((r) => ({ id: r.id, code: r.student_code, name: r.full_name, classId: r.class_id, section: r.section, roll: r.roll,
-      outstanding: String(r.outstanding), dueItems: Number(r.due_items ?? 0), oldestDue: r.oldest_due })),
+      outstanding: String(r.outstanding), dueItems: Number(r.due_items ?? 0), oldestDue: r.oldest_due, status: r.status })),
     total: Number(rows[0]?.total ?? 0),
   };
 }

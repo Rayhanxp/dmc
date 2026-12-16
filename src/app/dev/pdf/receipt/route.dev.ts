@@ -4,16 +4,17 @@ import { buildReceiptPdf, type ReceiptData } from "@/lib/pdf/receipt";
 export const runtime = "nodejs";
 
 // Dev-only sample receipt (not compiled in production: `*.dev.ts`). A fictional institution (SMP-000) and invented
-// amounts; nothing is read from or written to any database. ?void=1 shows the VOID copy, ?many=1 a long list.
+// amounts; nothing is read from or written to any database. ?void=1 shows the VOID copy, ?many=1 a long list, ?grad=1 a student who was graduated when paying.
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const voided = q.get("void") === "1";
   const many = q.get("many") === "1";
+  const grad = q.get("grad") === "1";   // 5.3b: paid while graduated
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const d: ReceiptData = {
     institution: { name: "Sample Business Management College", address: "Station Road, Valuka, Mymensingh (2nd floor)", phone: "01700-000000", eiin: "000000" },
     receiptNo: "SMP-000-2026-000123", dateText: "16 Dec 2026, 10:30",
-    student: { name: "নুসরাত জাহান ক্ষমা", code: "2026-0012", className: "11 (HSC BMT)", section: "A", roll: "12" },
+    student: { name: "নুসরাত জাহান ক্ষমা", code: "2026-0012", className: "11 (HSC BMT)", section: "A", roll: "12", status: grad ? "Graduated student" : null },
     lines: many
       ? months.map((m) => ({ label: "Monthly Tuition Fee", period: `${m} 2026`, amount: "1500.00", part: false }))
       : [{ label: "Monthly Tuition Fee", period: "Oct 2026", amount: "800.00", part: false },

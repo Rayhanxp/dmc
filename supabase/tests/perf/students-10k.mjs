@@ -253,6 +253,54 @@ await measure("Statement (charges + payments)", `select student_statement('${pic
   const ms = performance.now() - s0;
   results.push({ name: `Export CSV: all ${rows} students (pages of 100)`, budget: 5000, median: ms, exe: ms, scans: ["(whole export, timed once)"], ok: ms <= 5000 });
 }
+// 5.3b: /dues (owing students, any status; totals in the same call via window functions), the class waiver preview +
+// confirm on the biggest class (12 months of one monthly fee), and a 500-row bulk previous-balance preview + confirm.
+{
+  const month = (await query(`select (_this_month() - interval '2 months')::date::text m`)).rows[0].m;
+  // dues_list is plpgsql (EXECUTE … USING): EXPLAIN the exact SQL _dues_sql builds, with the same parameters.
+  const D = async (cls, st, mo, sort, off) => {
+    const sql = (await query(`select _dues_sql($1, null, $2, $3, $4, true) s`, [cls, st, mo, sort])).rows[0].s;
+    return [`select * from dues_list(${lit(cls)}, null, ${st ? `'${st}'` : "null"}, ${lit(mo)}, '${sort}', 50, ${off}, '${INST}')`,
+      { sql, types: ["uuid", "uuid", "text", "student_status", "date", "int", "int"] }, [INST, cls, null, st, mo, 50, off], AGG_BUDGET_MS];
+  };
+  await measure("Dues: page 1 (any status, largest)", ...await D(null, null, null, "amount", 0));
+  await measure("Dues: page 2 (offset 50)", ...await D(null, null, null, "amount", 50));
+  await measure("Dues: oldest due first", ...await D(null, null, null, "oldest", 0));
+  await measure("Dues: one class", ...await D(pick.class_id, null, null, "amount", 0));
+  await measure("Dues: one month (owed that month)", ...await D(null, null, month, "amount", 0));
+  await measure("Dues: graduated only", ...await D(null, "graduated", null, "amount", 0));
+  await measure("Collect: search, any status (owing, 20)", `select * from student_list(null, null, null, null, 20, 0, '${INST}', true)`, ...(await sl(null, null, null, null, 20, 0, true)), AGG_BUDGET_MS);
+  const e0 = performance.now();
+  const ex = (await query(`select dues_export(null, null, null, null, 'amount', '${INST}') e`)).rows[0].e;
+  const ems = performance.now() - e0, erows = (typeof ex === "string" ? JSON.parse(ex) : ex).rows.length;
+  results.push({ name: `Dues CSV: all ${erows} owing (one call)`, budget: 5000, median: ems, exe: ems, scans: ["(whole export, timed once)"], ok: ems <= 5000 });
+
+  const monthly = (await query(`select fa.fee_type_id id from fee_obligations o join fee_assignments fa on fa.id = o.assignment_id
+     join fee_types f on f.id = fa.fee_type_id and f.frequency = 'monthly' join students s on s.id = o.student_id
+     where s.class_id = $1 group by 1 order by count(*) desc limit 1`, [big[0].class_id])).rows[0].id;
+  const from = (await query(`select (_this_month() - interval '11 months')::date::text m`)).rows[0].m;
+  const wcall = `select preview_class_waiver('${big[0].class_id}', null, '${monthly}', '${from}', '${thisMonth}') p`;
+  const pv = (await query(wcall)).rows[0].p, prev = typeof pv === "string" ? JSON.parse(pv) : pv;
+  // A class-wide aggregate (every owing month of ≈ 500 students), so the 300 ms class like the class summary.
+  await measure(`Class waiver: preview (${prev.students} students, ${prev.items} months)`, wcall, undefined, undefined, AGG_BUDGET_MS);
+  const w0 = performance.now();
+  await query(`select waive_class('${big[0].class_id}', null, '${monthly}', '${from}', '${thisMonth}', 'perf test: flood relief for the class', ${prev.total}, gen_random_uuid())`);
+  const wms = performance.now() - w0;
+  results.push({ name: `Class waiver: confirm (${prev.items} waivers)`, budget: 1000, median: wms, exe: wms, scans: ["(single write, timed once)"], ok: wms <= 1000 });
+
+  const codes = (await query(`select student_code from students s where institution_id = $1
+     and not exists (select 1 from fee_obligations o join fee_assignments fa on fa.id = o.assignment_id
+       join fee_types f on f.id = fa.fee_type_id and f.frequency = 'opening_balance' where o.student_id = s.id)
+     order by student_code limit 500`, [INST])).rows.map((r) => r.student_code);
+  const rowsJson = JSON.stringify(codes.map((c, i) => ({ code: c, amount: String(500 + i), note: i % 3 ? null : "old ledger" }))).replace(/'/g, "''");
+  const ocall = `select preview_opening_balances('${rowsJson}'::jsonb) p`;
+  const op = (await query(ocall)).rows[0].p, oprev = typeof op === "string" ? JSON.parse(op) : op;
+  await measure(`Bulk previous balance: preview (${oprev.count} rows)`, ocall);
+  const o0 = performance.now();
+  await query(`select add_opening_balances('${rowsJson}'::jsonb, 'perf test: carried over', ${oprev.total}, gen_random_uuid())`);
+  const oms = performance.now() - o0;
+  results.push({ name: `Bulk previous balance: confirm (${oprev.ok} rows)`, budget: 2000, median: oms, exe: oms, scans: ["(single write, timed once)"], ok: oms <= 2000 && oprev.errors === 0 });
+}
 await exec("reset role");
 
 const pad = (s, w) => String(s).padEnd(w);

@@ -10,6 +10,7 @@ import { formatDateTime, formatMonth, institutionName } from "@/i18n/format";
 import { formatBDTFixed } from "@/lib/money";
 import type { ReceiptRow } from "@/lib/receipts";
 import { VoidButton } from "./void-dialog";
+import { STATUS_TONE } from "@/components/students/students-view";
 
 /**
  * One payment (`/collect/[id]`): the receipt on screen, Download PDF / Print (the A4 voucher, Student + Office copy),
@@ -19,6 +20,7 @@ export function ReceiptView({ r, justSaved, locale }: { r: ReceiptRow; justSaved
   const t = useTranslations("collect.receipt");
   const tc = useTranslations("collect");
   const tm = useTranslations("collect.method");
+  const ts = useTranslations("students.status");
   const voided = r.status === "voided";
   const s = r.student;
   const pdf = `/api/receipts/${r.id}/pdf`;
@@ -38,6 +40,8 @@ export function ReceiptView({ r, justSaved, locale }: { r: ReceiptRow; justSaved
         <Notice tone="er">{t("voidedNotice", { date: r.voided_at ? formatDateTime(r.voided_at, locale) : "—", by: r.voided_by ?? "—" })}
           {" "}{t("reasonIs", { reason: r.void_reason ?? "—" })}</Notice>
       )}
+      {s.status !== "active" && <Notice tone="wn">{t("statusNotice", { status: ts(s.status) })}
+        {s.status_now !== s.status && <> {t("statusNow", { status: ts(s.status_now) })}</>}</Notice>}
 
       <div className="co-grid">
         <section className={`cd co-rcpt co-big ${voided ? "is-void" : ""}`} aria-label={t("title")}>
@@ -50,6 +54,7 @@ export function ReceiptView({ r, justSaved, locale }: { r: ReceiptRow; justSaved
           </div>
           <div className="co-rh">
             <div><div className="hint">{tc("receivedFrom")}</div><b>{s.name}</b>
+              {s.status !== "active" && <> <Chip tone={STATUS_TONE[s.status]}>{ts(s.status)}</Chip></>}
               <div className="hint num">{[s.code, s.class_name, s.section ? tc("section", { s: s.section }) : null, s.roll ? tc("roll", { r: s.roll }) : null].filter(Boolean).join(" · ")}</div></div>
             <div className="ta-r"><div className="hint">{tc("methodLabel")}</div><b>{method(r.method)}</b>{r.reference && <div className="hint num">{r.reference}</div>}</div>
           </div>

@@ -827,6 +827,7 @@ fieldset.fl > legend { font-size: 12.5px; font-weight: 500; padding: 0; margin-b
 .co-next-a { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .co-find { padding: 16px; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .co-find > .fl { flex: 1 1 320px; } .co-srch { width: 100%; background: var(--sf); }
+.co-find > .co-status { flex: 0 1 190px; }
 .co-lh { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; padding-bottom: 12px; }
 @media (max-width: 759px) {
   .co-main { padding: 16px; gap: 16px; flex-basis: 100%; }
@@ -838,4 +839,40 @@ fieldset.fl > legend { font-size: 12.5px; font-weight: 500; padding: 0; margin-b
   .co-void { font-size: 64px; }
   .co-actions > * { flex: 1 1 100%; }
   .seg-o { min-height: 36px; display: inline-flex; align-items: center; }
+}
+
+/* ── Student dues, class waiver, bulk previous balance (5.3b) ── */
+.du-hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cw-sure { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; padding: 10px 12px; border: 1px solid var(--bd); border-radius: 10px; background: var(--sf2); cursor: pointer; }
+.cw-sure input { margin-top: 3px; flex: none; }
+.ob-card { margin-bottom: 16px; }
+.ob-card > .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ob-pick { padding: 0; }
+.ob-pick .fl { min-width: 180px; }
+.ob-scroll { max-height: 520px; overflow: auto; border-top: 1px solid var(--bd); }
+.ob-tbl { width: 100%; }
+.ob-tbl th[scope="row"] { font-weight: 400; text-align: left; }
+.ob-tbl td .in { min-width: 120px; }
+.ob-tbl tr.is-off { opacity: .6; }
+.ob-tbl tr.is-err > * { background: var(--ers, rgba(220, 38, 38, .06)); }
+.ob-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 18px 16px; }
+.ob-file { cursor: pointer; align-self: flex-start; }
+@media (max-width: 759px) {
+  .ob-pick .fl { flex: 1 1 100%; }
+  .ob-foot { padding: 12px 14px 14px; }
+  .ob-foot .bt { flex: 1 1 100%; justify-content: center; }
+  .ob-tbl td .in { min-width: 0; width: 100%; }
+  /* phones: each row is a small card (student on top, the rest two by two) instead of a wide table */
+  .ob-tbl thead { display: none; }
+  .ob-tbl tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; padding: 12px 14px; border-bottom: 1px solid var(--bd); }
+  .ob-tbl tr > * { display: block; padding: 0; border: 0; text-align: left; }
+  .ob-tbl tr > th[scope="row"] { grid-column: 1 / -1; }
+  .ob-tbl tr > td.ob-line { display: none; }
+  .ob-tbl tr > td[colspan] { grid-column: 1 / -1; }
+}
+@media (max-width: 759px) {
+  .ob-tbl tr > td.ob-amt { text-align: left; font-weight: 600; }
+  .ob-tbl tr.is-err { background: var(--ers); }
+  .ob-tbl tr.is-err > * { background: transparent; }
+  .ob-tbl tr > * { box-shadow: none; }
 }

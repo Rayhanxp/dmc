@@ -16,7 +16,7 @@ export const AUDIT_GROUPS = {
   school: ["class_create", "class_update", "class_archive", "class_restore", "classes_from_template", "class_fees_set",
     "fee_type_create", "fee_type_update", "fee_type_archive", "fee_type_restore", "fee_types_from_template"],
   students: ["student_create", "student_update", "student_deactivate", "student_graduate", "student_reactivate", "student_class_change", "student_fee_set", "class_fee_charge",
-    "fee_backfill", "opening_balance_add", "obligation_waive"],
+    "fee_backfill", "opening_balance_add", "opening_balance_bulk", "obligation_waive", "class_fee_waive"],
   accounts: ["create", "status_change", "invite_admin", "invite_link_created", "reset_link_created", "password_set", "password_reset", "password_changed"],
 } as const;
 export const AUDIT_ACTIONS = Object.values(AUDIT_GROUPS).flat();

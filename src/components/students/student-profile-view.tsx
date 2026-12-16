@@ -142,7 +142,7 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
           </div>
         </div>
         <div className="hd-actions sp-actions">
-          {active && owes && take(data.totals.outstanding, TAKE_HEAD)}
+          {owes && take(data.totals.outstanding, TAKE_HEAD)}
           <EditStudentButton student={{ ...who, section: s.section ?? "", roll: s.roll ? String(s.roll) : "", guardianName: s.guardianName ?? "",
             guardianPhone: s.guardianPhone ?? "", address: s.address ?? "", admittedOn: s.admittedOn }} />
           {active && <ClassChangeButton student={who} classes={data.classes} feeTypes={data.feeTypes} months={months} />}
@@ -164,7 +164,7 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
             <div>{others.length > 0 && <>{t("plus", { list: others.map((g) => `${label(g)} ${formatBDTFixed(g.total)}`).join(", ") })} · </>}
               {t("bannerTotalShort", { amount: formatBDTFixed(data.totals.outstanding) })} {t("oldestFirst")}</div>
           </div>
-          {active && take(data.totals.outstanding)}
+          {take(data.totals.outstanding)}
         </section>
       )}
 
@@ -263,7 +263,7 @@ export function StudentProfileView({ data, months, locale, page, year }: { data:
                 })}
                 {data.totals.items > data.dueItems.length && <div className="kv2"><span className="hint">{t("moreItems", { n: data.totals.items - data.dueItems.length })}</span></div>}
               </div>
-              {active && <div className="pad">{take(data.totals.outstanding, TAKE_BLOCK)}</div>}
+              <div className="pad">{take(data.totals.outstanding, TAKE_BLOCK)}</div>
               <p className="hint sp-note">{t("waiveNote")}</p>
             </section>
           )}
