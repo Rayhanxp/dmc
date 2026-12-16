@@ -331,5 +331,78 @@ const rev = (sid, ps) => `select reverse_remittance('${sid}', 'Money never reach
   check("C16: allocations never exceed what was due", (await q(`select bool_and(amount_paid <= amount_due) ok from v_obligation_balances where student_id='${se}'`))[0].ok === true);
 }
 
+// C17 (024): class-wide waiver and bulk previous balance racing payments and each other — no deadlock, no taka
+//      both paid and waived, one result per request id, one previous balance per student.
+{
+  const cls = id(), tu = id(), kids = Array.from({ length: 8 }, () => id()).sort();
+  const m = (await q(`select (_this_month() - interval '1 month')::date::text p, _this_month()::text t`))[0];
+  await admin.query(`
+    insert into classes(id,institution_id,name) values ('${cls}','${IA}','C17 class');
+    insert into fee_types(id,institution_id,name,frequency,default_amount) values ('${tu}','${IA}','Tuition C17','monthly',1000);
+    ${kids.map((k, i) => `insert into students(id,institution_id,student_code,full_name,class_id,status) values
+      ('${k}','${IA}','C17-${i}','C17 ${i}','${cls}', '${i % 3 === 2 ? "graduated" : "active"}');
+    insert into fee_assignments(institution_id,student_id,fee_type_id,amount,start_month) values ('${IA}','${k}','${tu}',1000,'${m.p}');`).join("\n")}
+    select _generate_obligations('${m.t}');`);
+  const sum = async () => (await q(`select coalesce(sum(amount_outstanding),0)::text o, bool_and(amount_paid + amount_waived <= amount_due) ok,
+      bool_and(amount_outstanding >= 0) nn from v_obligation_balances b join students s on s.id = b.student_id where s.class_id = '${cls}'`))[0];
+  const pv = async () => { const r = await admin.query(`set role authenticated; select set_config('request.jwt.claim.sub','${A}',false)`)
+    .then(() => admin.query(`select preview_class_waiver('${cls}', null, '${tu}', date '${m.p}', date '${m.t}') p`)); await admin.query(`reset role`); return r.rows[0].p; };
+  let p = await pv();
+  const waive = (rq, total) => `select waive_class('${cls}', null, '${tu}', date '${m.p}', date '${m.t}', 'C17 class waiver reason', ${total}, '${rq}') w`;
+  // 1) waiver vs 8 payments, one per student, all at once
+  let res = await race(A, [waive(id(), p.total), ...kids.map((k) => `select record_payment('${k}', 400, 'cash', null, '${id()}', p_allow_repeat => true) p`)]);
+  const deadlocks = res.filter((r) => !r.ok && /deadlock/.test(r.err)).length;
+  let b = await sum();
+  check("C17: waiver + 8 payments at once: no deadlock", deadlocks === 0, JSON.stringify(res.map((r) => r.ok || r.err)));
+  check("C17: …paid + waived never more than due, never negative", b.ok === true && b.nn === true, JSON.stringify(b));
+  check("C17: …either the waiver won (payments refused) or it saw a changed total (preview_changed)",
+    res[0].ok ? b.o === "0.00" : /preview_changed/.test(res[0].err), JSON.stringify(res[0]) + JSON.stringify(b));
+  // 2) the same request id fired 8 times: one waiver, all get the same answer
+  p = await pv();
+  if (Number(p.total) > 0) {
+    const rq = id();
+    res = await race(A, Array.from({ length: 8 }, () => waive(rq, p.total)));
+    check("C17: one request id x8 → one result for all", res.every((r) => r.ok) && new Set(res.map((r) => JSON.stringify(r.rows[0].w))).size === 1,
+      JSON.stringify(res.map((r) => r.ok || r.err)));
+    check("C17: …recorded once", (await q(`select count(*)::int n from bulk_requests where id = '${rq}'`))[0].n === 1
+      && (await q(`select count(*)::int n from audit_logs where action = 'class_fee_waive' and details->>'request' = '${rq}'`))[0].n === 1);
+  }
+  check("C17: class fully settled, nothing over-settled", (await sum()).o === "0.00" && (await sum()).ok === true, JSON.stringify(await sum()));
+  // 3) two different requests for the same new months: one waives, the other finds nothing / a changed total
+  await admin.query(`select _generate_obligations((_this_month() + interval '1 month')::date)`);
+  const nx = (await q(`select (_this_month() + interval '1 month')::date::text n`))[0].n;
+  const pn = await (async () => { await admin.query(`set role authenticated; select set_config('request.jwt.claim.sub','${A}',false)`);
+    const r = await admin.query(`select preview_class_waiver('${cls}', null, '${tu}', date '${nx}', date '${nx}') p`); await admin.query(`reset role`); return r.rows[0].p; })();
+  check("C17: next month is charged to the active students only (6 × 1,000)", pn.total === "6000.00" && pn.students === 6, JSON.stringify(pn));
+  const w2 = (rq) => `select waive_class('${cls}', null, '${tu}', date '${nx}', date '${nx}', 'C17 next month waiver', ${pn.total}, '${rq}') w`;
+  res = await race(A, [w2(id()), w2(id()), w2(id())]);
+  check("C17: 3 different waiver requests for the same months: exactly one", res.filter((r) => r.ok).length === 1
+    && res.filter((r) => !r.ok).every((r) => /nothing_to_waive|preview_changed/.test(r.err)), JSON.stringify(res.map((r) => r.ok || r.err)));
+  await admin.query(`select _generate_obligations((_this_month() + interval '2 months')::date)`);   // something to pay again
+  // 4) bulk previous balance: 6 different requests with the same rows, plus payments and a single entry at once
+  const rows = JSON.stringify(kids.slice(0, 4).map((k, i) => ({ code: `C17-${i}`, amount: "250" })));
+  const bulk = () => `select add_opening_balances('${rows}'::jsonb, 'C17 old register', 1000, '${id()}') r`;
+  res = await race(A, [bulk(), bulk(), bulk(), `select add_opening_balance('${kids[1]}', 99, 'C17 single')`,
+    ...kids.slice(4).map((k) => `select record_payment('${k}', 100, 'cash', null, '${id()}', p_allow_repeat => true) p`), bulk(), bulk(), bulk()]);
+  check("C17: bulk previous balance x6 + single + payments: no deadlock", res.every((r) => r.ok || !/deadlock/.test(r.err)), JSON.stringify(res.map((r) => r.ok || r.err)));
+  const per = await q(`select s.student_code c, count(*)::int n from fee_obligations o join fee_assignments fa on fa.id = o.assignment_id
+      join fee_types ft on ft.id = fa.fee_type_id and ft.frequency = 'opening_balance' join students s on s.id = o.student_id
+      where s.class_id = '${cls}' group by s.student_code`);
+  check("C17: …at most one previous balance per student", per.every((x) => x.n === 1), JSON.stringify(per));
+  const writers = [...res.slice(0, 4), ...res.slice(8)], pays = res.slice(4, 8);
+  check("C17: …exactly one bulk request (or the single entry first) won; the others refused cleanly",
+    writers.filter((r) => r.ok).length >= 1 && res.slice(0, 3).concat(res.slice(8)).filter((r) => r.ok).length <= 1
+    && writers.filter((r) => !r.ok).every((r) => /rows_invalid|opening_exists/.test(r.err)), JSON.stringify(res.map((r) => r.ok || r.err)));
+  // kids 4, 6, 7 are active and owe next month; kid 5 is graduated and owes nothing (refused: no_dues)
+  check("C17: …payments in the same moment went through (none blocked)", [0, 2, 3].every((i) => pays[i].ok) && /no_dues/.test(pays[1].err ?? ""),
+    JSON.stringify(pays.map((r) => r.ok || r.err)));
+  // 5) one bulk request id x6 → one result
+  const rq2 = id(), rows2 = JSON.stringify(kids.slice(4, 6).map((k, i) => ({ code: `C17-${i + 4}`, amount: "10" })));
+  res = await race(A, Array.from({ length: 6 }, () => `select add_opening_balances('${rows2}'::jsonb, 'C17 old register', 20, '${rq2}') r`));
+  check("C17: one bulk request id x6 → same result, written once", res.every((r) => r.ok) && new Set(res.map((r) => JSON.stringify(r.rows[0].r))).size === 1
+    && (await q(`select count(*)::int n from audit_logs where action = 'opening_balance_bulk' and details->>'request' = '${rq2}'`))[0].n === 1,
+    JSON.stringify(res.map((r) => r.ok || r.err)));
+}
+
 await admin.end();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
