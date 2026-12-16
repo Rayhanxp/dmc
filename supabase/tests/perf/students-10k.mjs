@@ -57,6 +57,8 @@ await exec(`
 select setseed(0.42);
 insert into auth.users(id, email) select ('00000000-0000-4000-a000-00000000000' || i)::uuid, 'admin' || i from generate_series(1, 5) i;
 insert into profiles(id, full_name, role) select ('00000000-0000-4000-a000-00000000000' || i)::uuid, 'Admin ' || i, 'institution_admin' from generate_series(1, 5) i;
+insert into auth.users(id, email) values ('00000000-0000-4000-a000-000000000009', 'owner');
+insert into profiles(id, full_name, role) values ('00000000-0000-4000-a000-000000000009', 'Owner', 'super_admin');
 insert into institutions(id, name, code) select ('00000000-0000-4000-b000-00000000000' || i)::uuid, 'Perf ' || i, 'PRF-00' || i from generate_series(1, 5) i;
 insert into institution_admins select ('00000000-0000-4000-a000-00000000000' || i)::uuid, ('00000000-0000-4000-b000-00000000000' || i)::uuid from generate_series(1, 5) i;
 insert into fee_types(institution_id, name, frequency, default_amount)
@@ -288,6 +290,20 @@ await measure("Statement (charges + payments)", `select student_statement('${pic
   const oms = performance.now() - o0;
   results.push({ name: `Bulk previous balance: confirm (${oprev.ok} rows)`, budget: 2000, median: oms, exe: oms, scans: ["(single write, timed once)"], ok: oms <= 2000 && oprev.errors === 0 });
 }
+// 5.3c: the Super Admin's read-only institution page (RLS: is_super_admin() sees every institution; each query names one).
+await exec(`select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000009', false);`);
+await measure("SA: institution header (institution_view)", `select institution_view('${INST}')`, "institution_view", [INST], AGG_BUDGET_MS);
+await measure("SA: Classes tab (student_overview)", `select student_overview('${INST}')`, "student_overview", [INST], AGG_BUDGET_MS);
+await measure("SA: Students tab, page 1", `select * from student_list(null, null, 'active', null, 50, 0, '${INST}')`, ...(await sl(null, null, "active", null, 50, 0)));
+await measure("SA: Students tab, dues only", `select * from student_list(null, null, null, null, 50, 0, '${INST}', true)`, ...(await sl(null, null, null, null, 50, 0, true)), AGG_BUDGET_MS);
+// Payments tab = what PostgREST runs: one page (embedded student) + the exact count, index payments(institution_id, paid_at desc).
+await measure("SA: Payments tab, page 1 (25)", `select p.id, p.receipt_no, p.paid_at, p.amount, p.method, p.status, p.void_reason, s.student_code, s.full_name
+  from payments p left join students s on s.id = p.student_id where p.institution_id = '${INST}' order by p.paid_at desc, p.id desc limit 25 offset 0`);
+await measure("SA: Payments tab, page 200 (offset 4975)", `select p.id, p.receipt_no, p.paid_at, p.amount, p.method, p.status, p.void_reason, s.student_code, s.full_name
+  from payments p left join students s on s.id = p.student_id where p.institution_id = '${INST}' order by p.paid_at desc, p.id desc limit 25 offset 4975`);
+await measure("SA: Payments tab, exact count", `select count(*) from payments where institution_id = '${INST}'`);
+await measure("SA: Payments tab, voided only", `select p.id from payments p where p.institution_id = '${INST}' and p.status = 'voided' order by p.paid_at desc, p.id desc limit 25`);
+await measure("SA: read-only profile", `select student_profile('${pick.id}')`, "student_profile", [pick.id]);
 await exec("reset role");
 
 const pad = (s, w) => String(s).padEnd(w);
