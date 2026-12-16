@@ -107,7 +107,7 @@
 ### Rollback (023)
 023 শুধু column/function/trigger/index যোগ করে আর `record_payment`/`void_payment` বদলায়; কোনো ডেটা মোছে না।
 1. App আগের version-এ ফেরান (Vercel → আগের deployment → Promote) — পুরনো app পুরনো `record_payment` signature খোঁজে।
-2. তারপর SQL: `drop function collect_options(uuid), receipt_data(uuid), student_statement(uuid);` এবং 004/018-এর
-   `record_payment(uuid, numeric, payment_method, text, uuid, text)` ও `void_payment` আবার তৈরি (`docs/ALL-MIGRATIONS.sql`
+2. তারপর SQL: `drop function collect_options(uuid), receipt_data(uuid), student_statement(uuid), record_payment(uuid, numeric, payment_method, text, uuid, text, uuid[], boolean);` এবং 011-এর
+   `record_payment(uuid, numeric, payment_method, text, uuid, text)` ও 005-এর `void_payment` আবার তৈরি (`docs/ALL-MIGRATIONS.sql`
    থেকে কপি) — **নতুন** numbered migration হিসেবে, পুরনো ফাইল edit নয়। নতুন column (`dues_before` ইত্যাদি) থেকে যাক —
    মুছলে receipt-এর ইতিহাস হারায়।
