@@ -1,14 +1,28 @@
 import { z } from "zod";
+import { moneyText } from "@/lib/validators/classes";
+
+// Fee collection (migration 023). Messages are i18n keys (src/i18n/zod.ts translates them). The database checks every
+// rule again and decides the allocation; these only put the message next to the field first.
+
+import { PAYMENT_METHODS } from "@/lib/payment-methods";
+export { PAYMENT_METHODS, type PaymentMethod } from "@/lib/payment-methods";
+
+const uuid = z.string().uuid("validation.invalid");
+const opt = (s: z.ZodString) => s.optional().or(z.literal("")).transform((v) => (v ? v : undefined));
 
 export const paymentSchema = z.object({
-  studentId: z.string().uuid("শিক্ষার্থী বাছাই করুন"),
-  amount: z.coerce.number({ message: "টাকার পরিমাণ দিন" }).positive("০-এর বেশি হতে হবে").max(10_000_000)
-    .refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6, "সর্বোচ্চ ২ দশমিক"),
-  method: z.enum(["cash", "bkash", "nagad", "bank", "other"]),
-  note: z.string().trim().max(200).optional(),
-  requestId: z.string().uuid(),
+  studentId: uuid,
+  amount: moneyText,
+  method: z.enum(PAYMENT_METHODS, { message: "validation.method" }),
+  reference: opt(z.string().trim().max(60, "validation.reference")),
+  note: opt(z.string().trim().max(300, "validation.tooLong")),
+  requestId: uuid,
+  /** The months/fees ticked; absent = everything owed (oldest first). */
+  obligations: z.array(uuid).min(1, "validation.pickItems").max(500).optional(),
+  allowRepeat: z.boolean().optional(),
 });
+
 export const voidSchema = z.object({
-  paymentId: z.string().uuid(),
-  reason: z.string().trim().min(5, "কারণ কমপক্ষে ৫ অক্ষর").max(300),
+  id: uuid,
+  reason: z.string().trim().min(10, "validation.voidReason").max(300, "validation.voidReason"),
 });

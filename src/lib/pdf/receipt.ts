@@ -1,80 +1,149 @@
 import "server-only";
-import { PDFDocument, StandardFonts, degrees, rgb, type PDFPage, type RGB } from "pdf-lib";
+import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import { PdfText } from "./text.ts";
+import { formatBDTFixed, sumMoney } from "../money.ts";
+import { amountInWords } from "../amount-words.ts";
 
-/** Letterhead fields. Optional ones are printed only when the institution has filled them in (Settings). */
-export type InstitutionHeader = { name: string; nameBn?: string | null; address?: string | null; phone?: string | null; eiin?: string | null };
+// Fee receipt = voucher Variant B (developer decision, docs/plans/phase-5-institution.md §4ক): one A4 page with a
+// STUDENT COPY on top and an OFFICE COPY below, a dashed cut line between them.
+// Labels are English only (rule 11). User-entered text — student name, class, note, reference, void reason — is printed
+// as entered, Bengali included, shaped by HarfBuzz (./text.ts). The institution's English name only (no Bengali name).
 
-/** The lines printed under the institution name, in order. Shared by every PDF (receipts now, reports later). */
-export function headerLines(h: InstitutionHeader): { bn: string | null; details: string[] } {
-  const contact = [h.phone ? `Phone: ${h.phone}` : null, h.eiin ? `EIIN: ${h.eiin}` : null].filter(Boolean).join("   ·   ");
-  return { bn: h.nameBn?.trim() || null, details: [h.address?.trim() || null, contact || null].filter((x): x is string => !!x) };
-}
-
+export type ReceiptLine = { label: string; period: string; amount: string; part: boolean };
 export type ReceiptData = {
-  institution: InstitutionHeader; reference?: string | null; receiptNo: string; studentCode: string; studentName: string;
-  paidAtText: string; method: string; note: string | null; total: string;
-  lines: { label: string; amount: string }[];
+  institution: { name: string; address?: string | null; phone?: string | null; eiin?: string | null };
+  receiptNo: string; dateText: string;
+  student: { name: string; code: string; className: string | null; section: string | null; roll: string | null };
+  lines: ReceiptLine[];
+  total: string; method: string; reference: string | null;
+  /** Dues before / after this payment, as they were when it was paid. null = not recorded (payments before 023). */
+  previousDues: string | null; currentDues: string | null;
+  note: string | null; receivedBy: string | null; printedAt: string;
   voided: boolean; voidReason: string | null;
 };
 
+/** Labels on the PDF (English, rule 11) — one place, so the receipt page can show the same words. */
+export const RECEIPT_METHOD: Record<string, string> = { cash: "Cash", bkash: "bKash", nagad: "Nagad", bank: "Bank", other: "Other" };
+
+const INK = rgb(0.06, 0.09, 0.16), MUTE = rgb(0.38, 0.43, 0.51), RULE = rgb(0.82, 0.85, 0.9);
+const BAND = rgb(0.93, 0.94, 0.98), ACCENT = rgb(0.26, 0.22, 0.79), RED = rgb(0.72, 0.1, 0.1);
+const MAX_LINES = 12; // a copy is half a page; more items are summed into one "… more items" line
+
+type Box = { x: number; y: number; w: number; h: number }; // y = bottom edge (PDF coordinates)
+
+function copy(page: PDFPage, t: PdfText, wm: PDFFont, d: ReceiptData, b: Box, copyLabel: string) {
+  const m = 24, L = b.x + m, R = b.x + b.w - m;
+  const tw = (s: string, size: number, bold = false) => t.width(s, size, bold);
+  const txt = (s: string, x: number, y: number, size = 9, o: { bold?: boolean; color?: RGB; right?: boolean } = {}) =>
+    t.draw(page, s, x, y, { size, bold: o.bold, color: o.color ?? INK, align: o.right ? "right" : "left" });
+  const hr = (x1: number, x2: number, y: number, th = 0.6, color = RULE) => page.drawLine({ start: { x: x1, y }, end: { x: x2, y }, thickness: th, color });
+  const fit = (s: string, size: number, max: number, bold = false) => { // ellipsis instead of running off the box
+    if (tw(s, size, bold) <= max) return s;
+    let lo = 0, hi = s.length;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (tw(s.slice(0, mid) + "…", size, bold) <= max) lo = mid; else hi = mid - 1; }
+    return s.slice(0, lo).trimEnd() + "…";
+  };
+
+  // ── Header: institution
+  let y = b.y + b.h - m - 12;
+  const cw = tw(copyLabel, 7.5, true) + 12;
+  txt(fit(d.institution.name, 14, R - L - cw - 8, true), L, y, 14, { bold: true });
+  page.drawRectangle({ x: R - cw, y: y - 3, width: cw, height: 13, borderColor: ACCENT, borderWidth: 0.8 });
+  txt(copyLabel, R - 6, y + 0.5, 7.5, { bold: true, color: ACCENT, right: true });
+  y -= 12;
+  if (d.institution.address) { txt(fit(d.institution.address, 8, R - L), L, y, 8, { color: MUTE }); y -= 10; }
+  const contact = [d.institution.phone && `Phone: ${d.institution.phone}`, d.institution.eiin && `EIIN: ${d.institution.eiin}`].filter(Boolean).join("   ·   ");
+  if (contact) { txt(contact, L, y, 8, { color: MUTE }); y -= 10; }
+  y -= 4;
+
+  // ── Title band + receipt no / date
+  page.drawRectangle({ x: L, y: y - 16, width: R - L, height: 20, color: BAND });
+  txt("FEE RECEIPT", L + 8, y - 9.5, 9.5, { bold: true, color: ACCENT });
+  txt(`No. ${d.receiptNo}`, R - 8, y - 9.5, 9.5, { bold: true, right: true });
+  y -= 30;
+
+  // ── Received from (left) · date, payment method (right)
+  const colW = (R - L - 24) / 2;
+  const kv = (k: string, v: string, x: number, yy: number, bold = false) => {
+    txt(k, x, yy, 8, { color: MUTE }); txt(fit(v, 9, colW - 74, bold), x + 74, yy, 9, { bold });
+  };
+  const classLine = [d.student.className && (/^class\b/i.test(d.student.className) ? d.student.className : `Class ${d.student.className}`), d.student.section && `Section ${d.student.section}`, d.student.roll && `Roll ${d.student.roll}`]
+    .filter(Boolean).join("  ·  ") || "—";
+  kv("Received from", d.student.name, L, y, true);
+  kv("Student ID", d.student.code, L, y - 13);
+  kv("Class", classLine, L, y - 26);
+  const px = L + colW + 24;
+  kv("Date", d.dateText, px, y);
+  kv("Payment method", d.method, px, y - 13);
+  if (d.reference) kv("Reference", d.reference, px, y - 26);
+  y -= 26 + 20;
+
+  // ── Fee lines
+  const cAmt = R - 6, cPer = R - 120;
+  page.drawRectangle({ x: L, y: y - 5, width: R - L, height: 16, color: BAND });
+  txt("#", L + 6, y, 8, { bold: true, color: MUTE }); txt("Description", L + 22, y, 8, { bold: true, color: MUTE });
+  txt("Period", cPer, y, 8, { bold: true, color: MUTE }); txt("Amount (৳)", cAmt, y, 8, { bold: true, color: MUTE, right: true });
+  y -= 18;
+  const shown = d.lines.length > MAX_LINES ? d.lines.slice(0, MAX_LINES - 1) : d.lines;
+  const row = (n: string, label: string, period: string, amount: string) => {
+    txt(n, L + 6, y, 9, { color: MUTE }); txt(fit(label, 9, cPer - L - 30), L + 22, y, 9);
+    txt(period, cPer, y, 9); txt(formatBDTFixed(amount).replace("৳", "").trim(), cAmt, y, 9, { right: true });
+    y -= 6; hr(L, R, y); y -= 11;
+  };
+  shown.forEach((l, i) => row(String(i + 1), l.part ? `${l.label} (part)` : l.label, l.period, l.amount));
+  if (shown.length < d.lines.length) {
+    const rest = d.lines.slice(shown.length);
+    row(String(shown.length + 1), `${rest.length} more items`, `${rest[0].period} – ${rest[rest.length - 1].period}`, sumMoney(rest.map((l) => l.amount)));
+  }
+  txt("Total", cPer, y, 10, { bold: true }); txt(formatBDTFixed(d.total), cAmt, y, 10.5, { bold: true, right: true });
+  y -= 5; hr(cPer - 6, R, y, 0.9, INK); y -= 13;
+  txt("In words:", L, y, 8, { color: MUTE }); txt(fit(amountInWords(d.total), 9, R - L - 46, true), L + 46, y, 9, { bold: true });
+  y -= 18;
+
+  // ── Dues: previous → this payment → remaining
+  const money = (v: string | null) => (v === null ? "Not recorded" : formatBDTFixed(v));
+  const dues: [string, string, RGB][] = [["Previous dues", money(d.previousDues), INK], ["This payment", money(d.total), ACCENT], ["Remaining dues", money(d.currentDues), INK]];
+  const dw = (R - L) / 3;
+  page.drawRectangle({ x: L, y: y - 20, width: R - L, height: 30, borderColor: RULE, borderWidth: 0.6 });
+  dues.forEach(([k, v, c], i) => {
+    const x = L + dw * i + 8;
+    if (i) page.drawLine({ start: { x: L + dw * i, y: y - 20 }, end: { x: L + dw * i, y: y + 10 }, thickness: 0.6, color: RULE });
+    txt(k, x, y, 7.5, { color: MUTE }); txt(v, x, y - 13, 9.5, { bold: true, color: c });
+  });
+  y -= 34;
+  if (d.note) { txt("Note", L, y, 8, { color: MUTE }); txt(fit(d.note, 9, R - L - 46), L + 46, y, 9); y -= 14; }
+
+  // ── VOID: watermark + reason (reason as entered, Bengali included)
+  if (d.voided) {
+    const size = 110, w = wm.widthOfTextAtSize("VOID", size), rad = (28 * Math.PI) / 180;
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    page.drawText("VOID", { x: cx - (w / 2) * Math.cos(rad) + (size * 0.35) * Math.sin(rad), y: cy - (w / 2) * Math.sin(rad) - (size * 0.35) * Math.cos(rad),
+      size, font: wm, color: RED, opacity: 0.16, rotate: degrees(28) });
+    page.drawRectangle({ x: L, y: y - 6, width: R - L, height: 18, borderColor: RED, borderWidth: 0.8 });
+    txt(fit(`VOIDED — reason: ${d.voidReason ?? ""}`, 8.5, R - L - 14, true), L + 7, y, 8.5, { bold: true, color: RED });
+  }
+
+  // ── Signatures + footer (anchored to the bottom of the copy)
+  const sy = b.y + m + 30, sw = 150;
+  hr(L, L + sw, sy, 0.7, INK); hr(R - sw, R, sy, 0.7, INK);
+  txt("Received by", L, sy - 10, 8, { color: MUTE }); if (d.receivedBy) txt(fit(d.receivedBy, 8.5, sw), L, sy - 21, 8.5);
+  txt("Authorized signature", R, sy - 10, 8, { color: MUTE, right: true });
+  const foot = `Computer-generated receipt · Printed ${d.printedAt} · Kosh`;
+  txt(foot, (L + R) / 2 - tw(foot, 7) / 2, b.y + m - 6, 7, { color: MUTE });
+}
+
 export async function buildReceiptPdf(d: ReceiptData): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`${d.receiptNo} · Fee Receipt / ফি রসিদ`);
-  pdf.setProducer("Kosh"); pdf.setCreator("Kosh");
-  const text = await PdfText.create(pdf); // HarfBuzz-shaped Bengali + Latin, subset fonts
-
-  const page = pdf.addPage([420, 595]); // A5
-  const ink = rgb(0.06, 0.09, 0.16), mute = rgb(0.4, 0.45, 0.53), line = rgb(0.89, 0.91, 0.94);
-
-  const width = (t: string, size: number, bold: boolean) => text.width(t, size, bold);
-  const draw = (p: PDFPage, t: string, x: number, y: number, size = 10, bold = false, color: RGB = ink, right = false) =>
-    text.draw(p, t, x, y, { size, bold, color, align: right ? "right" : "left" });
-
-  const L = 36, R = 384;
-  // Greedy word wrap so a long address never runs off the page.
-  const wrap = (t: string, size: number, max: number) => {
-    const out: string[] = []; let cur = "";
-    for (const w of t.split(/\s+/)) {
-      const next = cur ? `${cur} ${w}` : w;
-      if (cur && width(next, size, false) > max) { out.push(cur); cur = w; } else cur = next;
-    }
-    if (cur) out.push(cur);
-    return out;
-  };
-  let y = 548;
-  const head = headerLines(d.institution);
-  draw(page, d.institution.name, L, y, 15, true); y -= 16;
-  if (head.bn) { draw(page, head.bn, L, y, 11, true); y -= 14; }
-  for (const line of head.details) for (const part of wrap(line, 8.5, R - L)) { draw(page, part, L, y, 8.5, false, mute); y -= 11; }
-  y -= 4;
-  draw(page, "Fee Receipt / ফি রসিদ", L, y, 9, false, mute); y -= 26;
-  draw(page, d.receiptNo, L, y, 13, true);
-  draw(page, d.paidAtText, R, y, 9, false, mute, true); y -= 12;
-  page.drawLine({ start: { x: L, y }, end: { x: R, y }, thickness: 0.6, color: line }); y -= 20;
-
-  const row = (k: string, v: string) => { draw(page, k, L, y, 9, false, mute); draw(page, v, R, y, 10, false, ink, true); y -= 16; };
-  row("Student / শিক্ষার্থী", `${d.studentCode} · ${d.studentName}`);
-  row("Method / মাধ্যম", d.method);
-  if (d.reference) row("Reference / রেফারেন্স", d.reference);
-  if (d.note) row("Note / নোট", d.note);
-  y -= 6;
-  page.drawLine({ start: { x: L, y: y + 8 }, end: { x: R, y: y + 8 }, thickness: 0.6, color: line });
-  y -= 8;
-  for (const l of d.lines) { draw(page, l.label, L, y, 10); draw(page, l.amount, R, y, 10, false, ink, true); y -= 16; }
-  y -= 4;
-  page.drawLine({ start: { x: L, y: y + 10 }, end: { x: R, y: y + 10 }, thickness: 0.8, color: ink });
-  draw(page, "Total / মোট", L, y - 6, 11, true); draw(page, d.total, R, y - 6, 12, true, ink, true);
-  y -= 34;
-
-  if (d.voided) {
-    // Latin-only watermark: a standard PDF font (nothing embedded) is enough.
-    const hb = await pdf.embedFont(StandardFonts.HelveticaBold);
-    const w = hb.widthOfTextAtSize("VOID", 90);
-    page.drawText("VOID", { x: 210 - w / 2 * 0.7, y: 300, size: 90, font: hb, color: rgb(0.86, 0.15, 0.15), opacity: 0.22, rotate: degrees(25) });
-    draw(page, `Cancelled / বাতিল: ${d.voidReason ?? ""}`, L, y, 9, false, rgb(0.7, 0.1, 0.1));
-  }
-  draw(page, "Computer-generated receipt. No signature required.", L, 40, 8, false, mute);
-  text.finish();
+  pdf.setTitle(`${d.receiptNo} · Fee Receipt`); pdf.setProducer("Kosh"); pdf.setCreator("Kosh");
+  const t = await PdfText.create(pdf); // HarfBuzz-shaped Bengali + Latin, subset fonts
+  const wm = await pdf.embedFont(StandardFonts.HelveticaBold); // Latin-only "VOID" watermark
+  const page = pdf.addPage([595, 842]); // A4
+  copy(page, t, wm, d, { x: 0, y: 421, w: 595, h: 421 }, "STUDENT COPY");
+  copy(page, t, wm, d, { x: 0, y: 0, w: 595, h: 421 }, "OFFICE COPY");
+  page.drawLine({ start: { x: 14, y: 421 }, end: { x: 581, y: 421 }, thickness: 0.6, color: MUTE, dashArray: [4, 3] });
+  const label = "cut here", lw = t.width(label, 7);
+  page.drawRectangle({ x: 297.5 - lw / 2 - 5, y: 416, width: lw + 10, height: 10, color: rgb(1, 1, 1) });
+  t.draw(page, label, 297.5 - lw / 2, 418.5, { size: 7, color: MUTE });
+  t.finish();
   return pdf.save();
 }

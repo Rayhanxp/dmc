@@ -86,3 +86,28 @@
 | — | ছবি/media | আলাদা PR, 5.3a-র পরে। এখন শুধু প্রোফাইলে photo slot (placeholder)। Storage plan: `docs/plans/phase-5-institution.md`। |
 
 **ক্রম:** #18 → 5.2c (admission date + বহু-মাসের বকেয়া + তালিকা/প্রোফাইল redesign) → 5.3a → 5.3b → media।
+
+## ৭. 5.3a-তে যা হলো (বাস্তবায়ন, migration 023)
+- **একটি migration:** `supabase/migrations/023_collect.sql` (একা চালানোর দরকার নেই)। আগের সব (022c পর্যন্ত) চলা থাকতে হবে।
+- **`record_payment` (নতুন signature):** `p_reference`, `p_obligations` (টিক দেওয়া আইটেম; না দিলে সব), `p_allow_repeat`।
+  ক্রম: যাচাই → idempotency (একই `request_id` = একই পেমেন্ট) → ছাত্র `FOR SHARE` (waiver-এর সাথে deadlock এড়াতে) →
+  obligation `FOR UPDATE` → আবার idempotency → overpayment/selection যাচাই → ২ মিনিটের মধ্যে একই ছাত্র + একই টাকা হলে
+  `possible_duplicate` (UI "তবুও সংরক্ষণ" দেখায়) → receipt নম্বর → পুরনো-আগে allocation → audit। মওকুফ করা অংশ বাদ
+  (`v_obligation_balances`)।
+- **পেমেন্টে snapshot:** `dues_before`, শ্রেণি/শাখা/রোল — receipt-এ "আগের বকেয়া / এই পেমেন্ট / বাকি" পরে বদলায় না
+  (trigger দিয়ে immutable)। 023-এর আগের পেমেন্টে এগুলো নেই — receipt-এ "Not recorded" ছাপা হয়।
+- **`void_payment`:** কারণ 10–300 অক্ষর; পেমেন্ট মোছে না, `voided` করে; balance শুধু confirmed পেমেন্ট গোনে, তাই মাসগুলো
+  আবার বকেয়া হয়। রেমিট্যান্সে গোনা টাকা হলে বন্ধ (`funds_committed`, আগের নিয়ম)।
+- **পড়ার function:** `collect_options` (আদায় পাতা), `receipt_data` (receipt + voucher), `student_statement` (PDF)।
+- **UI সিদ্ধান্ত (design থেকে ভিন্ন):** design-এ প্রতি সারিতে "Pay now" ঘরে আলাদা টাকা লেখা যায়; এখানে টিক + একটি মোট
+  টাকা, যা পুরনো-আগে ভাগ হয় ("Pay now" কলাম শুধু দেখায়)। কারণ: SQL-এর allocation-এর সাথে সবসময় মেলে, ভুল ভাগের সুযোগ নেই।
+- **সরানো:** GET-এ `generate_my_obligations` (পুরনো `/collect` প্রতিবার লিখত) — obligation এখন শুধু pg_cron বানায়।
+- **5.3b-তে বাকি:** নিষ্ক্রিয়/পাস করা ছাত্রের আদায়, `/dues` (S4)।
+
+### Rollback (023)
+023 শুধু column/function/trigger/index যোগ করে আর `record_payment`/`void_payment` বদলায়; কোনো ডেটা মোছে না।
+1. App আগের version-এ ফেরান (Vercel → আগের deployment → Promote) — পুরনো app পুরনো `record_payment` signature খোঁজে।
+2. তারপর SQL: `drop function collect_options(uuid), receipt_data(uuid), student_statement(uuid), record_payment(uuid, numeric, payment_method, text, uuid, text, uuid[], boolean);` এবং 011-এর
+   `record_payment(uuid, numeric, payment_method, text, uuid, text)` ও 005-এর `void_payment` আবার তৈরি (`docs/ALL-MIGRATIONS.sql`
+   থেকে কপি) — **নতুন** numbered migration হিসেবে, পুরনো ফাইল edit নয়। নতুন column (`dues_before` ইত্যাদি) থেকে যাক —
+   মুছলে receipt-এর ইতিহাস হারায়।

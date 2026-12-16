@@ -766,3 +766,76 @@ ol.mg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10
 /* docs/STAGING.md: shown on every page of the staging deployment only (NEXT_PUBLIC_KOSH_ENV=staging). */
 .env-badge { position: fixed; left: 50%; top: 0; transform: translateX(-50%); z-index: 1000; pointer-events: none; padding: 2px 10px; border-radius: 0 0 6px 6px;
   background: #B45309; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .04em; opacity: .92; }
+
+/* Collect fee (5.3a, design/IA-Collect.dc.html): one card with steps 1–3, the receipt preview beside it. */
+.wn-t { color: var(--wn); font-weight: 500; }
+.co-grid { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.co-main { flex: 1.4 1 560px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.co-solo { max-width: 860px; }
+.co-step { display: flex; flex-direction: column; gap: 10px; }
+.co-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.co-t { font-size: 13px; font-weight: 600; margin: 0; }
+.co-who { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--pr); border-radius: var(--r); background: var(--sf); }
+.co-who-t { flex: 1; min-width: 0; } .co-who-t b { overflow-wrap: anywhere; }
+.co-minis { display: flex; flex-wrap: wrap; gap: 10px; }
+.co-mini { flex: 1 1 130px; padding: 10px 12px; border: 1px solid var(--bd); border-radius: 10px; background: var(--sf); display: flex; flex-direction: column; gap: 2px; }
+.co-mini > div { font-size: 12px; color: var(--mu); } .co-mini > b { font-size: 16px; font-weight: 600; }
+.co-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.co-tbl { border: 1px solid var(--bd); border-radius: 10px; overflow: hidden; }
+.co-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(90px, auto) minmax(110px, auto); gap: 4px 12px; align-items: center;
+  padding: 10px 14px; border-top: 1px solid var(--bd); font-size: 13.5px; }
+label.co-row { cursor: pointer; } label.co-row:hover { background: var(--sf2); }
+.co-row:first-child { border-top: 0; }
+.co-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--pr); margin: 0; }
+.co-row:not(.on):not(.co-head):not(.co-foot) .co-fee b { color: var(--mu); font-weight: 500; }
+.co-head { background: var(--sf2); color: var(--mu); font-size: 12px; font-weight: 500; padding-top: 8px; padding-bottom: 8px; }
+.co-foot { background: var(--sf2); font-weight: 600; }
+.co-fee { display: flex; flex-direction: column; min-width: 0; } .co-fee b { font-weight: 500; }
+.co-now { display: inline-flex; gap: 6px; align-items: center; justify-content: flex-end; }
+.co-part { font-size: 11px; }
+.seg-o { padding: 5px 12px; border-radius: 7px; font-size: 13px; font-weight: 500; color: var(--mu); cursor: pointer; position: relative; }
+.seg-o:hover { color: var(--tx); }
+.seg-o input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg-o:focus-within { outline: 2px solid var(--pr); outline-offset: 1px; }
+.seg > .seg-o.on { background: var(--sf); color: var(--tx); box-shadow: var(--sh); }
+fieldset.fl { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.fl > legend { font-size: 12.5px; font-weight: 500; padding: 0; margin-bottom: 6px; }
+.fl > .seg { align-self: flex-start; }
+.co-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.co-side { flex: 1 1 380px; min-width: 0; max-width: 480px; display: flex; flex-direction: column; gap: 14px; }
+.co-ph { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+/* The receipt is paper: white in both themes, like the printed voucher. */
+.co-rcpt { background: #FFFFFF; color: #111827; border: 1px solid #E5E7EB; border-radius: 6px; box-shadow: 0 8px 28px rgba(15, 23, 42, .14);
+  padding: 24px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; position: relative; overflow: hidden; }
+.co-rcpt .hint, .co-rcpt .lb { color: #4B5563; }
+.co-rcpt .kv2 { padding: 0; border: 0; font-size: 12.5px; color: #111827; }
+.co-rcpt .kv2 > span:first-child { color: #4B5563; } .co-rcpt .co-rl .kv2 > span:first-child, .co-rcpt .co-rt > span:first-child { color: #111827; }
+.co-rcpt .due { color: #B42318; }
+.co-rh { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #E5E7EB; }
+.co-rh .lb { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.co-rl { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.co-rt { border-top: 1px solid #D1D5DB !important; padding-top: 8px !important; font-size: 13.5px !important; }
+.co-big { flex: 1.4 1 560px; max-width: 760px; }
+.co-rtbl { width: 100%; border-collapse: collapse; }
+.co-rtbl th { background: #F3F4F6; color: #4B5563; font-weight: 500; font-size: 12px; text-align: left; padding: 7px 10px; border-bottom: 1px solid #E5E7EB; }
+.co-rtbl td { padding: 8px 10px; border-bottom: 1px solid #E5E7EB; }
+.co-rtbl tfoot td { background: #F3F4F6; font-weight: 600; border-bottom: 0; }
+.co-rtbl .ta-r, .co-rtbl th.ta-r { text-align: right; }
+.co-void { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-24deg); font-size: 96px; font-weight: 800; letter-spacing: .1em;
+  color: rgba(180, 35, 24, .14); pointer-events: none; white-space: nowrap; }
+.co-next { padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.co-next-a { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.co-find { padding: 16px; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.co-find > .fl { flex: 1 1 320px; } .co-srch { width: 100%; background: var(--sf); }
+.co-lh { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; padding-bottom: 12px; }
+@media (max-width: 759px) {
+  .co-main { padding: 16px; gap: 16px; flex-basis: 100%; }
+  .co-row { grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 4px 8px; padding: 10px; font-size: 13px; }
+  .co-who { flex-wrap: wrap; }
+  .co-who-t { flex: 1 1 calc(100% - 60px); }
+  .co-side { max-width: none; flex-basis: 100%; }
+  .co-rcpt { padding: 16px; }
+  .co-void { font-size: 64px; }
+  .co-actions > * { flex: 1 1 100%; }
+  .seg-o { min-height: 36px; display: inline-flex; align-items: center; }
+}

@@ -1,7 +1,7 @@
 // Amount in English words, Bangladeshi grouping (crore / lakh / thousand / hundred), e.g.
 // "3500.00" -> "Three thousand five hundred taka only"; "1250.50" -> "One thousand two hundred fifty taka and fifty paisa only".
 // Works on the decimal string via BigInt paisa (src/lib/money.ts), never on a float.
-import { toPaisa } from "../../src/lib/money.ts";
+import { toPaisa } from "./money.ts";
 
 const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
   "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];

@@ -96,7 +96,7 @@
 
 ## ৪ক. Receipt voucher (PR 5.3-এ বানানো হবে)
 - **সিদ্ধান্ত (developer): Variant B — A4, দুটি কপি** (Student copy / Office copy, মাঝে cut line)। Variant A বাদ।
-- **Sample:** `docs/samples/` — fixture থেকে বানানো (`scripts/receipt-samples/make.ts`), কোনো database ছোঁয় না; কাল্পনিক প্রতিষ্ঠান `SMP-000`।
+- **Sample:** `docs/samples/` — সিদ্ধান্তের জন্য fixture থেকে বানানো ছিল (script 5.3a-তে মুছে গেছে; এখন dev-only `/dev/pdf/receipt`, `?void=1`, `?many=1`); কাল্পনিক প্রতিষ্ঠান `SMP-000`।
   - **Variant A:** A5, একটি কপি — `receipt-A-a5.pdf`, `receipt-A-a5-void.pdf`
   - **Variant B:** A4-এ দুটি কপি (Student copy / Office copy, মাঝে cut line) — `receipt-B-a4-two-copies.pdf`, `receipt-B-a4-two-copies-void.pdf`
 - **দুটিতেই থাকে:** প্রতিষ্ঠানের নাম ও ঠিকানা (ফোন, EIIN); receipt নম্বর ও তারিখ; "Received from" (নাম), Student ID, class/section/roll; ফি-র সারি (বিবরণ, মাস, টাকা); মোট; ইংরেজিতে কথায় টাকা ("… taka only", lakh/crore, paisa থাকলে "and … paisa"); payment method ও reference; আগের বকেয়া → এবার দেওয়া → বর্তমান বকেয়া; নোট; "Received by" (আদায়কারীর নাম) আর "Authorized signature" লাইন; void হলে VOID watermark আর কারণ; footer (computer-generated, ছাপার সময়)।
