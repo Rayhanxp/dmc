@@ -54,32 +54,42 @@ Dummy data **never** goes into the real Supabase project (`dmc`). Load tests use
 Every seed script must refuse to run unless the URL is `localhost`/`127.0.0.1` or the project ref is listed in
 `PERF_SCRATCH_REF`, and it must also refuse when that ref equals the production ref.
 
-### Latest result (PR 5.2c, `npm run test:perf`)
+### Latest result (PR 5.3a, `npm run test:perf`)
 10,000 students / 130,000 obligations / 100,000 payments in 5 institutions; measured as the Institution Admin of the
 largest (6,000 students), RLS on. Local Postgres 16 (median of 5 calls; PGlite gives the same picture):
 
 | Query | Budget | Median |
 |---|---|---|
-| Students list page 1 / page 51 / all statuses | 50 ms | 22 / 31 / 20 ms |
-| Students list, class + section | 50 ms | 13 ms |
-| Search: name / code / phone / no match | 50 ms | 19 / 12 / 10 / 7 ms |
-| Students list, **with dues only** (5.2c) | 300 ms (AGG) | 126 ms |
-| Students overview: counts, class cards, total due (5.2c) | 300 ms (AGG) | 119 ms |
-| Student profile (details, fees, dues, totals, what is due) | 50 ms | 7 ms |
-| Profile payments page (+ total, what each paid for; 022c) | 50 ms | 3 ms |
-| Past months: preview | 50 ms | 2 ms |
-| Charge a class: preview / confirm 500 / confirm again | 50 / 300 / 50 ms | 1 / 63 / 2 ms |
-| Settings: class summary (whole institution) | 300 ms | 167 ms |
-| Collect (legacy `v_student_dues`, rebuilt in 5.3) | 300 ms | 188 ms |
+| Students list page 1 / page 51 / all statuses | 50 ms | 17 / 23 / 14 ms |
+| Students list, class + section | 50 ms | 10 ms |
+| Search: name / code / phone / no match | 50 ms | 14 / 9 / 7 / 5 ms |
+| Students list, **with dues only** | 300 ms (AGG) | 101 ms |
+| Students overview: counts, class cards, total due | 300 ms (AGG) | 96 ms |
+| Student profile (details, fees, dues, totals, what is due) | 50 ms | 5 ms |
+| Profile payments page (+ total, what each paid for; 022c) | 50 ms | 2 ms |
+| Past months: preview | 50 ms | 1 ms |
+| Charge a class: preview / confirm 500 / confirm again | 50 / 300 / 50 ms | 1 / 36 / 2 ms |
+| Settings: class summary (whole institution) | 300 ms | 93 ms |
+| **Collect: search** (active students who owe, 20 a page) / with a name | 300 ms (AGG) | 102 / 13 ms |
+| **Collect: one student's options** (023 `collect_options`) | 50 ms | 3 ms |
+| **Record payment** (lock, allocate oldest first, receipt no., audit) / **void** | 50 ms | 5 / 27 ms |
+| **Receipt data** / **statement** (one student) | 50 ms | 2 / 3 ms |
+| **Students CSV export**, all 6,000 (60 pages of 100, as the route streams it) | 5 s | 2.0 s |
 
-"With dues only" must compute every active student's balance before it can page, so it is budgeted as an aggregate
-(300 ms), not as a list page (50 ms). A semi-join rewrite was slower (152 vs 108 ms). It is within budget at 6,000
-students but grows with history; the option for 5.3a (developer decides) is a stored per-student balance kept by the
-same SECURITY DEFINER functions that move money, checked against the computed one in tests.
+Found and fixed by the 5.3a run: `collect_options` and `student_statement` first joined the grouped view
+`v_obligation_balances`, which made Postgres sum the whole institution before filtering the student (165 ms). Written
+per obligation (like `student_profile`) they take 3 ms. Earlier, the 5.2 run found RLS helpers running once per row
+(020c, Students list 1.9 s → 14 ms).
 
-Found and fixed by the 5.2 test: RLS helpers ran once per row (020c, Students list 1.9 s → 14 ms). Open: the two
-whole-institution aggregates grow with history. PR 5.3 plan (`docs/plans/phase-5-3-collect.md` §4) proposes keeping the
-balance computed (no stored copy that can drift) and adding a summary table only if a load test goes over budget.
+### Decision (developer, after PR #20): no stored per-student balance for now
+Dues stay **computed from obligations** (one source of truth: due − confirmed payments − waivers). No `students.balance`
+column, no summary table: a stored copy can drift (void, waiver, concurrency) and the numbers above are within budget.
+
+**Trigger to revisit:** if "with dues only" (Students list, also the Collect search) or the Students overview goes over
+**250 ms** at the real size of any institution (production timing, or this test re-run with that institution's real
+counts), propose then — not before — a **read-only, refreshed per-student summary** (written only inside the same
+SECURITY DEFINER functions that move money, plus a check that compares it with the computed balance). Not built now.
+The 250 ms line leaves room under the 300 ms aggregate budget; at 6,000 students these are 96–102 ms.
 
 ## 4. Who checks what, when
 

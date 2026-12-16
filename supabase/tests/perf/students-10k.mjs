@@ -226,7 +226,33 @@ await measure(`Charge class: preview (${big[0].n} active)`, `select charge_class
   results.push({ name: `Charge class: confirm (${created} created)`, budget: AGG_BUDGET_MS, median: ms, exe: ms, scans: ["(single write, timed once)"], ok: ms <= AGG_BUDGET_MS });
 }
 await measure("Charge class: confirm again (no-op)", `select charge_class_fee('${big[1].class_id}', null, '${exam}', '${thisMonth}', null, true)`);
-await measure("Collect (legacy): students owing", `select student_id, outstanding from v_student_dues where outstanding > 0`, null, null, AGG_BUDGET_MS);
+// 5.3a collect fee: the search page (active students who owe, 20 a page), one student's options, the receipt, the
+// statement, recording and voiding a payment, and the whole CSV export (pages of 100, as the route does).
+await measure("Collect: search (active, owing, 20)", `select * from student_list(null, null, 'active', null, 20, 0, '${INST}', true)`, ...(await sl(null, null, "active", null, 20, 0, true)), AGG_BUDGET_MS);
+await measure("Collect: search 'nusrat' (owing)", `select * from student_list(null, null, 'active', 'nusrat', 20, 0, '${INST}', true)`, ...(await sl(null, null, "active", "nusrat", 20, 0, true)), AGG_BUDGET_MS);
+await measure("Collect: one student's options", `select collect_options('${pick.id}')`);
+await measure("Statement (charges + payments)", `select student_statement('${pick.id}')`);
+{
+  const owing = (await query(`select student_id from v_student_dues where institution_id = $1 and outstanding >= 100 limit 1`, [INST])).rows[0].student_id;
+  const s0 = performance.now();
+  const id = (await query(`select record_payment('${owing}', 100, 'cash', null, gen_random_uuid(), null, null, true) id`)).rows[0].id;
+  const ms = performance.now() - s0;
+  results.push({ name: "Record payment (allocate, receipt no.)", budget: BUDGET_MS, median: ms, exe: ms, scans: ["(single write, timed once)"], ok: ms <= BUDGET_MS });
+  await measure("Receipt data", `select receipt_data('${id}')`);
+  const s1 = performance.now();
+  await query(`select void_payment('${id}', 'perf test: wrong student')`);
+  const vms = performance.now() - s1;
+  results.push({ name: "Void payment", budget: BUDGET_MS, median: vms, exe: vms, scans: ["(single write, timed once)"], ok: vms <= BUDGET_MS });
+}
+{
+  const s0 = performance.now(); let rows = 0;
+  for (let off = 0; ; off += 100) {
+    const r = await query(`select * from student_list(null, null, null, null, 100, ${off}, '${INST}', false)`);
+    rows += r.rows.length; if (r.rows.length < 100) break;
+  }
+  const ms = performance.now() - s0;
+  results.push({ name: `Export CSV: all ${rows} students (pages of 100)`, budget: 5000, median: ms, exe: ms, scans: ["(whole export, timed once)"], ok: ms <= 5000 });
+}
 await exec("reset role");
 
 const pad = (s, w) => String(s).padEnd(w);
