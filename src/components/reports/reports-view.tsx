@@ -78,6 +78,7 @@ export function ReportsView({ basePath, isSuper, p, data, failed, institutions, 
         <Kpi label={t("col.collections")} value={data.total.collections} tone="pr" short />
         <Kpi label={t("col.otherIncome")} value={data.total.other_income} short />
         <Kpi label={t("col.expenses")} value={data.total.expenses} short />
+        <Kpi label={t("col.hqExpenses")} value={data.total.hq_expenses} short />
         <Kpi label={t("col.net")} value={data.total.net} tone={data.total.net.startsWith("-") ? "er" : "ok"} short />
       </div>
     );
@@ -86,6 +87,7 @@ export function ReportsView({ basePath, isSuper, p, data, failed, institutions, 
       { key: "c", header: t("col.collections"), cell: (r) => <Money v={r.collections} />, align: "right" },
       { key: "i", header: t("col.otherIncome"), cell: (r) => <Money v={r.other_income} />, align: "right" },
       { key: "e", header: t("col.expenses"), cell: (r) => <Money v={r.expenses} />, align: "right" },
+      { key: "h", header: t("col.hqExpenses"), cell: (r) => <Money v={r.hq_expenses} />, align: "right" },
       { key: "n", header: t("col.net"), cell: (r) => <Money v={r.net} />, align: "right" },
     ];
     body = (
@@ -96,7 +98,7 @@ export function ReportsView({ basePath, isSuper, p, data, failed, institutions, 
         </section>
         <section className="cd clip">
           <DataTable caption={t("names.monthly")} columns={cols} rows={data.months} rowKey={(r) => r.month}
-            footer={[t("total"), <Money key="c" v={data.total.collections} />, <Money key="i" v={data.total.other_income} />, <Money key="e" v={data.total.expenses} />, <Money key="n" v={data.total.net} />]}
+            footer={[t("total"), <Money key="c" v={data.total.collections} />, <Money key="i" v={data.total.other_income} />, <Money key="e" v={data.total.expenses} />, <Money key="h" v={data.total.hq_expenses} />, <Money key="n" v={data.total.net} />]}
             mobile={(r) => <ListRow title={formatMonth(r.month, locale)}
               meta={<>{t("col.collections")} <Money v={r.collections} /> · {t("col.expenses")} <Money v={r.expenses} /></>}
               end={<Money v={r.net} />} />} />
@@ -166,9 +168,11 @@ export function ReportsView({ basePath, isSuper, p, data, failed, institutions, 
       { key: "c", header: t("col.collections"), cell: (r) => <Money v={r.collections} />, align: "right" },
       { key: "i", header: t("col.otherIncome"), cell: (r) => <Money v={r.other_income} />, align: "right" },
       { key: "e", header: t("col.expenses"), cell: (r) => <Money v={r.expenses} />, align: "right" },
+      { key: "h", header: t("col.hqExpenses"), cell: (r) => <Money v={r.hq_expenses} />, align: "right" },
       { key: "a", header: t("col.approved"), cell: (r) => <Money v={r.approved} />, align: "right" },
       { key: "p", header: t("col.pending"), cell: (r) => <Money v={r.pending} />, align: "right" },
       { key: "v", header: t("col.available"), cell: (r) => <b><Money v={r.available} /></b>, align: "right" },
+      { key: "o", header: t("col.ownerNet"), cell: (r) => <Money v={r.owner_net} />, align: "right" },
     ];
     body = (
       <section className="cd clip">

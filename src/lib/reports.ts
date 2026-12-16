@@ -75,13 +75,14 @@ const must = <D,>(r: { data: D | null; error: { message: string } | null }, what
 const monthStart = (m: string) => `${m}-01`;
 const dhakaStart = (m: string) => `${m}-01T00:00:00+06:00`;
 
-export type MonthlyRow = { month: string; collections: string; other_income: string; expenses: string; net: string };
+/** expenses = paid by the institution; hq_expenses = paid by head office (027). net = income − both. */
+export type MonthlyRow = { month: string; collections: string; other_income: string; expenses: string; hq_expenses: string; net: string };
 export type PaymentRow = { id: string; receiptNo: string; paidAt: string; inst: { name: string; name_bn: string | null; code: string };
   studentCode: string; student: string; method: string; amount: string; status: "confirmed" | "voided" };
 export type DuesRow = { id: string; inst: { name: string; name_bn: string | null; code: string }; studentCode: string; student: string;
   className: string | null; totalDue: string; totalPaid: string; outstanding: string; oldest: string | null };
 export type InstitutionRow = { id: string; name: string; name_bn: string | null; code: string; collections: string; other_income: string;
-  expenses: string; approved: string; pending: string; available: string };
+  expenses: string; hq_expenses: string; approved: string; pending: string; available: string; owner_net: string };
 
 export type ReportData =
   | { kind: "monthly"; months: MonthlyRow[]; total: MonthlyRow }
@@ -93,8 +94,8 @@ export type ReportData =
 export async function monthly(sb: SupabaseClient, from: string, to: string, inst: string | null): Promise<{ months: MonthlyRow[]; total: MonthlyRow }> {
   const data = must<Record<string, unknown>[]>(await sb.rpc("report_monthly", { p_from: monthStart(from), p_to: monthStart(to), p_inst: inst }), "report_monthly");
   const rows = data.map((r) => ({ month: r.month ? String(r.month).slice(0, 7) : "", collections: money(r.collections),
-    other_income: money(r.other_income), expenses: money(r.expenses), net: money(r.net) }));
-  const total = rows.find((r) => !r.month) ?? { month: "", collections: "0.00", other_income: "0.00", expenses: "0.00", net: "0.00" };
+    other_income: money(r.other_income), expenses: money(r.expenses), hq_expenses: money(r.hq_expenses), net: money(r.net) }));
+  const total = rows.find((r) => !r.month) ?? { month: "", collections: "0.00", other_income: "0.00", expenses: "0.00", hq_expenses: "0.00", net: "0.00" };
   return { months: rows.filter((r) => r.month), total };
 }
 
@@ -131,15 +132,15 @@ const toDues = (r: Record<string, unknown>): DuesRow => {
 async function institutions(sb: SupabaseClient): Promise<InstitutionRow[]> {
   // One row per institution (small table). PostgREST cannot embed through a view, so both are read and joined here.
   const [fin, inst] = await Promise.all([
-    sb.from("v_institution_financials").select("institution_id, collections, other_income, expenses, approved_remittance, pending_remittance, available"),
+    sb.from("v_institution_financials").select("institution_id, collections, other_income, expenses, hq_expenses, approved_remittance, pending_remittance, available, owner_net"),
     sb.from("institutions").select("id, name, name_bn, code"),
   ]);
   const byId = new Map(must<{ id: string; name: string; name_bn: string | null; code: string }[]>(inst, "institutions").map((i) => [i.id, i]));
   return must<Record<string, unknown>[]>(fin, "v_institution_financials").map((r) => {
     const i = byId.get(r.institution_id as string);
     return { id: r.institution_id as string, name: i?.name ?? "—", name_bn: i?.name_bn ?? null, code: i?.code ?? "",
-      collections: money(r.collections), other_income: money(r.other_income), expenses: money(r.expenses),
-      approved: money(r.approved_remittance), pending: money(r.pending_remittance), available: money(r.available) };
+      collections: money(r.collections), other_income: money(r.other_income), expenses: money(r.expenses), hq_expenses: money(r.hq_expenses),
+      approved: money(r.approved_remittance), pending: money(r.pending_remittance), available: money(r.available), owner_net: money(r.owner_net) };
   }).sort((a, b) => compareMoney(b.collections, a.collections) || a.code.localeCompare(b.code));
 }
 
@@ -191,7 +192,7 @@ export async function buildExport(sb: SupabaseClient, p: ReportParams, isSuper: 
     return { title: t("names.monthly"), note: `${range} ${t("notes.monthly")}`,
       columns: [{ key: "month", label: t("col.month"), type: "text" }, { key: "collections", label: t("col.collections"), type: "money" },
         { key: "other_income", label: t("col.otherIncome"), type: "money" }, { key: "expenses", label: t("col.expenses"), type: "money" },
-        { key: "net", label: t("col.net"), type: "money" }],
+        { key: "hq_expenses", label: t("col.hqExpenses"), type: "money" }, { key: "net", label: t("col.net"), type: "money" }],
       rows: [...months.map((m) => ({ ...m, month: formatMonth(m.month, locale) })), { ...total, month: t("total") }] };
   }
   if (p.report === "payments") {
@@ -219,7 +220,8 @@ export async function buildExport(sb: SupabaseClient, p: ReportParams, isSuper: 
   return { title: t("names.institutions"), note: t("notes.institutions"),
     columns: [{ key: "name", label: t("col.institution"), type: "text" }, { key: "code", label: t("col.code"), type: "text" },
       { key: "collections", label: t("col.collections"), type: "money" }, { key: "other_income", label: t("col.otherIncome"), type: "money" },
-      { key: "expenses", label: t("col.expenses"), type: "money" }, { key: "approved", label: t("col.approved"), type: "money" },
-      { key: "pending", label: t("col.pending"), type: "money" }, { key: "available", label: t("col.available"), type: "money" }],
+      { key: "expenses", label: t("col.expenses"), type: "money" }, { key: "hq_expenses", label: t("col.hqExpenses"), type: "money" },
+      { key: "approved", label: t("col.approved"), type: "money" }, { key: "pending", label: t("col.pending"), type: "money" },
+      { key: "available", label: t("col.available"), type: "money" }, { key: "owner_net", label: t("col.ownerNet"), type: "money" }],
     rows: rows.map((r) => ({ ...r, name: institutionName(r, locale) })) };
 }

@@ -9,6 +9,7 @@ import type { InstitutionView, InstPayment } from "@/lib/institution-data";
 import type { ListParams } from "@/lib/students-data";
 import { realProfile, sampleMonths } from "../sa-sample";
 import { LIST } from "../ia-students/sample";
+import { CATEGORIES, EMPTY_SUMMARY, MONTHS, SUMMARY, filtered, params } from "../finance-sample";
 
 export const metadata = { title: "Kosh · SA institution detail preview (dev)" };
 
@@ -27,6 +28,8 @@ function sampleView(sample: boolean, inactive: boolean): InstitutionView {
     collections: sample ? "8963500.50" : "0.00", paymentsCount: sample ? 5810 : 0, otherIncome: sample ? "45000.00" : "0.00",
     expenses: sample ? "3408700.00" : "0.00", approved: sample ? "4340000.00" : "0.00",
     available: sample ? "253500.00" : "0.00", pending: sample ? "120000.00" : "0.00", pendingCount: sample ? 1 : 0, months,
+    hqExpensesYear: sample ? "180000.00" : "0.00", received: sample ? "4340000.00" : "0.00", hqTotal: sample ? "210000.00" : "0.00",
+    ownerNet: sample ? "4130000.00" : "0.00",
   };
 }
 const S = (n: number, name: string, code: string) => ({ studentId: `00000000-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`, studentCode: code, studentName: name });
@@ -38,7 +41,7 @@ const PAYMENTS: InstPayment[] = [
   { id: "p5", receipt: "DMC-001-2026-005806", paidAt: "2026-12-12T06:00:00Z", amount: "800.00", method: "nagad", status: "confirmed", voidReason: null, ...S(5, "Mahin Islam", "2026-0058") },
 ];
 
-// Dev-only preview of the real institution page. ?tab=summary|classes|students|payments; ?v=sample (default: a fresh
+// Dev-only preview of the real institution page. ?tab=summary|classes|students|payments|expenses; ?v=sample (default: a fresh
 // institution with no activity); &inactive=1 a deactivated institution; &created=1 the "just created" notice.
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -50,6 +53,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       studentsWithDue: sample ? LIST.studentsWithDue : 0, active: sample ? LIST.counts.active : 0 }
     : tab === "students" ? { tab, p, data: sample ? { ...LIST, feeTypes: [] } : empty }
     : tab === "payments" ? { tab, rows: sample ? PAYMENTS : [], total: sample ? 5813 : 0, status: "all", page: 1 }
+    : tab === "expenses" ? { tab, list: sample ? filtered(params(sp)) : { rows: [], total: 0 }, summary: sample ? SUMMARY : EMPTY_SUMMARY,
+      categories: CATEGORIES, p: params(sp), months: MONTHS, today: "2026-12-16" }
     : { tab, admins: sample ? SAMPLE_ADMINS : [], emailMode: "link" };
   return (
     <NavPathOverride path="/institutions"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0, "/dev/ui/sa-institutions")} institutionCount={5}

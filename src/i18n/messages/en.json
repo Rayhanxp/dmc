@@ -131,7 +131,8 @@
     "reference": "Reference can be at most 60 characters",
     "pickItems": "Tick at least one item",
     "voidReason": "Write a reason of 10–300 characters.",
-    "tooManyRows": "At most {max} rows at a time."
+    "tooManyRows": "At most {max} rows at a time.",
+    "pickEntryCategory": "Choose a category"
   },
   "ui": {
     "pagination": "Pagination",
@@ -206,7 +207,10 @@
       "opening_balance_add": "Previous balance added",
       "obligation_waive": "Due waived",
       "class_fee_waive": "Class-wide waiver",
-      "opening_balance_bulk": "Previous balances added (many)"
+      "opening_balance_bulk": "Previous balances added (many)",
+      "add_finance_category": "Income/expense category added",
+      "activate_finance_category": "Income/expense category turned on",
+      "deactivate_finance_category": "Income/expense category turned off"
     },
     "sub": "Every money action and account change, newest first. Entries cannot be edited or deleted.",
     "filtersAria": "Audit log filters",
@@ -281,7 +285,12 @@
       "items": "Items",
       "request": "Request",
       "bulk": "Bulk entry",
-      "student_status": "Status when paid"
+      "student_status": "Status when paid",
+      "paid_by": "Paid by",
+      "paidByHq": "Head office",
+      "paidByInst": "Institution",
+      "date": "Date",
+      "kind": "Type"
     }
   },
   "charts": {
@@ -330,7 +339,7 @@
       "month": "Month",
       "collections": "Fee collections",
       "otherIncome": "Other income",
-      "expenses": "Expenses",
+      "expenses": "Spent by institution",
       "net": "Net",
       "receipt": "Receipt",
       "date": "Date",
@@ -348,17 +357,19 @@
       "code": "Code",
       "approved": "Approved remittance",
       "pending": "Pending remittance",
-      "available": "Available"
+      "available": "Available",
+      "hqExpenses": "Paid by head office",
+      "ownerNet": "Owner's net"
     },
     "status": {
       "confirmed": "Confirmed",
       "voided": "Voided"
     },
     "notes": {
-      "monthly": "Months follow Asia/Dhaka time. Voided entries are excluded. Remittance is an internal transfer, not income or expense.",
+      "monthly": "Months follow Asia/Dhaka time. Voided entries are excluded. Net = income − expenses paid by the institution − expenses paid by head office. Remittance is an internal transfer, not income or expense.",
       "payments": "Voided payments are listed too, marked in the Status column; only confirmed ones count in the total.",
       "dues": "Current position (today). A date range does not apply.",
-      "institutions": "All-time totals up to today. Available = collections + other income − expenses − approved remittance."
+      "institutions": "All-time totals up to today. Available = collections + other income − expenses spent by the institution − approved remittance (head-office expenses do not reduce it). Owner's net = approved remittance − head-office expenses."
     },
     "exportTruncated": "This file stops at {max} rows. Narrow the months or pick one institution to get the rest."
   },
@@ -491,7 +502,8 @@
         "summary": "Summary",
         "classes": "Classes",
         "students": "Students",
-        "payments": "Payments"
+        "payments": "Payments",
+        "expenses": "Expenses"
       },
       "classesTitle": "Students and dues by class",
       "classesSub": "{active} active students · {due} due across {n} students",
@@ -508,7 +520,8 @@
       },
       "colStudent": "Student",
       "noPayments": "No payments here",
-      "paymentsNote": "Newest first. A receipt opens as a PDF (read only); voiding is done by the Institution Admin."
+      "paymentsNote": "Newest first. A receipt opens as a PDF (read only); voiding is done by the Institution Admin.",
+      "expensesNote": "Every expense of this institution, whoever paid it. You can add expenses paid by head office and void any expense; other entries are read only."
     }
   },
   "admins": {
@@ -1016,13 +1029,55 @@
     "reversed": {
       "badge": "Approval reversed",
       "line": "{ps}: the Super Admin reversed the approval on {date}.",
-      "effect": "This money no longer counts as sent; it is back in your available balance."
+      "effect": "This money no longer counts as sent; it is back in your available balance.",
+      "short": "Reversed"
     },
     "history": {
       "title": "Submission history",
       "empty": "No submissions yet",
       "reason": "Reason: {reason}",
-      "limited": "Showing the latest {n} submissions."
+      "sub": "Every submission, with the owner's decision.",
+      "statusAria": "Filter by status",
+      "all": "All",
+      "waiting": "Waiting for the owner",
+      "approvedOn": "Approved {date}",
+      "noneStatus": "No submissions with this status",
+      "colSubmission": "Submission",
+      "colPeriod": "Period",
+      "colMethod": "Method",
+      "colAmount": "Amount",
+      "colStatus": "Status",
+      "sent": "Sent {date}"
+    },
+    "title": "Submit payment to the owner",
+    "sub": "Tell the owner how much you sent. It stays pending until they approve it.",
+    "eq": {
+      "aria": "How your available balance is worked out",
+      "collections": "Student collections",
+      "otherIncome": "Other income",
+      "expenses": "Your expenses",
+      "approved": "Approved payments",
+      "available": "Available balance",
+      "pending": "Pending approval",
+      "cap": "You can send now",
+      "note": "Expenses paid by head office ({hq} in total) do not reduce your balance."
+    },
+    "form": {
+      "title": "New submission",
+      "sub": "Fixed to your institution.",
+      "nothing": "Nothing to send right now: everything available is already sent or waiting for approval.",
+      "amount": "Amount (BDT)",
+      "capHint": "Up to {cap} (available − pending)",
+      "useFull": "Use the full {cap}",
+      "paidOn": "Payment date",
+      "method": "Method",
+      "pickMethod": "Choose a method",
+      "reference": "Transaction reference",
+      "referenceHint": "Bank slip number, bKash TrxID or cash voucher.",
+      "note": "Note",
+      "rule": "After you submit, it is pending. It is not counted as received until the owner approves it.",
+      "submit": "Submit for approval",
+      "saved": "Submitted. Waiting for the owner's approval."
     }
   },
   "school": {
@@ -1347,6 +1402,7 @@
       "dueMeta": "Charged {due} · paid {paid}",
       "payments": "Payments",
       "noPayments": "No payments yet",
+      "colReceiptDate": "Receipt · date",
       "colReceipt": "Receipt",
       "colDate": "Date",
       "colMethod": "Method",
@@ -1866,6 +1922,227 @@
         "opening_exists": "Already has one"
       },
       "csvPlaceholder": "Student ID,Amount,Note\nDMC-0142,1500,2025 register\nDMC-0143,800"
+    }
+  },
+  "finance": {
+    "title": "Income & expenses",
+    "sub": "Money you spend from collections is deducted before you send the rest to the owner",
+    "savedIncome": "Other income recorded",
+    "savedExpense": "Expense recorded",
+    "savedHq": "Head-office expense recorded",
+    "voided": "Entry voided",
+    "errors": {
+      "fix": "Please fix the highlighted fields.",
+      "insufficient": "More than you can spend now (cash in hand minus payments waiting for approval).",
+      "amount": "Enter an amount above 0 with at most 2 decimals.",
+      "futureDate": "The date cannot be in the future.",
+      "categoryInactive": "This category is turned off. Choose another or turn it on again.",
+      "categoryNotFound": "Choose a category of this institution.",
+      "duplicateCategory": "A category with this name already exists.",
+      "categoryName": "Name must be 2–60 characters.",
+      "reason": "Write a reason of 10–300 characters.",
+      "alreadyVoided": "This entry is already voided.",
+      "fundsCommitted": "This money is already set aside for a payment to the owner, so it cannot be voided now.",
+      "notOwn": "You can void only entries you recorded.",
+      "notFound": "Entry not found.",
+      "duplicateReference": "This reference was already used for another payment.",
+      "institutionNotFound": "Institution not found.",
+      "forbidden": "You are not allowed to do this.",
+      "failed": "Could not save. Please try again."
+    },
+    "cat": {
+      "expense": {
+        "salary": "Salary",
+        "rent": "Rent",
+        "utilities": "Utilities",
+        "supplies": "Supplies",
+        "maintenance": "Maintenance",
+        "transport": "Transport",
+        "events": "Events",
+        "other": "Other"
+      },
+      "income": {
+        "donation": "Donation",
+        "rent_income": "Rent income",
+        "other": "Other"
+      }
+    },
+    "kind": {
+      "expense": "Expense",
+      "income": "Other income"
+    },
+    "add": {
+      "save": "Save",
+      "category": "Category",
+      "pickCategory": "Choose a category",
+      "noCategories": "No active category. Add one under Categories.",
+      "amount": "Amount (BDT)",
+      "capHint": "You can spend up to {cap} now",
+      "date": "Date",
+      "method": "Paid with",
+      "methodNone": "Not recorded",
+      "note": "Note",
+      "expense": {
+        "button": "Add expense",
+        "title": "Add expense",
+        "sub": "Paid by the institution from collected money",
+        "rule": "This is deducted from your cash in hand. A wrong entry is voided with a reason, never deleted."
+      },
+      "income": {
+        "button": "Add other income",
+        "title": "Add other income",
+        "sub": "Money received apart from student fees",
+        "rule": "This adds to your cash in hand. A wrong entry is voided with a reason, never deleted."
+      },
+      "hq": {
+        "button": "Add expense – paid by head office",
+        "title": "Expense paid by head office",
+        "sub": "Paid by you for this institution",
+        "rule": "Does not change the institution's cash in hand. It is subtracted from your net from this institution. The institution admin sees it, read only."
+      }
+    },
+    "void": {
+      "button": "Void",
+      "aria": "Void {category} {amount}",
+      "titleIncome": "Void this income?",
+      "titleExpense": "Void this expense?",
+      "sub": "{category} · {amount}",
+      "confirm": "Void entry",
+      "reason": "Reason",
+      "reasonHint": "{n} characters · at least 10",
+      "note": "The entry stays in the list, struck through, with your reason. It no longer counts in any total."
+    },
+    "categories": {
+      "button": "Categories",
+      "title": "Categories",
+      "sub": "For this institution only. Turn off what you no longer use; old entries keep their category.",
+      "kindAria": "Category type",
+      "kind": {
+        "expense": "Expenses",
+        "income": "Other income"
+      },
+      "newName": "New category",
+      "add": "Add",
+      "custom": "added",
+      "deactivate": "Turn off",
+      "activate": "Turn on",
+      "deactivateAria": "Turn off {name}",
+      "activateAria": "Turn on {name}",
+      "rule": "Categories are never deleted. A turned-off category cannot be used for new entries.",
+      "added": "Category added",
+      "activated": "Category turned on",
+      "deactivated": "Category turned off"
+    },
+    "cards": {
+      "cash": "Cash in hand (available)",
+      "cashSub": "Collections + other income − your expenses − sent",
+      "spentYou": "Spent by you",
+      "entries": "{count, plural, one {{count} entry} other {{count} entries}} · {month}",
+      "paidHq": "Paid by head office",
+      "paidHqSub": "This month · does not reduce your cash",
+      "waiting": "Waiting for owner approval",
+      "waitingSub": "You can send up to {cap} more",
+      "spentInst": "Spent by institution",
+      "paidHqSa": "Paid by head office",
+      "cashInst": "Institution cash in hand",
+      "cashInstSub": "Not reduced by head-office expenses"
+    },
+    "owner": {
+      "title": "Owner's net from this institution",
+      "received": "Received (approved)",
+      "hq": "Paid by head office",
+      "net": "Net",
+      "sub": "All time · reversed payments and voided expenses excluded"
+    },
+    "list": {
+      "title": "Entries",
+      "typeAria": "Entry type",
+      "type": {
+        "all": "All",
+        "expense": "Expenses",
+        "income": "Other income"
+      },
+      "export": "Export CSV",
+      "exportAria": "Export {month} as CSV",
+      "filtersAria": "Filter entries",
+      "month": "Month",
+      "category": "Category",
+      "allCategories": "All categories",
+      "inactive": "off",
+      "paidBy": "Paid by",
+      "anyone": "Anyone",
+      "byYou": "You",
+      "byInst": "Institution",
+      "byHq": "Head office",
+      "apply": "Apply",
+      "clear": "Clear",
+      "caption": "Income and expenses, {month}",
+      "pastEnd": "No entries on this page",
+      "firstPage": "First page",
+      "noMatch": "No entries match these filters",
+      "noMatchHint": "Change the category or who paid.",
+      "empty": "No entries in {month}",
+      "emptyHint": "Add an expense or other income with the buttons above.",
+      "emptyHintSa": "Expenses the institution records appear here too.",
+      "colDate": "Date",
+      "colType": "Type",
+      "colCategory": "Category",
+      "colNote": "Note",
+      "colPaidBy": "Paid by",
+      "colAmount": "Amount",
+      "colAction": "Action",
+      "voidedBy": "Voided by {name}: {reason}",
+      "voided": "Voided",
+      "noAction": "No action",
+      "showing": "Showing {from}–{to} of {total} ·",
+      "voidNote": "Voided entries stay visible, struck through."
+    },
+    "summary": {
+      "aria": "Summary of {month}",
+      "you": "Spent by you",
+      "inst": "Spent by institution",
+      "hq": "Paid by head office",
+      "total": "Total expenses, {month}",
+      "income": "Other income"
+    },
+    "export": {
+      "col": {
+        "date": "Date",
+        "type": "Type",
+        "category": "Category",
+        "note": "Note",
+        "paidBy": "Paid by",
+        "recordedBy": "Recorded by",
+        "method": "Paid with",
+        "amount": "Amount (BDT)",
+        "status": "Status",
+        "voidedBy": "Voided by",
+        "voidReason": "Void reason"
+      },
+      "confirmed": "Confirmed",
+      "truncated": "Only the first {max} rows are included."
+    },
+    "money": {
+      "aria": "Money of {name}",
+      "title": "Institution's money now",
+      "available": "Available",
+      "pending": "Pending approval",
+      "cap": "Can still be sent",
+      "owner": "Your net from this institution",
+      "received": "Received (approved)",
+      "hq": "Paid by head office",
+      "net": "Net",
+      "note": "All time. Expenses paid by head office do not reduce the institution's balance."
+    },
+    "ownerOverview": {
+      "title": "Owner's net from institutions",
+      "sub": "All time · what reached you after head-office expenses",
+      "received": "Received (approved)",
+      "hq": "Paid by head office",
+      "net": "Owner's net",
+      "caption": "Owner's net per institution",
+      "colInst": "Institution",
+      "note": "Reversed remittances and voided expenses are left out. Head-office expenses do not reduce an institution's cash."
     }
   }
 }

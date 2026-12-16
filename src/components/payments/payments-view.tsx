@@ -16,12 +16,16 @@ import { compareMoney, formatBDTFixed, subMoney, sumMoney } from "@/lib/money";
 import { formatDate, formatDayMonth, formatMonth, institutionName } from "@/i18n/format";
 import { daysSince } from "@/lib/period";
 import type { Locale } from "@/i18n/config";
+import type { FinanceSummary } from "@/lib/finance-data";
+import { InstitutionMoney } from "@/components/finance/institution-money";
 
 export type PaymentsData = {
   query: SubmissionsQuery; locale: Locale; today: string;
   overview: RemittanceOverview; rows: SubmissionRow[]; total: number;
   institutions: { id: string; name: string; name_bn: string | null; code: string }[];
   selected: SubmissionRow | null; info: ReviewInfo | null;
+  /** The selected submission's institution: money summary incl. head-office expenses and owner's net (5.4, finance_summary). */
+  money?: FinanceSummary | null;
   /** One fresh id per render for a reversal (idempotent retry, migration 018b). */
   requestId: string;
 };
@@ -30,7 +34,7 @@ export type PaymentsData = {
  * Payment submissions (design/SA-Payments.dc.html). The list is paginated in the database; header numbers and the
  * review checks come from SQL (migration 015). Pure view: the page loads the data; the dev preview passes samples.
  */
-export function PaymentsView({ query, locale, today, overview, rows, total, institutions, selected, info, requestId }: PaymentsData) {
+export function PaymentsView({ query, locale, today, overview, rows, total, institutions, selected, info, requestId, money }: PaymentsData) {
   const t = useTranslations("payments");
   const tm = useTranslations("months");
   const instLabel = (r: { name: string; name_bn: string | null }) => institutionName(r, locale);
@@ -145,7 +149,7 @@ export function PaymentsView({ query, locale, today, overview, rows, total, inst
       <div className={`pay-grid ${explicit ? "explicit" : ""}`}>
         {list}
         {selected
-          ? <ReviewPanel s={selected} info={info} locale={locale} today={today} requestId={requestId} instName={rowInst(selected)} backHref={href({ id: null })}
+          ? <ReviewPanel s={selected} info={info} money={money ?? null} locale={locale} today={today} requestId={requestId} instName={rowInst(selected)} backHref={href({ id: null })}
               methodLabel={methodLabel(selected.method)} statusChip={chip(selected.status)} />
           : <aside className="cd rv rv-empty"><EmptyState icon="send" title={t("review.noneTitle")} hint={t("review.noneHint")} /></aside>}
       </div>
@@ -153,8 +157,8 @@ export function PaymentsView({ query, locale, today, overview, rows, total, inst
   );
 }
 
-function ReviewPanel({ s, info, locale, today, requestId, instName, backHref, methodLabel, statusChip }: {
-  s: SubmissionRow; info: ReviewInfo | null; locale: Locale; today: string; requestId: string; instName: string; backHref: string;
+function ReviewPanel({ s, info, money, locale, today, requestId, instName, backHref, methodLabel, statusChip }: {
+  s: SubmissionRow; info: ReviewInfo | null; money: FinanceSummary | null; locale: Locale; today: string; requestId: string; instName: string; backHref: string;
   methodLabel: string; statusChip: ReactNode;
 }) {
   const tr = useTranslations("payments.reverse");
@@ -190,6 +194,8 @@ function ReviewPanel({ s, info, locale, today, requestId, instName, backHref, me
         {!pending && s.reviewedAt && row(s.status === "rejected" ? t("rejectedOn") : t("approvedOn"), formatDate(s.reviewedAt, locale))}
         {!pending && s.reviewNote && row(t("reviewNote"), s.reviewNote)}
       </div>
+
+      {money && <InstitutionMoney s={money} name={instName} />}
 
       {s.status === "reversed" && info && (
         <div className="rv-if" role="note">

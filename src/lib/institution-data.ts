@@ -61,6 +61,16 @@ export async function loadCollectionsTotal(sb: SupabaseClient, from: string, to:
   return sumMoney(must<{ collections: string }[]>(r, "institution_period_totals").map((x) => x.collections));
 }
 
+/** Owner's net per institution and in total (027, owner_net_overview: all time, totals in SQL). */
+export type OwnerNet = { total: { received: string; hq: string; net: string }; byInst: Map<string, { received: string; hq: string; net: string }> };
+export async function loadOwnerNet(sb: SupabaseClient): Promise<OwnerNet> {
+  const rows = must<{ institution_id: string | null; received: unknown; hq_expenses: unknown; net: unknown }[]>(
+    await sb.rpc("owner_net_overview"), "owner_net_overview");
+  const pick = (r?: { received: unknown; hq_expenses: unknown; net: unknown }) => ({ received: money(r?.received), hq: money(r?.hq_expenses), net: money(r?.net) });
+  return { total: pick(rows.find((r) => r.institution_id === null)),
+    byInst: new Map(rows.filter((r) => r.institution_id !== null).map((r) => [r.institution_id as string, pick(r)])) };
+}
+
 export type PendingSummary = { count: number; total: string; oldest: string | null; institutionIds: string[] };
 
 /** Submissions waiting for review right now, oldest first. */
@@ -137,9 +147,11 @@ export type InstitutionView = {
   /** All time, as of today. */
   studentsTotal: number; studentsActive: number; outstanding: string; owing: number; monthCollection: string;
   /** This calendar year (Asia/Dhaka), 1 January → today. */
-  collections: string; paymentsCount: number; otherIncome: string; expenses: string; approved: string;
+  collections: string; paymentsCount: number; otherIncome: string; expenses: string; hqExpensesYear: string; approved: string;
   /** Right now. */
   available: string; pending: string; pendingCount: number;
+  /** All time (027): approved remittance received, expenses paid by head office, owner's net = received − head office. */
+  received: string; hqTotal: string; ownerNet: string;
   months: MonthPoint[];
 };
 
@@ -156,8 +168,9 @@ export async function loadInstitutionView(sb: SupabaseClient, id: string): Promi
     studentsTotal: count(s.students_total), studentsActive: count(s.students_active), outstanding: money(s.outstanding),
     owing: count(s.owing), monthCollection: money(s.month_collection),
     collections: money(y.collections), paymentsCount: count(y.payments_count), otherIncome: money(y.other_income),
-    expenses: money(y.expenses), approved: money(y.approved),
+    expenses: money(y.expenses), hqExpensesYear: money(y.hq_expenses), approved: money(y.approved),
     available: money(f.available), pending: money(f.pending), pendingCount: count(v.pending_count),
+    received: money(f.received), hqTotal: money(f.hq_expenses), ownerNet: money(f.owner_net),
     months: (v.months ?? []).map((m) => ({ month: m.month, collections: money(m.collections), expenses: money(m.expenses), approved: money(m.approved) })),
   };
 }

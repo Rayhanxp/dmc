@@ -8,6 +8,9 @@ import { INST_TABS, InstitutionDetailView, type InstTabData } from "@/components
 import { currentEmailMode } from "@/lib/auth-link-server";
 import { loadInstitutionPayments, loadInstitutionView } from "@/lib/institution-data";
 import { loadClassOverview, loadStudentList, readListParams } from "@/lib/students-data";
+import { loadCategories, loadFinanceEntries, loadFinanceSummary, readFinanceParams } from "@/lib/finance-data";
+import { addMonths, dhakaMonth } from "@/lib/reports";
+import { dhakaToday } from "@/lib/period";
 import type { Locale } from "@/i18n/config";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +25,7 @@ const paySchema = z.object({ status: z.enum(["all", "confirmed", "voided"]).catc
 //   classes  +1 student_overview                                                                = 2
 //   students +3 student_list (page + SQL dues), student_overview (counts), this institution's classes = 4
 //   payments +1 one page of payments with the total                                             = 2
+//   expenses +3 finance_summary, finance_entries (page + count + names), categories (5.4)        = 4
 // Year figures = this calendar year (Asia/Dhaka, 1 Jan → today). Dues and available balance = all time, as of today.
 export default async function InstitutionDetail({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>>;
@@ -36,6 +40,12 @@ export default async function InstitutionDetail({ params, searchParams }: {
     if (tab === "students") {
       const p = readListParams(sp);
       return { tab, p, data: await loadStudentList(sb, id, p, true) };
+    }
+    if (tab === "expenses") {
+      const p = readFinanceParams(sp);
+      const [summary, list, categories] = await Promise.all([loadFinanceSummary(sb, id, p.month), loadFinanceEntries(sb, id, p), loadCategories(sb, id)]);
+      const now = dhakaMonth();
+      return { tab, p, summary, list, categories, today: dhakaToday(), months: Array.from({ length: 36 }, (_, i) => addMonths(now, -i)) };
     }
     if (tab === "payments") {
       const q = paySchema.parse(sp);

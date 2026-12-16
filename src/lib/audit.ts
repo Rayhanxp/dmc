@@ -11,7 +11,8 @@ import { addMonths, monthRange } from "@/lib/reports";
 export const AUDIT_PAGE = 50;
 /** Action codes written by the SQL functions, grouped for the filter. Unknown codes still list (shown as the code). */
 export const AUDIT_GROUPS = {
-  money: ["record_payment", "void_payment", "record_income", "void_income", "record_expense", "void_expense"],
+  money: ["record_payment", "void_payment", "record_income", "void_income", "record_expense", "void_expense",
+    "add_finance_category", "activate_finance_category", "deactivate_finance_category"],
   remittance: ["submit_remittance", "approve_remittance", "reject_remittance", "reverse_remittance"],
   school: ["class_create", "class_update", "class_archive", "class_restore", "classes_from_template", "class_fees_set",
     "fee_type_create", "fee_type_update", "fee_type_archive", "fee_type_restore", "fee_types_from_template"],

@@ -22,9 +22,9 @@ const NAMES = ["Rahim Uddin", "Fatema Akter", "Sabbir Hossain", "Nusrat Jahan", 
 
 function sample(kind: ReportData["kind"]): ReportData {
   if (kind === "monthly") {
-    const months = MONTHS.map(([month, c, o, e]) => ({ month, collections: c, other_income: o, expenses: e,
+    const months = MONTHS.map(([month, c, o, e]) => ({ month, collections: c, other_income: o, expenses: e, hq_expenses: "0.00",
       net: subMoney(sumMoney([c, o]), e) }));
-    return { kind, months, total: { month: "", collections: "6502500.50", other_income: "65000.00", expenses: "2442950.50", net: "4124550.00" } };
+    return { kind, months, total: { month: "", collections: "6502500.50", other_income: "65000.00", expenses: "2442950.50", hq_expenses: "0.00", net: "4124550.00" } };
   }
   if (kind === "payments") return { kind, count: 186, summary: { confirmedCount: 183, confirmedTotal: "6502500.50", voidedCount: 3 },
     rows: NAMES.map((s, i) => ({ id: `p${i}`, receiptNo: `${SAMPLE_ROWS[i % 5].code}-2026-${String(1840 - i).padStart(5, "0")}`,
@@ -34,15 +34,15 @@ function sample(kind: ReportData["kind"]): ReportData {
     rows: NAMES.map((s, i) => ({ id: `d${i}`, inst: inst(i % 5), studentCode: `S${2300 + i}`, student: s, className: ["HSC BMT 11", "SSC Voc 9", "BA 1st year"][i % 3],
       totalDue: `${36000 - i * 2500}.00`, totalPaid: `${12000 - i * 800}.00`, outstanding: `${24000 - i * 1700}.00`, oldest: `2026-0${1 + (i % 6)}` })) };
   return { kind, rows: SAMPLE_ROWS.map((r) => ({ id: r.id, name: r.name, name_bn: r.name_bn, code: r.code, collections: r.collections,
-    other_income: r.otherIncome, expenses: r.expenses, approved: r.approved, pending: r.pending,
-    available: subMoney(sumMoney([r.collections, r.otherIncome]), sumMoney([r.expenses, r.approved])) })) };
+    other_income: r.otherIncome, expenses: r.expenses, hq_expenses: "0.00", approved: r.approved, pending: r.pending,
+    available: subMoney(sumMoney([r.collections, r.otherIncome]), sumMoney([r.expenses, r.approved])), owner_net: r.approved })) };
 }
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const p = readParams(sp, true);
   const data = sp.v === "fail" ? null : sp.v === "none"
-    ? (p.report === "monthly" ? { kind: "monthly" as const, months: [], total: { month: "", collections: "0.00", other_income: "0.00", expenses: "0.00", net: "0.00" } }
+    ? (p.report === "monthly" ? { kind: "monthly" as const, months: [], total: { month: "", collections: "0.00", other_income: "0.00", expenses: "0.00", hq_expenses: "0.00", net: "0.00" } }
       : p.report === "institutions" ? { kind: "institutions" as const, rows: [] } : { ...sample(p.report), rows: [], count: 0 } as ReportData)
     : sample(p.report);
   return (
