@@ -70,11 +70,12 @@ function ProfileFields({ v, set, f, formId }: { v: ProfileValues; set: (p: Parti
 }
 
 type FeeState = Record<string, { on: boolean; amount: string }>;
-const feesFor = (cls: ClassOption | undefined, feeTypes: FeeOption[]): FeeState =>
+const feesFor = (cls: ClassOption | undefined, feeTypes: FeeOption[], existing = false): FeeState =>
   Object.fromEntries(feeTypes.map((f) => {
     const d = cls?.fees.find((x) => x.feeTypeId === f.id);
-    return [f.id, { on: !!d, amount: d?.amount ?? f.amount }];
+    return [f.id, { on: !!d && !(existing && f.admissionOnly), amount: d?.amount ?? f.amount }];
   }));
+const KINDS = [false, true] as const;
 
 export function AddStudentButton({ classes, feeTypes, months, defaultClass }: { classes: ClassOption[]; feeTypes: FeeOption[]; months: Months; defaultClass?: string }) {
   const t = useTranslations("students.dialog");
@@ -90,16 +91,19 @@ export function AddStudentButton({ classes, feeTypes, months, defaultClass }: { 
   // "" = the admission month (SQL default). Otherwise YYYY-MM between the admission month and next month.
   const [from, setFrom] = useState("");
   const [fees, setFees] = useState<FeeState>({});
+  // Existing student (already paid admission/registration): admission-only fees off and locked, fees from this month.
+  const [existing, setExisting] = useState(false);
   const [preview, setPreview] = useState<AdmissionPreview | null>(null);
   const [checking, setChecking] = useState(false);
   const f = (res.fields ?? {}) as Record<string, string>;
-  const pickClass = (id: string) => { setCls(id); setFees(feesFor(classes.find((c) => c.id === id), feeTypes)); setPreview(null); };
-  const show = () => { setV(blank()); setFrom(""); pickClass(defaultClass ?? ""); setRes({}); setPreview(null); setOpen(true); };
+  const pickClass = (id: string, ex = existing) => { setCls(id); setFees(feesFor(classes.find((c) => c.id === id), feeTypes, ex)); setPreview(null); };
+  const pickKind = (ex: boolean) => { setExisting(ex); setFrom(ex ? ym(months.this) : ""); pickClass(cls, ex); };
+  const show = () => { setV(blank()); setFrom(""); setExisting(false); pickClass(defaultClass ?? "", false); setRes({}); setPreview(null); setOpen(true); };
   const admMonth = /^\d{4}-\d{2}/.test(v.admittedOn) ? ym(v.admittedOn) : ym(months.today);
   const fromMonth = from && from >= admMonth ? from : admMonth;
   const fromOptions = admMonth <= ym(months.next) ? monthRange(admMonth, ym(months.next)) : [ym(months.this)];
-  const input = (total?: string): NewStudentInput => ({ ...v, classId: cls || undefined, feesFrom: fromMonth, backfillTotal: total,
-    fees: feeTypes.filter((x) => fees[x.id]?.on).map((x) => ({ feeTypeId: x.id, amount: fees[x.id].amount })) });
+  const input = (total?: string): NewStudentInput => ({ ...v, classId: cls || undefined, feesFrom: fromMonth, backfillTotal: total, existing,
+    fees: feeTypes.filter((x) => fees[x.id]?.on && !(existing && x.admissionOnly)).map((x) => ({ feeTypeId: x.id, amount: fees[x.id].amount })) });
   const past = fromMonth < ym(months.this);
   const submit = async () => {
     // Fees from a past month: show SQL's preview first; create only after an explicit confirm with that total.
@@ -130,6 +134,17 @@ export function AddStudentButton({ classes, feeTypes, months, defaultClass }: { 
         <form id={formId} noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }} className="stack16">
           {res.error && <Notice tone="er">{res.error}</Notice>}
           {preview ? <AdmissionPreviewView p={preview} name={v.name} locale={locale} thisMonth={ym(months.this)} /> : <>
+          <fieldset className="fl">
+            <legend className="flb">{t("kind")}</legend>
+            <div className="seg full" role="radiogroup" aria-label={t("kind")}>
+              {KINDS.map((ex) => (
+                <label key={String(ex)} className={`seg-o ${existing === ex ? "on" : ""}`}>
+                  <input type="radio" name={`${formId}-kind`} checked={existing === ex} onChange={() => pickKind(ex)} />{ex ? t("kindExisting") : t("kindNew")}
+                </label>
+              ))}
+            </div>
+            {existing && <p className="hint">{t("kindExistingHint")}</p>}
+          </fieldset>
           <ProfileFields v={v} set={(p) => { setV({ ...v, ...p }); setPreview(null); }} f={f} formId={formId} />
           <Field label={t("class")} optional error={f.classId} hint={classes.length ? t("classHint") : t("noClasses")}>
             <Select value={cls} onChange={(e) => pickClass(e.target.value)}>
@@ -143,13 +158,14 @@ export function AddStudentButton({ classes, feeTypes, months, defaultClass }: { 
             {feeTypes.map((x) => {
               const s = fees[x.id] ?? { on: false, amount: x.amount };
               const id = `${formId}-fee-${x.id}`;
+              const locked = existing && x.admissionOnly;
               return (
                 <div key={x.id} className="cf-row">
                   <label className="cf-check" htmlFor={id}>
-                    <input id={id} type="checkbox" checked={s.on} onChange={(e) => setFees({ ...fees, [x.id]: { ...s, on: e.target.checked } })} />
-                    <span><b>{feeName(x, locale)}</b><span className="hint">{x.frequency === "monthly" ? tf("monthly") : tf("oneTime")}{x.admissionOnly ? ` · ${tf("admissionOnly")}` : ""}</span></span>
+                    <input id={id} type="checkbox" checked={s.on && !locked} disabled={locked} onChange={(e) => setFees({ ...fees, [x.id]: { ...s, on: e.target.checked } })} />
+                    <span><b>{feeName(x, locale)}</b><span className="hint">{x.frequency === "monthly" ? tf("monthly") : tf("oneTime")}{x.admissionOnly ? ` · ${tf("admissionOnly")}` : ""}{locked ? ` · ${t("admissionPaid")}` : ""}</span></span>
                   </label>
-                  <div className="cf-amt"><MoneyInput aria-label={t("feeAmountAria", { name: feeName(x, locale) })} value={s.amount} disabled={!s.on} maxLength={11}
+                  <div className="cf-amt"><MoneyInput aria-label={t("feeAmountAria", { name: feeName(x, locale) })} value={s.amount} disabled={!s.on || locked} maxLength={11}
                     onChange={(e) => setFees({ ...fees, [x.id]: { ...s, amount: e.target.value } })} /></div>
                 </div>
               );
@@ -160,7 +176,7 @@ export function AddStudentButton({ classes, feeTypes, months, defaultClass }: { 
               {fromOptions.map((m) => <option key={m} value={m}>{formatMonth(m, locale)}{m === admMonth ? ` · ${t("admissionMonth")}` : m === ym(months.this) ? ` · ${t("thisMonth")}` : ""}</option>)}
             </Select>
           </Field>
-          <div className="infob" role="note"><Icon name="info" /><span>{past ? t("feesNotePast", { month: startMonth }) : t("feesNote", { month: startMonth })}</span></div>
+          <div className="infob" role="note"><Icon name="info" /><span>{past ? t("feesNotePast", { month: startMonth }) : existing ? t("existingNote", { month: startMonth }) : t("feesNote", { month: startMonth })}</span></div>
           </>}
         </form>
       </Modal>

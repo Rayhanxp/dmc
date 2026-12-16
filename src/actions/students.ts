@@ -81,7 +81,7 @@ async function rollWarning(sb: Awaited<ReturnType<typeof createClient>>, inst: s
 
 export type NewStudentInput = {
   code: string; name: string; classId?: string; section?: string; roll?: string; guardianName?: string; guardianPhone?: string;
-  address?: string; admittedOn: string; feesFrom: string; backfillTotal?: string; fees: { feeTypeId: string; amount: string }[];
+  address?: string; admittedOn: string; feesFrom: string; backfillTotal?: string; existing?: boolean; fees: { feeTypeId: string; amount: string }[];
 };
 
 const feeJson = (fees: { feeTypeId: string; amount: string }[]) => fees.map((f) => ({ fee_type_id: f.feeTypeId, amount: f.amount }));
@@ -99,6 +99,7 @@ export async function previewAdmission(input: NewStudentInput): Promise<StudentR
   if (!d.classId) return { error: branded(await getTranslations("students.errors"))("fix"), fields: { classId: branded(await getTranslations("validation"))("pickClass") } };
   const { data, error } = await (await createClient()).rpc("preview_admission", {
     p_class: d.classId, p_admitted_on: d.admittedOn, p_fees_from: `${d.feesFrom}-01`, p_fees: feeJson(d.fees),
+    p_existing: !!d.existing,
   });
   if (error) return dbError(error, "preview_admission");
   type R = { fees_from: string; this_month: string; count: number; past: number; per_month: string | null; total: string;
@@ -118,6 +119,7 @@ export async function createStudent(input: NewStudentInput): Promise<StudentResu
     p_code: d.code, p_name: d.name, p_class: d.classId ?? null, p_section: d.section ?? null, p_roll: d.roll ?? null,
     p_guardian_name: d.guardianName ?? null, p_guardian_phone: d.guardianPhone ?? null, p_address: d.address ?? null,
     p_admitted_on: d.admittedOn, p_fees: feeJson(d.fees), p_fees_from: `${d.feesFrom}-01`, p_backfill_total: d.backfillTotal ?? null,
+    p_existing: !!d.existing,
   });
   if (error) return dbError(error, "create_student");
   const id = String(data);
@@ -126,7 +128,7 @@ export async function createStudent(input: NewStudentInput): Promise<StudentResu
   return { ok: t("created", { name: d.name }), id, warn: await rollWarning(sb, me.institutionId!, id, d.roll) };
 }
 
-export type EditStudentInput = Omit<NewStudentInput, "classId" | "feesFrom" | "fees" | "backfillTotal"> & { id: string };
+export type EditStudentInput = Omit<NewStudentInput, "classId" | "feesFrom" | "fees" | "backfillTotal" | "existing"> & { id: string };
 
 export async function updateStudent(input: EditStudentInput): Promise<StudentResult> {
   const me = await requireRole("institution_admin");
