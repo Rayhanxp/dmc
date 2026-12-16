@@ -100,6 +100,25 @@ chose a nested loop (18 M rows thrown away; 0.6–1.6 s). Built as text and run 
 time, so every page recomputed the institution's balances: ≈ 40 s for 6,000 rows. `dues_export` returns every row in
 one call (≤ 20,000, as one jsonb value, so the API row limit does not cut it): 0.27 s.
 
+### 5.3c additions (Super Admin read-only institution view; same data, as the Super Admin)
+| Query | Budget | PGlite median | Postgres 16 median |
+|---|---|---|---|
+| **Institution header** (`institution_view`, 026: profile, KPIs, 12 months) | 300 ms (AGG) | 266 ms | 167 ms |
+| Classes tab (`student_overview`) | 300 ms (AGG) | 116 ms | 114 ms |
+| Students tab, page 1 / dues only (`student_list`) | 50 / 300 ms | 27 / 85 ms | 16 / 145 ms |
+| Payments tab, page 1 / page 200 / exact count / voided only | 50 ms | 0.9 / 18 / 11 / 1.2 ms | 0.7 / 9 / 6 / 0.6 ms |
+| Read-only student profile (`student_profile`) | 50 ms | 1.7 ms | 3.0 ms |
+
+Queries per page (B4): layout + `institution_view` + the chosen tab only, one parallel wave: Summary 2 (+ one auth
+lookup per admin for the email, as before), Classes 2, Students 4, Payments 2; the read-only profile 3. The old
+institution page ran ≈ 9 (`v_institution_stats` etc. for **every** institution).
+
+Found by the 5.3c run: built from `v_institution_stats`, the header took ≈ 0.8 s on 6,000 students (the view builds
+every student's balance twice). `institution_view` reads the same dues from `student_overview` (once, `materialized`:
+an inlined CTE re-ran it for each of its five fields, ≈ 0.7–1.0 s) and the months from `report_monthly`. The
+Institutions **list** still reads `v_institution_stats` for all institutions: within budget at today's size, to watch
+(backlog, not changed here).
+
 ### Decision (developer, after PR #20): no stored per-student balance for now
 Dues stay **computed from obligations** (one source of truth: due − confirmed payments − waivers). No `students.balance`
 column, no summary table: a stored copy can drift (void, waiver, concurrency) and the numbers above are within budget.

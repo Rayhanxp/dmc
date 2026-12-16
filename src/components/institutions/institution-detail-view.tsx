@@ -106,8 +106,6 @@ function Summary({ view, admins, emailMode, locale, name }: { view: InstitutionV
   return (
     <>
       <div className="row kpis">
-        <Kpi label={t("kpi.collections", { year: String(year) })} value={view.collections} icon="up" short
-          sub={t("kpi.payments", { n: view.paymentsCount.toLocaleString("en-IN"), count: view.paymentsCount })} />
         <Kpi label={t("kpi.received", { year: String(year) })} value={view.approved} icon="check" tone="ok" short sub={t("kpi.receivedSub")} />
         <Kpi label={t("kpi.pending")} value={view.pending} icon="clock" tone="wn" short
           sub={t("kpi.pendingSub", { n: String(view.pendingCount), count: view.pendingCount })} />
