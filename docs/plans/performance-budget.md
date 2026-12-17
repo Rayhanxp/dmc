@@ -237,6 +237,30 @@ audit log, so the history query is tested against a busy log. Median of 5 calls.
   one parallel wave. `/account/settings` drops one query (the fee-category usage moved to `/fees`): layout + 4.
 - First Load JS: `/fees` 138 kB (was a redirect, 102 kB), `/account/settings` 137 kB (136 kB); shared 103 kB (102 kB).
 
+### 6d additions (own name, CMS logo, institution info; migration 033)
+Same seed (10,000 students, 100,000 payments, 63,000 audit rows after the 6c step). Reads as an Institution Admin,
+writes as the Super Admin; RLS on. Median of 5 calls; each timed write changes a value, so none is refused as
+`no_change`.
+| Query | Budget | PGlite median | Postgres 16 median |
+|---|---|---|---|
+| `select logo_path from platform_settings` (CMS logo path, one row) | 5 ms | 0.1 ms | 0.1 ms |
+| `update_institution_info(...)` (row lock, diff, update, one audit row) | 50 ms | 0.5 ms | 0.5 ms |
+| `set_my_name(...)` (own profile, one audit row) | 50 ms | 0.3 ms | 0.5 ms |
+
+- **+0 queries per page for the CMS logo:** the path is read with `unstable_cache` (tag `platform-logo`, revalidated
+  when the logo changes, at most 1 h old otherwise) and signed in the shell's existing single Storage call. The cache
+  is shared across requests, so it cannot use the user's cookies: it reads with the server-only service-role client
+  (the path is not secret; the file itself is still signed per request for the signed-in user, 15 min).
+- `/account/settings` (Institution Admin): the institution info card reuses the layout's cached institution row
+  (5 more columns in the same select), so still layout + 4. SA `/settings` and `/institutions/[id]`: unchanged query
+  counts (the edit drawer reads nothing; it saves through one RPC).
+- No new index: `platform_settings` has one row; `update_institution_info` and `set_my_name` touch one row by
+  primary key; the eiin / board-code unique indexes (011) already exist.
+- Not caused by 6d, reported honestly: on PGlite (WASM) two 6b queries were again at their limit in this run —
+  SA students page 100 (50.6 ms / 50 ms) and the one-year financial summary (407 ms / 300 ms), as in the 6b and 6c
+  reports. A clean local Postgres 16 run was 89/89 within budget (45.7 ms and 263 ms). A Postgres run made while
+  the PGlite run was using the same CPU showed 68 ms and 303 ms; not counted.
+
 ### Decision (developer, after PR #20): no stored per-student balance for now
 Dues stay **computed from obligations** (one source of truth: due − confirmed payments − waivers). No `students.balance`
 column, no summary table: a stored copy can drift (void, waiver, concurrency) and the numbers above are within budget.

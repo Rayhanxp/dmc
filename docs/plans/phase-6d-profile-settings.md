@@ -358,3 +358,12 @@ Rollback-এর আগে কোনো admin "সরানো" অবস্থ�
   - ONBOARDING বা go-live checklist: "একমাত্র SA নিজের email ভুল করলে কী করবেন" (service-role script)।
   - `npm run migrations:bundle` (033 যাবে `ALL-MIGRATIONS-4.sql`-এ; একা চালানোর ফাইল নয়)।
 - **SQL-এর ক্রম (PR-এ):** আগে staging-এ শুধু `033_profile_settings.sql`, তারপর `has_033` check, তারপর production-এ।
+
+## 12. যা বানানো হলো (as built)
+- **Migration 033** (`033_profile_settings.sql`, একা চালাতে হয় না; 032-এর পরে): `platform_settings` (এক row, RLS: সব signed-in user শুধু পড়তে পারে, সরাসরি লেখা বন্ধ), `_media_name_ok/_can_read/_can_write`-এ `platform/` নিয়ম, `set_platform_logo` / `clear_platform_logo` (শুধু SA, audited, পুরনো ফাইল মুছে যায়), `set_my_name` (যেকোনো active admin, শুধু নিজের নাম, 2–100 অক্ষর, audited `profile_rename {from,to}`), `update_institution_info` (শুধু SA; code/status/logo অপরিবর্তিত; শুধু বদলানো ঘর audit হয় `institution_update {field:{from,to}}`)। Bundle-এ এটা `docs/ALL-MIGRATIONS-5.sql`-এ (032 "RUN THIS FILE ALONE", তাই নতুন ভাগ)।
+- **SA Settings:** নামের পাশে "নাম বদলান"; ইমেইল শুধু দেখা ("এখানে বদলানো যায় না"); পুরনো "পরের ধাপে" লেখা সরানো; নতুন "CMS লোগো" কার্ড।
+- **CMS লোগো:** SA sidebar-এর brand-এ, IA sidebar-এর নিচের CMS লাইনে ছোট করে; না থাকলে "C"। Path cross-request cache-এ (+0 query), shell-এর একটাই Storage sign call-এ। Login page এই PR-এ নয়।
+- **SA প্রতিষ্ঠানের পাতা:** Profile কার্ডে "তথ্য সম্পাদনা" drawer (code locked দেখায়)।
+- **IA Settings:** "খরচের ক্যাটাগরি" এখন আয় ও ব্যয় পাতার link card; "প্রতিষ্ঠানের তথ্য" শুধু দেখা + "মালিককে বদলাতে বলুন"; "আমার প্রোফাইল" (নাম বদল, ইমেইল শুধু দেখা) + প্রোফাইল ছবি। রসিদ এখনো "শীঘ্রই"।
+- **/admins:** কোনো পরিবর্তন নেই।
+- **Tests:** `profile-settings.test.mjs` (61), `media.test.mjs` 033 block (87 মোট), `sa-readonly.test.mjs` 033 block (123 মোট), unit `image-check` (platform path)। Load: performance-budget.md "6d additions"।
