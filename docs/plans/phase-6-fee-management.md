@@ -111,3 +111,15 @@ Index: `audit_logs`-এ `(institution_id, created_at desc)` আর `(action, cre
 - ৩: হ্যাঁ — "সাম্প্রতিক charge" তালিকা।
 - ৪: Template ও নিয়ম ক্যাটাগরি tab-এর নিচে; পাতায় ৩টি tab।
 - ৫: Mockup ছাড়া, এই layout দিয়ে শুরু; dev preview-র screenshot দেখে বদলানো যাবে।
+
+## 7. যা বানানো হলো (6c, plan থেকে পার্থক্যসহ)
+- **Query (rule 12), সব tab-এ layout + ≤ 4, এক parallel wave-এ:** ফি ক্যাটাগরি, খোলা শ্রেণি + default ফি, `fee_overview()`;
+  তার সাথে tab অনুযায়ী একটি — "ফি ক্যাটাগরি"-তে `school_templates`, "এককালীন ফি ধার্য"-তে `class_charge_history`।
+  উপরে লেখা "Tab 3-এ section-এর আলাদা query (+1)" লাগেনি: section-এর তালিকা `fee_overview()`-ই দেয় (`sections`,
+  সক্রিয় শিক্ষার্থীদের distinct section, সর্বোচ্চ 100)। তাই Tab 3-ও layout + 4।
+- **`class_charge_history` SECURITY DEFINER (plan-এ ছিল invoker):** কে charge করেছেন তাঁর নাম `profiles` থেকে আসে, আর
+  Institution Admin RLS-এ শুধু নিজের profile দেখেন — invoker হলে অন্য admin-এর নাম খালি আসত। 027-এর finance entries-এর
+  মতো একই সমাধান: function-এর ভেতরে `_my_inst_or_forbid()` দিয়ে নিজের প্রতিষ্ঠানে বাঁধা, শুধু পড়ে, `search_path` স্থির।
+  Super Admin ও anon-কে `forbidden` দেয় (test আছে)। `fee_overview()` invoker-ই রইল।
+- Template আর নিয়ম Tab 2-এর নিচে; Settings-এ ফি ক্যাটাগরির জায়গায় ছোট link card, শ্রেণির সারিতে "ফি" → `/fees`।
+- নতুন index লাগেনি (load test-এর explain, `performance-budget.md` → 6c)।

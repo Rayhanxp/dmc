@@ -218,6 +218,25 @@ Admin, all institutions unless noted. Every 031 function is plpgsql, so these ar
   `/income-expenses` = layout + 3 (entries, totals, institutions) + 1 when an institution is chosen (its categories);
   `/admins` = layout + 2 (`admin_list`, institutions) + 1 sign call for profile pictures. All in one parallel wave.
 
+### 6c additions (Institution Admin: Fee management `/fees`; migration 032)
+Same seed, as the Institution Admin of the biggest institution (6,000 students), RLS on. Before timing, 60,000 other
+audit rows and 3,000 `class_fee_charge` rows (far more than a college makes in years) are added to that institution's
+audit log, so the history query is tested against a busy log. Median of 5 calls.
+| Query | Budget | PGlite median | Postgres 16 median |
+|---|---|---|---|
+| `fee_overview()` (KPIs, class matrix, per-category students, sections) | 300 ms (AGG) | 46 ms | 33 ms |
+| `class_charge_history(25, 0)` — recent charges, page 1 | 50 ms | 6.6 ms | 5.5 ms |
+| `class_charge_history(25, 975)` — page 40 | 50 ms | 6.5 ms | 6.5 ms |
+
+- No sequential scan on any 6c query (history explained on its body: it uses the existing audit_logs indexes from
+  008/017). **No new index.**
+- The run still shows the 6b one-year financial summary over budget on PGlite only (420 ms this run; Postgres 16
+  within budget) — unchanged by 6c, already reported in 6b.
+- **Queries per page (B4):** `/fees` = layout + 3 (fee categories, open classes with default fees, `fee_overview`) +
+  1 for the tab (`school_templates` on "Fee categories", `class_charge_history` on "One-time charge") = layout + ≤ 4,
+  one parallel wave. `/account/settings` drops one query (the fee-category usage moved to `/fees`): layout + 4.
+- First Load JS: `/fees` 138 kB (was a redirect, 102 kB), `/account/settings` 137 kB (136 kB); shared 103 kB (102 kB).
+
 ### Decision (developer, after PR #20): no stored per-student balance for now
 Dues stay **computed from obligations** (one source of truth: due − confirmed payments − waivers). No `students.balance`
 column, no summary table: a stored copy can drift (void, waiver, concurrency) and the numbers above are within budget.

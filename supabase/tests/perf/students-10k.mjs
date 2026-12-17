@@ -434,6 +434,33 @@ await measure("SA: read-only profile", `select student_profile('${pick.id}')`, "
     results.push({ name: `6b: SA finance CSV, one month, ${rows} rows`, budget: 10000, median: ms, exe: ms, scans: ["(whole export, timed once)"], ok: ms <= 10000 });
   }
 }
+// 6c: Institution Admin → Fee management (032). fee_overview() is one aggregate over the institution's current
+// assignments (300 ms); class_charge_history() is one page of the audit log (50 ms). Synthetic audit rows are added
+// first so the history has something to page through and the index choice is tested against a busy audit log:
+// 3,000 class charges (far more than a college makes in years) among 60,000 other audit rows.
+{
+  await exec("reset role");
+  await exec(`insert into audit_logs (actor_id, institution_id, action, entity, entity_id, details, created_at)
+    select '${A}', '${INST}', 'payment_recorded', 'payment', null, '{}'::jsonb, now() - (g || ' minutes')::interval
+      from generate_series(1, 60000) g`);
+  await exec(`insert into audit_logs (actor_id, institution_id, action, entity, entity_id, details, created_at)
+    select '${A}', '${INST}', 'class_fee_charge', 'class', c.id::text,
+           jsonb_build_object('name', c.name, 'section', null, 'fee', 'Exam', 'month', '2026-12-01', 'amount', 1500,
+                              'students', 40, 'total', 60000),
+           now() - (g || ' hours')::interval
+      from generate_series(1, 3000) g
+      cross join lateral (select id, name from classes where institution_id = '${INST}' order by id offset (g % 5) limit 1) c`);
+  await exec("analyze audit_logs");
+  await exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${A}', false);`);
+  await measure("6c: fee overview (KPIs, matrix, stats)", `select fee_overview()`, null, null, AGG_BUDGET_MS);
+  const H = { sql: `select a.id, a.created_at, c.name, p.full_name, count(*) over () from audit_logs a
+      left join classes c on c.id::text = a.entity_id and c.institution_id = a.institution_id
+      left join profiles p on p.id = a.actor_id
+     where a.institution_id = $1 and a.action = 'class_fee_charge' order by a.created_at desc, a.id desc limit $2 offset $3`,
+    types: ["uuid", "int", "int"] };
+  await measure("6c: recent charges, page 1", `select * from class_charge_history(25, 0)`, H, [INST, 25, 0]);
+  await measure("6c: recent charges, page 40 (offset 975)", `select * from class_charge_history(25, 975)`, H, [INST, 25, 975]);
+}
 await exec("reset role");
 
 const pad = (s, w) => String(s).padEnd(w);
