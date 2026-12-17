@@ -1,4 +1,4 @@
-# Phase 6c — Institution Admin "ফি ব্যবস্থাপনা" (`/fees`) — plan, অনুমোদনের অপেক্ষায়
+# Phase 6c — Institution Admin "ফি ব্যবস্থাপনা" (`/fees`) — plan (অনুমোদিত: "Approve as proposed")
 
 শাখা: `claude/phase-6c-fee-management` (main `f4afeba`, PR #30 merge থেকে)।
 এখন sidebar-এ "ফি ব্যবস্থাপনা" `ready: false`, আর `/fees` সরাসরি `/account/settings#fees`-এ redirect করে।
@@ -104,3 +104,10 @@ Index: `audit_logs`-এ `(institution_id, created_at desc)` আর `(action, cre
 3. **"সাম্প্রতিক charge" তালিকা** (audit log থেকে) রাখব? প্রস্তাব: হ্যাঁ — ভুলে দুবার charge করার আগে দেখা যায়।
 4. **Tab 4 (Template ও নিয়ম)** আলাদা tab, নাকি Tab 2-এর নিচে ছোট অংশ? প্রস্তাব: Tab 2-এর নিচে (পাতা সহজ থাকে, tab ৩টি)।
 5. **Mockup:** আপনি দেবেন, নাকি উপরের layout দিয়ে আমি শুরু করব (dev preview-র screenshot দেখিয়ে বদলানো যাবে)?
+
+**উত্তর (developer): "Approve as proposed"**
+- ১: **ক** — শ্রেণির default শুধু নতুন ভর্তি ও শ্রেণি বদলে। কোনো নতুন write function নেই (`apply_class_fee` হবে না)।
+- ২: হ্যাঁ — ফি ক্যাটাগরি `/fees`-এ; Settings-এ শুধু link।
+- ৩: হ্যাঁ — "সাম্প্রতিক charge" তালিকা।
+- ৪: Template ও নিয়ম ক্যাটাগরি tab-এর নিচে; পাতায় ৩টি tab।
+- ৫: Mockup ছাড়া, এই layout দিয়ে শুরু; dev preview-র screenshot দেখে বদলানো যাবে।
