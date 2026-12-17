@@ -8,7 +8,7 @@ import { samplePic } from "../media/sample-pic";
 import { BackfillDialog } from "@/components/students/dues-dialogs";
 import { BACKFILL, FEES, MONTHS, PROFILE, PROFILE_INACTIVE } from "../ia-students/sample";
 
-export const metadata = { title: "Kosh · Student profile preview (dev)" };
+export const metadata = { title: "CMS · Student profile preview (dev)" };
 
 // Dev-only preview of /students/[id] (PR 5.2). Invented sample; never written to any database.
 // ?pic=1: with a photo, logo and profile picture (media PR; drawn in code). ?v=inactive: the same student after deactivation. ?v=backfill: "Add past months" open with a sample preview. ?year=2025: grid year. Dialogs open; saving needs a signed-in admin and fails here.

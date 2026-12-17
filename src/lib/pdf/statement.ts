@@ -27,7 +27,7 @@ const isZero = (v: string) => /^-?0+(\.0+)?$/.test(v);
 
 export async function buildStatementPdf(d: StatementData): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`Statement · ${d.student.code}`); pdf.setProducer("Kosh"); pdf.setCreator("Kosh");
+  pdf.setTitle(`Statement · ${d.student.code}`); pdf.setProducer("CMS — College Management System"); pdf.setCreator("CMS");
   const t = await PdfText.create(pdf);
   const pages: PDFPage[] = [];
   let page!: PDFPage, y = 0;
@@ -135,7 +135,7 @@ export async function buildStatementPdf(d: StatementData): Promise<Uint8Array> {
   // ── Footer on every page
   pages.forEach((p, i) => {
     page = p;
-    const foot = `Computer-generated statement · Printed ${d.printedAt} · Kosh`;
+    const foot = `Computer-generated statement · Printed ${d.printedAt} · CMS — College Management System`;
     txt(foot, L, 30, 7.5, { color: MUTE });
     txt(`Page ${i + 1} of ${pages.length}`, R, 30, 7.5, { color: MUTE, right: true });
   });

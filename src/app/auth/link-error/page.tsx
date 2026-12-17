@@ -5,7 +5,7 @@ import { LINK_ERROR_REASONS, type LinkErrorReason } from "@/lib/auth-links";
 
 export async function generateMetadata() {
   const t = await getTranslations("links");
-  return { title: `Kosh · ${t("errorTitle")}` };
+  return { title: `CMS · ${t("errorTitle")}` };
 }
 
 export default async function LinkErrorPage({ searchParams }: { searchParams: Promise<{ reason?: string }> }) {

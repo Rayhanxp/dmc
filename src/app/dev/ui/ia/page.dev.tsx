@@ -11,7 +11,7 @@ import { DataTable, ListRow } from "@/components/ui/table";
 import { formatBDT, formatBDTFixed } from "@/lib/money";
 import { SAMPLE_PAYMENTS } from "../sample";
 
-export const metadata = { title: "Kosh · Institution shell preview (dev)" };
+export const metadata = { title: "CMS · Institution shell preview (dev)" };
 
 // Shell preview with SAMPLE data (dev only). The real Dashboard is rebuilt on live data in Phase 5.
 export default async function Page() {

@@ -6,7 +6,7 @@ import { ForgotForm } from "./forgot-form";
 
 export async function generateMetadata() {
   const t = await getTranslations("forgot");
-  return { title: `Kosh · ${t("title")}` };
+  return { title: `CMS · ${t("title")}` };
 }
 
 // Link mode (no SMTP yet): there is no email to send, so the page says who can help instead of showing a form.

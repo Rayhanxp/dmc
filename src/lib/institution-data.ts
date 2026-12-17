@@ -44,14 +44,17 @@ export async function loadInstitutionRows(sb: SupabaseClient, from: string, to: 
   return must<Record<string, unknown>[]>(await sb.rpc("institution_rows", { p_from: from, p_to: to }), "institution_rows").map(toRow);
 }
 
-/** The Super Admin Overview in one call (overview_data, 029): rows, previous period, pending, 12 months, owner's net. */
-export type OverviewData = { rows: InstitutionRow[]; prevCollections: string; pending: PendingSummary; months: MonthPoint[]; ownerNet: OwnerNet };
+/**
+ * The Super Admin Overview in one call (overview_data, 029): rows, previous period, pending, 12 months.
+ * overview_data also returns `owner_net` (kept in SQL and its tests); since 6a the Overview does not read or show it —
+ * the owner's net is shown only on each institution's own page (load via institution financials).
+ */
+export type OverviewData = { rows: InstitutionRow[]; prevCollections: string; pending: PendingSummary; months: MonthPoint[] };
 export async function loadOverview(sb: SupabaseClient, p: { from: string; to: string; prevFrom: string; prevTo: string; year: number })
   : Promise<OverviewData> {
   type O = { rows: Record<string, unknown>[] | null; prev_collections: unknown;
     pending: { count: number; total: unknown; oldest: string | null; institution_ids: string[] | null } | null;
-    months: { month: string; collections: unknown; expenses: unknown; approved: unknown }[] | null;
-    owner_net: { institution_id: string | null; received: unknown; hq_expenses: unknown; net: unknown }[] | null };
+    months: { month: string; collections: unknown; expenses: unknown; approved: unknown }[] | null };
   const o = must<O | null>(await sb.rpc("overview_data", { p_from: p.from, p_to: p.to, p_prev_from: p.prevFrom, p_prev_to: p.prevTo, p_year: p.year }),
     "overview_data");
   if (!o) throw new Error("overview_data: empty");
@@ -60,16 +63,7 @@ export async function loadOverview(sb: SupabaseClient, p: { from: string; to: st
     pending: { count: count(o.pending?.count), total: money(o.pending?.total), oldest: o.pending?.oldest ?? null,
       institutionIds: o.pending?.institution_ids ?? [] },
     months: (o.months ?? []).map((m) => ({ month: m.month, collections: money(m.collections), expenses: money(m.expenses), approved: money(m.approved) })),
-    ownerNet: ownerNetFrom(o.owner_net ?? []),
   };
-}
-
-/** Owner's net per institution and in total (027, owner_net_overview: all time, totals in SQL). */
-export type OwnerNet = { total: { received: string; hq: string; net: string }; byInst: Map<string, { received: string; hq: string; net: string }> };
-function ownerNetFrom(rows: { institution_id: string | null; received: unknown; hq_expenses: unknown; net: unknown }[]): OwnerNet {
-  const pick = (r?: { received: unknown; hq_expenses: unknown; net: unknown }) => ({ received: money(r?.received), hq: money(r?.hq_expenses), net: money(r?.net) });
-  return { total: pick(rows.find((r) => r.institution_id === null)),
-    byInst: new Map(rows.filter((r) => r.institution_id !== null).map((r) => [r.institution_id as string, pick(r)])) };
 }
 
 export type PendingSummary = { count: number; total: string; oldest: string | null; institutionIds: string[] };

@@ -22,7 +22,7 @@ const monthEn = (ymd: string) =>
   new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${ymd.slice(0, 7)}-01T00:00:00Z`));
 
 /** The period column: "Dec 2026"; the one "Previous balance" line has no month of its own. */
-export const receiptPeriod = (l: { frequency: string; period: string }) => (l.frequency === "opening_balance" ? "Before Kosh" : monthEn(l.period));
+export const receiptPeriod = (l: { frequency: string; period: string }) => (l.frequency === "opening_balance" ? "Previous balance" : monthEn(l.period));
 
 /** Printed (English) only when the student was not active when paying. */
 const RECEIPT_STATUS: Partial<Record<StudentStatus, string>> = { inactive: "Inactive student", graduated: "Graduated student" };

@@ -9,7 +9,7 @@ import type { Locale } from "@/i18n/config";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: `Kosh · ${(await getTranslations("dues"))("title")}` };
+  return { title: `CMS · ${(await getTranslations("dues"))("title")}` };
 }
 
 /** How far back the month filter goes. Older months are still in the list without a filter. */

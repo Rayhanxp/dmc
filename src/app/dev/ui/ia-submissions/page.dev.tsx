@@ -6,7 +6,7 @@ import { SubmitView } from "@/components/submissions/submit-view";
 import type { Locale } from "@/i18n/config";
 import { EMPTY_SUMMARY, SUBMISSIONS, SUMMARY } from "../finance-sample";
 
-export const metadata = { title: "Kosh · Institution payment-to-owner preview (dev)" };
+export const metadata = { title: "CMS · Institution payment-to-owner preview (dev)" };
 
 // Dev-only preview of the Institution Admin's payment-to-owner page (5.4): balance line, form, history with a
 // reversed approval. Invented amounts and references; never written to any database. ?v=none nothing sent yet.

@@ -25,7 +25,7 @@ export function ReceiptView({ r, justSaved, locale }: { r: ReceiptRow; justSaved
   const s = r.student;
   const pdf = `/api/receipts/${r.id}/pdf`;
   const method = (m: string) => (["cash", "bkash", "nagad", "bank", "other"].includes(m) ? tm(m as "cash") : m);
-  const period = (l: ReceiptRow["lines"][number]) => (l.frequency === "opening_balance" ? tc("beforeKosh") : formatMonth(l.period.slice(0, 7), locale));
+  const period = (l: ReceiptRow["lines"][number]) => (l.frequency === "opening_balance" ? tc("previousBalance") : formatMonth(l.period.slice(0, 7), locale));
   return (
     <>
       <p className="crumb"><Link href={`/students/${s.id}`} className="lnk">{t("back", { name: s.name })}</Link></p>

@@ -13,7 +13,7 @@ import type { Locale } from "@/i18n/config";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: `Kosh · ${(await getTranslations("students.profile"))("title")}` };
+  return { title: `CMS · ${(await getTranslations("students.profile"))("title")}` };
 }
 
 // Super Admin → an institution → one student, READ ONLY (PR 5.3c). The same profile component the Institution Admin

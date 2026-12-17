@@ -9,7 +9,7 @@ import { shellMedia } from "@/lib/media/shell";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: `Kosh · ${(await getTranslations("settings"))("title")}` };
+  return { title: `CMS · ${(await getTranslations("settings"))("title")}` };
 }
 
 // Queries: session (cached) + the newest 5 audit entries (index audit_logs_created_idx). The profile picture URL is the

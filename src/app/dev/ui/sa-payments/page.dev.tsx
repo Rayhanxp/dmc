@@ -8,7 +8,7 @@ import type { Locale } from "@/i18n/config";
 import { SUMMARY } from "../finance-sample";
 import { EMPTY_REM_OVERVIEW, REAL_EMPTY_ROWS, SAMPLE_REM_OVERVIEW, SAMPLE_SUBMISSIONS, sampleReviewInfo } from "../sa-sample";
 
-export const metadata = { title: "Kosh · SA payment submissions preview (dev)" };
+export const metadata = { title: "CMS · SA payment submissions preview (dev)" };
 
 // Dev-only preview of the real Payment submissions view. ?v=sample (default) | none; the list's own query params work
 // (tab, id); &over=1 shows a submission above the available balance with a reused reference.

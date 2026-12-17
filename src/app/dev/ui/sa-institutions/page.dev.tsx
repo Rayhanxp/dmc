@@ -8,7 +8,7 @@ import type { Msg } from "@/i18n/msg";
 import type { Locale } from "@/i18n/config";
 import { REAL_EMPTY_ROWS, SAMPLE_ROWS } from "../sa-sample";
 
-export const metadata = { title: "Kosh · SA institutions preview (dev)" };
+export const metadata = { title: "CMS · SA institutions preview (dev)" };
 
 // Dev-only preview of the real Institutions view. ?v=real (default) | sample | none; &add=1 opens the drawer,
 // &err=1 shows it with field errors (as the server would return them).

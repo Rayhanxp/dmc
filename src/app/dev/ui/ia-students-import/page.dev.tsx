@@ -5,7 +5,7 @@ import { NavPathOverride } from "@/components/shell/nav";
 import { StudentImport } from "@/components/students/student-import";
 import type { ImportPreview, ImportPreviewRow } from "@/actions/student-import";
 
-export const metadata = { title: "Kosh · Import students preview (dev)" };
+export const metadata = { title: "CMS · Import students preview (dev)" };
 
 // Dev-only preview of /students/import (PR 5.3d). Invented sample; never written to any database.
 // ?v=empty (default) | errors (a check with row problems) | ok (no problems, fees from past months: the tick).

@@ -6,7 +6,7 @@ import { SettingsView, type AuditPreviewRow } from "@/components/settings/settin
 import type { Locale } from "@/i18n/config";
 import { REAL_EMPTY_ROWS } from "../sa-sample";
 
-export const metadata = { title: "Kosh · SA settings preview (dev)" };
+export const metadata = { title: "CMS · SA settings preview (dev)" };
 
 const inst = (i: number) => ({ name: REAL_EMPTY_ROWS[i].name, name_bn: REAL_EMPTY_ROWS[i].name_bn });
 // Invented entries for the preview only.

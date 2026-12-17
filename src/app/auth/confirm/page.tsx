@@ -7,7 +7,7 @@ import { isLinkType } from "@/lib/auth-links";
 
 export async function generateMetadata() {
   const t = await getTranslations("links");
-  return { title: `Kosh · ${t("confirmTitle")}` };
+  return { title: `CMS · ${t("confirmTitle")}` };
 }
 
 // GET only shows a button. Verifying here would let link previews (WhatsApp, Outlook) use up the one-time link.

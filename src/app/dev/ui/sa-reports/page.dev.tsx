@@ -8,7 +8,7 @@ import { subMoney, sumMoney } from "@/lib/money";
 import type { Locale } from "@/i18n/config";
 import { REAL_EMPTY_ROWS, SAMPLE_ROWS } from "../sa-sample";
 
-export const metadata = { title: "Kosh · SA reports preview (dev)" };
+export const metadata = { title: "CMS · SA reports preview (dev)" };
 
 // Dev-only preview of the real Reports view with invented figures (never in any database).
 // The view's own query params work (report, fy/fm/ty/tm, page); &v=none shows the empty state, &v=fail the load error.

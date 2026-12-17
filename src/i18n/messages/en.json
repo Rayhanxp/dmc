@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Kosh",
+    "appName": "CMS",
     "pleaseWait": "Please wait…",
     "cancel": "Cancel",
     "confirm": "Confirm",
@@ -12,8 +12,9 @@
     "noDataYet": "No data yet",
     "all": "All",
     "show": "Show",
-    "appDescription": "Multi-institution financial management",
-    "stagingBadge": "STAGING · test data"
+    "appDescription": "College Management System — multi-institution fees and finance",
+    "stagingBadge": "STAGING · test data",
+    "appFull": "College Management System"
   },
   "language": {
     "label": "Language",
@@ -32,7 +33,6 @@
     "toDark": "Switch to dark mode"
   },
   "shell": {
-    "ownerConsole": "Owner console",
     "adminConsole": "{code} · Admin console",
     "allInstitutions": "All institutions",
     "moneyRuleTitle": "Money rule",
@@ -77,7 +77,7 @@
     "collect": "Collect"
   },
   "auth": {
-    "loginTitle": "Sign in to Kosh",
+    "loginTitle": "Sign in to CMS",
     "loginSubtitle": "Financial management for your institution",
     "email": "Email",
     "password": "Password",
@@ -388,29 +388,38 @@
       "dues": "Current position (today). A date range does not apply.",
       "institutions": "All-time totals up to today. Available = collections + other income − expenses spent by the institution − approved remittance (head-office expenses do not reduce it). Owner's net = approved remittance − head-office expenses."
     },
-    "exportTruncated": "This file stops at {max} rows. Narrow the months or pick one institution to get the rest."
+    "exportTruncated": "This file stops at {max} rows. Narrow the months or pick one institution to get the rest.",
+    "period": {
+      "aria": "Report period",
+      "showing": "Showing",
+      "month": "This month",
+      "last6": "Last 6 months",
+      "year": "This year",
+      "last12": "Last 12 months",
+      "custom": "Custom"
+    }
   },
   "email": {
     "_note": "Supabase email templates cannot call t(); Phase 2's npm run email:templates builds the bilingual HTML from these. The template inserts the link itself.",
     "invite": {
-      "subject": "Your Kosh account",
-      "heading": "You're invited to Kosh",
-      "body": "An admin account has been created for you on Kosh to view and manage your institution's finances. Use the button below to set your password.",
+      "subject": "Your CMS account",
+      "heading": "You're invited to CMS — College Management System",
+      "body": "An admin account has been created for you on CMS (College Management System) to view and manage your institution's finances. Use the button below to set your password.",
       "button": "Set your password",
       "expiry": "The link works for {hours} hours and can be used only once.",
       "ignore": "If you weren't expecting this invitation, you can ignore this email."
     },
     "reset": {
-      "subject": "Reset your Kosh password",
+      "subject": "Reset your CMS password",
       "heading": "Password reset",
-      "body": "We received a request to reset the password for your Kosh account. Use the button below to choose a new password.",
+      "body": "We received a request to reset the password for your CMS account. Use the button below to choose a new password.",
       "button": "Choose a new password",
       "expiry": "The link works for {hours} hours and can be used only once.",
       "ignore": "If you didn't ask for this, ignore this email; your password won't change."
     }
   },
   "links": {
-    "confirmTitle": "Continue to Kosh",
+    "confirmTitle": "Continue to CMS",
     "confirmInvite": "An admin account has been created for you. Continue to choose your password.",
     "confirmRecovery": "This is a password reset link. Continue to choose a new password.",
     "continue": "Continue",
@@ -647,7 +656,7 @@
   },
   "overview": {
     "title": "Overview",
-    "sub": "{count, plural, one {{n} institution} other {All {n} institutions}} · {range} · Currency BDT",
+    "sub": "{count, plural, one {{n} institution} other {All {n} institutions}} · Currency BDT",
     "period": {
       "aria": "Date range",
       "today": "Today",
@@ -661,7 +670,8 @@
       "to": "To",
       "apply": "Apply",
       "fromAfterTo": "The start date is after the end date.",
-      "invalid": "Those custom dates were not valid, so this year is shown instead."
+      "invalid": "Those custom dates were not valid, so this year is shown instead.",
+      "showing": "Showing"
     },
     "export": {
       "label": "Export",
@@ -1010,7 +1020,15 @@
       "reversedOn": "Reversed on",
       "reversedBy": "Reversed by",
       "reversedNote": "This money no longer counts as received; it is back in the institution’s available balance."
-    }
+    },
+    "emptyHint": {
+      "pending": "When an institution sends money to you, it appears here for review.",
+      "approved": "Approved submissions count as received money and appear here.",
+      "rejected": "Submissions you reject appear here with the reason.",
+      "reversed": "Approvals you undo later appear here with the reason.",
+      "all": "Institutions send money from their “Submit payment” page."
+    },
+    "noMatchHint": "Try another search, institution or month."
   },
   "settings": {
     "title": "Settings",
@@ -1615,9 +1633,9 @@
     "opening": {
       "done": "Previous balance added",
       "title": "Add previous balance",
-      "sub": "{name}: one amount owed from before Kosh",
+      "sub": "{name}: one amount owed from before CMS",
       "save": "Add previous balance",
-      "when": "Only for a student whose month-by-month history before Kosh is unknown. Otherwise create the past months from the admission month.",
+      "when": "Only for a student whose month-by-month history before CMS is unknown. Otherwise create the past months from the admission month.",
       "amount": "Amount",
       "note": "Note",
       "noteHint": "Where it comes from, e.g. old ledger page 12",
@@ -1661,14 +1679,14 @@
     "importLink": "Import (CSV)",
     "import": {
       "title": "Import existing students",
-      "sub": "For students who were already studying before you started using Kosh. No admission fee is charged.",
+      "sub": "For students who were already studying before you started using CMS. No admission fee is charged.",
       "back": "Students",
       "toStudents": "Go to students",
       "step1": "1. Paste or upload the list",
       "template": "Download CSV template",
       "help1": "Fill the template in Excel or Google Sheets (one student per row), save it as CSV, then upload it or paste the rows here. The first row must be the column names.",
       "help2": "Required: name, class, roll, fee start month. Optional: section, guardian phone, admission date, monthly fee (otherwise the class's monthly fee), previous balance, student code (otherwise one is made: IMP-0001, IMP-0002 …).",
-      "help3": "A student already in Kosh (same class, section, roll and name) is skipped, so uploading the same file again adds nobody twice.",
+      "help3": "A student already in CMS (same class, section, roll and name) is skipped, so uploading the same file again adds nobody twice.",
       "columnsTitle": "What goes in each column",
       "col": {
         "name": "Student's full name (required)",
@@ -1677,9 +1695,9 @@
         "roll": "Roll number (required)",
         "guardian_phone": "Guardian's mobile, 01XXXXXXXXX (optional)",
         "admission_date": "Real admission date, e.g. 2025-01-10 or 10/01/2025 (optional; otherwise the fee start month)",
-        "fee_start_month": "First month Kosh charges, e.g. 2026-05 or 05/2026 (required; at most next month)",
+        "fee_start_month": "First month CMS charges, e.g. 2026-05 or 05/2026 (required; at most next month)",
         "monthly_fee": "This student's monthly fee if different from the class's (optional; only for a class with one monthly fee)",
-        "previous_balance": "Unpaid amount from before Kosh (optional; added once as \"Previous balance\")",
+        "previous_balance": "Unpaid amount from before CMS (optional; added once as \"Previous balance\")",
         "student_code": "The student's own ID (optional; must be unique)"
       },
       "classNames": "Class names you can use: {names}",
@@ -1713,13 +1731,13 @@
       "colPerMonth": "Per month",
       "colBalance": "Previous balance",
       "colCheck": "Check",
-      "alreadyThere": "already in Kosh",
+      "alreadyThere": "already in CMS",
       "autoCode": "code: automatic",
       "roll": "Roll {r}",
       "pastBadge": "{count, plural, one {{count} past month} other {{count} past months}}",
       "skip": "Skipped",
       "rowNew": "New",
-      "nothingNew": "Every student in this file is already in Kosh ({existing}). Nothing to import.",
+      "nothingNew": "Every student in this file is already in CMS ({existing}). Nothing to import.",
       "sumNew": "New students",
       "sumCharges": "Monthly fees created now",
       "sumOpening": "Previous balances",
@@ -1728,7 +1746,7 @@
       "pastTick": "I confirm the past months {from} – {to} ({total}) are really unpaid and should be charged.",
       "note": "Note for previous balances",
       "noteHint": "Saved with each previous balance (3–300 characters).",
-      "defaultNote": "Previous balance before Kosh (import)",
+      "defaultNote": "Previous balance before CMS (import)",
       "sure": "I checked the list. {count, plural, one {{count} new student} other {{count} new students}} will be added; {existing} already there will be skipped.",
       "rules": "All or nothing. No admission fee. Mistakes are fixed from each student's page (waive with a reason), never by deleting.",
       "confirm": "{count, plural, one {Import {count} student} other {Import {count} students}}",
@@ -1853,7 +1871,6 @@
     "previousDues": "Previous dues",
     "currentDues": "Remaining dues",
     "afterSave": "After saving, the same receipt can be reopened from the student’s profile. A wrong receipt is voided with a reason, never deleted.",
-    "beforeKosh": "Before Kosh",
     "saved": "Payment recorded",
     "method": {
       "cash": "Cash",
@@ -1922,7 +1939,8 @@
     "statusLabel": "Status",
     "statusAll": "Any status",
     "inactiveNote": "This student is inactive. You can still collect what they owe; the payment does not make them active again, and no new fees are charged.",
-    "graduatedNote": "This student has graduated. You can still collect what they owe; the payment does not change their status, and no new fees are charged."
+    "graduatedNote": "This student has graduated. You can still collect what they owe; the payment does not change their status, and no new fees are charged.",
+    "previousBalance": "Previous balance"
   },
   "dues": {
     "title": "Student dues",
@@ -2008,7 +2026,7 @@
       "done": "Added {count} previous balances, {total} in all.",
       "title": "Previous balances (many)",
       "back": "Student dues",
-      "sub": "Dues from before Kosh, for many students at once. One per student; it becomes the oldest due and is collected first.",
+      "sub": "Dues from before CMS, for many students at once. One per student; it becomes the oldest due and is collected first.",
       "step1": "1 · Rows",
       "modeAria": "How to enter the rows",
       "modeClass": "From a class",
@@ -2268,16 +2286,6 @@
       "hq": "Paid by head office",
       "net": "Net",
       "note": "All time. Expenses paid by head office do not reduce the institution's balance."
-    },
-    "ownerOverview": {
-      "title": "Owner's net from institutions",
-      "sub": "All time · what reached you after head-office expenses",
-      "received": "Received (approved)",
-      "hq": "Paid by head office",
-      "net": "Owner's net",
-      "caption": "Owner's net per institution",
-      "colInst": "Institution",
-      "note": "Reversed remittances and voided expenses are left out. Head-office expenses do not reduce an institution's cash."
     }
   },
   "dashboard": {

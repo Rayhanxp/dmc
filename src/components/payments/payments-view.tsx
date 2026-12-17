@@ -65,6 +65,8 @@ export function PaymentsView({ query, locale, today, overview, rows, total, inst
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
   });
   const instSel = institutions.find((i) => i.id === query.inst);
+  const TAB_TONE = { pending: "wn", approved: "ok", rejected: "er", reversed: "mu", all: undefined } as const;
+  const TAB_ICON = { pending: "clock", approved: "check", rejected: "fail", reversed: "undo", all: "inbox" } as const;
   const tabLabel = { pending: t("tabs.pending"), approved: t("tabs.approved"), rejected: t("tabs.rejected"), reversed: t("tabs.reversed"), all: t("tabs.all") };
   const exportHref = (f: "xlsx" | "csv") => `/api/export/payments?${new URLSearchParams({
     tab: query.tab, format: f, ...(query.inst ? { inst: query.inst } : {}), ...(query.period ? { period: query.period } : {}), ...(query.q ? { q: query.q } : {}) })}`;
@@ -93,7 +95,7 @@ export function PaymentsView({ query, locale, today, overview, rows, total, inst
   const list = (
     <section className="cd clip pay-list">
       <Tabs label={t("tabs.label")} value={query.tab}
-        items={TABS.map((k) => ({ value: k, label: tabLabel[k], count: overview.counts[k], href: href({ tab: k, page: 1, id: null }) }))} />
+        items={TABS.map((k) => ({ value: k, label: tabLabel[k], count: overview.counts[k], tone: TAB_TONE[k], href: href({ tab: k, page: 1, id: null }) }))} />
       <div className="pay-tools">
         <form action="/payments" method="get" role="search" style={{ display: "contents" }}>
           {query.tab !== "pending" && <input type="hidden" name="tab" value={query.tab} />}
@@ -119,7 +121,8 @@ export function PaymentsView({ query, locale, today, overview, rows, total, inst
         </Menu>
       </div>
       <DataTable caption={t("title")} rows={rows} rowKey={(r) => r.id} rowClass={(r) => (selected?.id === r.id ? "sel" : undefined)}
-        state={rows.length === 0 ? { kind: "empty", icon: filtered ? "search" : "inbox", title: filtered ? t("noMatch") : t(`empty.${query.tab}`),
+        state={rows.length === 0 ? { kind: "empty", icon: filtered ? "search" : TAB_ICON[query.tab], title: filtered ? t("noMatch") : t(`empty.${query.tab}`),
+          hint: filtered ? t("noMatchHint") : t(`emptyHint.${query.tab}`),
           action: filtered ? <Link className="bt" href={href({ q: null, inst: null, period: null, page: 1, id: null })}>{t("clearFilters")}</Link> : undefined } : undefined}
         columns={[
           { key: "id", header: t("col.id"), width: "10%", cell: (r) => <Link className="num nw" href={href({ id: r.id })} aria-current={selected?.id === r.id ? "true" : undefined}>{r.psNo ?? "—"}</Link> },

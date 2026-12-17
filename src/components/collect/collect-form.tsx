@@ -63,7 +63,7 @@ export function CollectForm({ data, inst, today, lead }: { data: CollectOptions;
   const toggle = (id: string) => { setTicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; }); setAmountRaw(null); setRes({}); };
   const payAll = () => { setTicked(new Set(items.map((i) => i.id))); setAmountRaw(null); setRes({}); };
   const label = (i: CollectItem) => feeName(i, locale);
-  const period = (i: CollectItem) => (i.frequency === "opening_balance" ? t("beforeKosh") : formatMonth(i.period.slice(0, 7), locale));
+  const period = (i: CollectItem) => (i.frequency === "opening_balance" ? t("previousBalance") : formatMonth(i.period.slice(0, 7), locale));
 
   async function submit(allowRepeat = false) {
     if (busy) return;

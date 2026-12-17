@@ -7,7 +7,7 @@ import { ReceiptView } from "@/components/collect/receipt-view";
 import type { Locale } from "@/i18n/config";
 import { CLASSES, GRADUATED, INST, OPTIONS, PAID_UP, RECEIPT, RECEIPT_GRAD, RECEIPT_VOID, ROWS } from "./sample";
 
-export const metadata = { title: "Kosh · Collect fee preview (dev)" };
+export const metadata = { title: "CMS · Collect fee preview (dev)" };
 
 // Dev-only preview of /collect and /collect/[id] (PR 5.3a). Invented sample; never written to any database.
 // ?v=search (default) | missing | empty | student | paidup | receipt | new | void; 5.3b: all (status filter) | grad | rgrad. Saving needs a signed-in admin and fails here.

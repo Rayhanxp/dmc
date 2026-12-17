@@ -13,7 +13,7 @@ import type { Locale } from "@/i18n/config";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: `Kosh · ${(await getTranslations("students.profile"))("title")}` };
+  return { title: `CMS · ${(await getTranslations("students.profile"))("title")}` };
 }
 
 // Queries: layout (institution) + 4 here in one parallel wave = 5 (rule 12): the profile (student, fees, class history,

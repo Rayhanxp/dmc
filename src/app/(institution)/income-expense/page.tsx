@@ -12,7 +12,7 @@ import type { Locale } from "@/i18n/config";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: `Kosh · ${(await getTranslations("finance"))("title")}` };
+  return { title: `CMS · ${(await getTranslations("finance"))("title")}` };
 }
 
 const MONTHS_BACK = 36;

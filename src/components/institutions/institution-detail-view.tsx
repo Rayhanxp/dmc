@@ -94,7 +94,9 @@ export function InstitutionDetailView({ view, body, locale, created, logo = null
         <Kpi label={tv("kExpenses", { year })} value={view.expenses} icon="down" short sub={tv("kRemitted", { amount: formatBDTFixed(view.approved) })} />
       </div>
 
-      <Tabs label={tv("tabsAria")} value={body.tab} items={INST_TABS.map((k) => ({ value: k, label: tv(`tab.${k}`), href: tabHref(k) }))} />
+      {/* 6a: shared page tabs; counts only where the page already has them (no extra query): classes, active students */}
+      <Tabs label={tv("tabsAria")} value={body.tab} items={INST_TABS.map((k) => ({ value: k, label: tv(`tab.${k}`), href: tabHref(k),
+        count: k === "classes" ? view.classes : k === "students" ? view.studentsActive.toLocaleString("en-IN") : undefined }))} />
 
       {body.tab === "summary" && <Summary view={view} admins={body.admins} emailMode={body.emailMode} locale={locale} name={name} />}
       {body.tab === "classes" && <Classes body={body} base={base} locale={locale} />}

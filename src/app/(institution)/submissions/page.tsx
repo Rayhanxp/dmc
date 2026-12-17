@@ -12,7 +12,7 @@ import type { Locale } from "@/i18n/config";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: `Kosh · ${(await getTranslations("submissions"))("title")}` };
+  return { title: `CMS · ${(await getTranslations("submissions"))("title")}` };
 }
 
 // Payment to the owner (5.4). Queries: layout + 2 in parallel = 3 (rule 12): the balance line and the cap

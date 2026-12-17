@@ -2,11 +2,17 @@
 import Link from "next/link";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 
-export type TabItem = { value: string; label: ReactNode; count?: number | string; href?: string };
+export type TabItem = {
+  value: string; label: ReactNode; count?: number | string; href?: string;
+  /** Status colour for the count badge and a dot (6a). Always paired with the text label, never colour alone. */
+  tone?: "ok" | "wn" | "er" | "pr" | "mu";
+};
 
 /**
  * Underline tabs (`variant="tabs"`) or a segmented control (`variant="seg"`).
  * With `href` on items they are links (URL keeps the state); otherwise buttons with arrow-key movement.
+ * 6a: underline tabs are the shared page-tab style (Payments status, institution detail, Reports): larger text, a thick
+ * underline + bold label for the selected tab, count badges (optionally toned), sideways scroll on phones.
  */
 export function Tabs({ items, value, onChange, variant = "tabs", label, full }: {
   items: TabItem[]; value: string; onChange?: (v: string) => void; variant?: "tabs" | "seg"; label: string; full?: boolean;
@@ -31,7 +37,10 @@ export function Tabs({ items, value, onChange, variant = "tabs", label, full }: 
     box.current?.querySelector<HTMLElement>(`[data-v="${CSS.escape(n.value)}"]`)?.focus();
   };
   const cls = variant === "seg" ? `seg ${full ? "full" : ""}` : "tabs";
-  const inner = (i: TabItem) => <>{i.label}{i.count !== undefined && <span className="cnt">{i.count}</span>}</>;
+  const inner = (i: TabItem) => <>
+    {i.tone && <span className={`tdot ${i.tone}`} aria-hidden />}{i.label}
+    {i.count !== undefined && <span className={`cnt${i.tone ? ` ${i.tone}` : ""}`}>{i.count}</span>}
+  </>;
   if (isLinks) {
     return (
       <nav ref={bar} className={cls} aria-label={label}>

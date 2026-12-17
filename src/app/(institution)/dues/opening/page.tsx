@@ -6,7 +6,7 @@ import { OpeningBulk } from "@/components/dues/opening-bulk";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: `Kosh · ${(await getTranslations("dues.opening"))("title")}` };
+  return { title: `CMS · ${(await getTranslations("dues.opening"))("title")}` };
 }
 
 // Many "Previous balance" entries at once (024). Queries: layout + 2 here (class names, sections in use) = 3. The

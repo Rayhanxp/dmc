@@ -10,7 +10,7 @@ import { institutionShell, shellMedia } from "@/lib/media/shell";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: `Kosh · ${(await getTranslations("school.settings"))("title")}` };
+  return { title: `CMS · ${(await getTranslations("school.settings"))("title")}` };
 }
 
 // Queries: layout (institution) + 5 here in one parallel wave = 6 (rule 12), plus the cached session.

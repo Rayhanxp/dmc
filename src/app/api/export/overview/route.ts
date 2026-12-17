@@ -46,7 +46,7 @@ export async function GET(req: Request) {
       students: String(r.studentsTotal), collections: r.collections, other_income: r.otherIncome, expenses: r.expenses,
       approved: r.approved, outstanding: r.outstanding, pending: r.pending })),
   };
-  const name = `kosh-overview-${period.from}_${period.to}`;
+  const name = `cms-overview-${period.from}_${period.to}`;
   const common = { "Cache-Control": "private, no-store" };
   if (parsed.data.format === "xlsx") {
     return new NextResponse(new Uint8Array(await toXlsx(result)), { headers: { ...common,

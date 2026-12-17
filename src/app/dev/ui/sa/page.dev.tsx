@@ -10,7 +10,7 @@ import { DataTable, ListRow } from "@/components/ui/table";
 import { formatBDT, formatBDTFixed, formatBDTShort } from "@/lib/money";
 import { SAMPLE_INSTITUTIONS, SAMPLE_TOTALS } from "../sample";
 
-export const metadata = { title: "Kosh · SA shell preview (dev)" };
+export const metadata = { title: "CMS · SA shell preview (dev)" };
 
 // Shell preview with SAMPLE data (dev only). The real Overview is rebuilt on live data in Phase 4.
 export default async function Page() {

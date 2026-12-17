@@ -9,7 +9,7 @@ import { RECOVERY_COOKIE } from "@/lib/auth-links";
 
 export async function generateMetadata() {
   const t = await getTranslations("password");
-  return { title: `Kosh · ${t("resetTitle")}` };
+  return { title: `CMS · ${t("resetTitle")}` };
 }
 
 // Only right after a verified recovery link (cookie bound to this user, 30 minutes) — not for any signed-in session.

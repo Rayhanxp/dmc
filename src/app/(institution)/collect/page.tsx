@@ -9,7 +9,7 @@ import type { Locale } from "@/i18n/config";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: `Kosh · ${(await getTranslations("collect"))("title")}` };
+  return { title: `CMS · ${(await getTranslations("collect"))("title")}` };
 }
 
 // Queries: layout (institution) + 2–3 here in one parallel wave, + 1 Storage call when a photo is shown ≤ 5 (rule 12).
