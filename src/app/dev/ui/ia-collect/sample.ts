@@ -1,9 +1,11 @@
 import type { CollectOptions, SearchRow } from "@/lib/collect-data";
 import type { ReceiptRow } from "@/lib/receipts";
+import { samplePic } from "../media/sample-pic";
 
 // Invented sample for the dev previews of /collect and /collect/[id]. Never written to any database.
 
 export const OPTIONS: CollectOptions = {
+  photo: samplePic(200),
   student: { id: "00000000-0000-4000-8000-000000000001", code: "DMC-0142", name: "নুসরাত জাহান", status: "active", className: "Class 8", classNameBn: "অষ্টম শ্রেণি",
     section: "A", roll: 7 },
   totals: { due: "14000.00", paid: "10500.00", waived: "500.00", outstanding: "3000.00" },
@@ -17,14 +19,14 @@ export const OPTIONS: CollectOptions = {
 };
 /** 5.3b: a graduated student who still owes (collected without reactivating). */
 export const GRADUATED: CollectOptions = { ...OPTIONS, student: { ...OPTIONS.student, id: "00000000-0000-4000-8000-000000000002", code: "DMC-0098",
-  name: "Arif Rahman", status: "graduated", className: "Class 10", classNameBn: "দশম শ্রেণি", section: null, roll: 12 } };
+  name: "Arif Rahman", status: "graduated", className: "Class 10", classNameBn: "দশম শ্রেণি", section: null, roll: 12 }, photo: null };
 export const PAID_UP: CollectOptions = { ...OPTIONS, totals: { due: "14000.00", paid: "13500.00", waived: "500.00", outstanding: "0.00" },
   thisMonth: { month: "2026-12-01", state: "paid" }, items: [] };
 
 export const ROWS: SearchRow[] = [
-  { id: "00000000-0000-4000-8000-000000000001", code: "DMC-0142", name: "নুসরাত জাহান", classId: "c8", section: "A", roll: 7, outstanding: "3000.00", dueItems: 4, oldestDue: "2026-10-01", status: "active" },
-  { id: "00000000-0000-4000-8000-000000000002", code: "DMC-0098", name: "Arif Rahman", classId: "c9", section: null, roll: 12, outstanding: "2500.00", dueItems: 3, oldestDue: "2026-09-01", status: "graduated" },
-  { id: "00000000-0000-4000-8000-000000000003", code: "DMC-0201", name: "সাদিয়া ইসলাম", classId: "c6", section: "B", roll: null, outstanding: "800.00", dueItems: 1, oldestDue: "2026-12-01", status: "inactive" },
+  { id: "00000000-0000-4000-8000-000000000001", code: "DMC-0142", name: "নুসরাত জাহান", classId: "c8", section: "A", roll: 7, outstanding: "3000.00", dueItems: 4, oldestDue: "2026-10-01", status: "active", photo: samplePic(200) },
+  { id: "00000000-0000-4000-8000-000000000002", code: "DMC-0098", name: "Arif Rahman", classId: "c9", section: null, roll: 12, outstanding: "2500.00", dueItems: 3, oldestDue: "2026-09-01", status: "graduated", photo: null },
+  { id: "00000000-0000-4000-8000-000000000003", code: "DMC-0201", name: "সাদিয়া ইসলাম", classId: "c6", section: "B", roll: null, outstanding: "800.00", dueItems: 1, oldestDue: "2026-12-01", status: "inactive", photo: samplePic(320) },
 ];
 export const CLASSES = [
   { id: "c6", name: "Class 6", name_bn: "ষষ্ঠ শ্রেণি" }, { id: "c8", name: "Class 8", name_bn: "অষ্টম শ্রেণি" }, { id: "c9", name: "Class 9", name_bn: "নবম শ্রেণি" },

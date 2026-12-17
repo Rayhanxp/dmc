@@ -211,7 +211,16 @@
       "add_finance_category": "Income/expense category added",
       "activate_finance_category": "Income/expense category turned on",
       "deactivate_finance_category": "Income/expense category turned off",
-      "student_import": "Students imported (CSV)"
+      "student_import": "Students imported (CSV)",
+      "student_photo_set": "Student photo added",
+      "student_photo_replace": "Student photo changed",
+      "student_photo_remove": "Student photo removed",
+      "institution_logo_set": "Logo added",
+      "institution_logo_replace": "Logo changed",
+      "institution_logo_remove": "Logo removed",
+      "avatar_set": "Profile picture added",
+      "avatar_replace": "Profile picture changed",
+      "avatar_remove": "Profile picture removed"
     },
     "sub": "Every money action and account change, newest first. Entries cannot be edited or deleted.",
     "filtersAria": "Audit log filters",
@@ -2333,5 +2342,70 @@
       "empty": "No payment sent to the owner yet"
     },
     "error": "The dashboard could not be loaded. Please reload the page."
+  },
+  "media": {
+    "title": {
+      "student": "Student photo",
+      "logo": "Institution logo",
+      "avatar": "Profile picture"
+    },
+    "alt": {
+      "student": "Photo of {name}",
+      "logo": "Logo of {name}",
+      "avatar": "Picture of {name}"
+    },
+    "open": {
+      "student": "Change photo of {name}",
+      "logo": "Change logo of {name}",
+      "avatar": "Change your profile picture"
+    },
+    "add": "Add photo",
+    "change": "Change photo",
+    "remove": "Remove photo",
+    "addLogo": "Add logo",
+    "changeLogo": "Change logo",
+    "removeLogo": "Remove logo",
+    "choose": "Choose a photo",
+    "camera": "Take a photo",
+    "rules": "JPEG, PNG or WebP, up to 5 MB. It is cut to a square and saved small (about 50 KB).",
+    "dragHint": "Drag to move the picture inside the square. Use the slider to zoom.",
+    "zoom": "Zoom",
+    "fit": "Fit whole picture",
+    "size": "About {kb} KB after compression",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "removing": "Removing…",
+    "removeConfirm": "Remove this picture? The file is deleted and cannot be brought back.",
+    "none": "No picture yet",
+    "viewOnly": "Only the institution's admin can change student photos.",
+    "optional": "Photo (optional)",
+    "pickedNote": "The photo is saved after the student is added.",
+    "afterCreateFailed": "The student was added, but the photo could not be saved: {reason}",
+    "logoSection": {
+      "title": "Institution logo",
+      "body": "Shown in the sidebar, on the institution page and small on receipts."
+    },
+    "avatarSection": {
+      "title": "Profile picture",
+      "body": "Shown in your account menu. Only you can see it."
+    },
+    "saved": "Picture saved",
+    "removed": "Picture removed",
+    "errors": {
+      "tooBig": "This file is over 5 MB. Choose a smaller picture.",
+      "unsupported": "Use a JPEG, PNG or WebP picture.",
+      "unreadable": "This picture could not be opened.",
+      "encode": "The picture could not be compressed on this device.",
+      "tooLarge": "The compressed picture is over 150 KB. Zoom in a little and try again.",
+      "wrongType": "The file is not a JPEG, PNG or WebP picture.",
+      "badSize": "The picture does not have the expected size.",
+      "missing": "No picture was sent.",
+      "uploadFailed": "The picture could not be uploaded. Please try again.",
+      "forbidden": "You are not allowed to change this picture.",
+      "notFound": "Not found.",
+      "noPhoto": "There is no picture to remove.",
+      "failed": "Something went wrong. Please try again."
+    }
   }
 }

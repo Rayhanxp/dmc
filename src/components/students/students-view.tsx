@@ -124,7 +124,7 @@ export function StudentsView({ data, p, months, locale, basePath: listPath = "/s
             : { kind: "empty", icon: "search", title: t("noMatch"), hint: t("noMatchHint") }) : undefined}
           columns={[
             { key: "n", header: t("colStudent"), rowHeader: true, cell: (r) => (
-              <div className="st-who"><Avatar name={r.name} /><div><Link href={profileHref(r.id)} className="lnk"><b>{r.name}</b></Link><div className="hint num">{r.code}</div></div></div>) },
+              <div className="st-who"><Avatar name={r.name} src={r.photo} /><div><Link href={profileHref(r.id)} className="lnk"><b>{r.name}</b></Link><div className="hint num">{r.code}</div></div></div>) },
             { key: "c", header: t("colClass"), cell: (r) => cls(r) ?? <span className="hint">—</span> },
             { key: "r", header: t("colRoll"), align: "right", cell: (r) => (r.roll ? <span className="num">{r.roll}</span> : <span className="hint">—</span>) },
             { key: "g", header: t("colGuardian"), cell: (r) => (r.guardianName || r.guardianPhone
@@ -135,7 +135,7 @@ export function StudentsView({ data, p, months, locale, basePath: listPath = "/s
           ]}
           mobile={(r) => (
             <Link href={profileHref(r.id)} className="li-link">
-              <ListRow lead={<Avatar name={r.name} size="lg" />} title={r.name} meta={[cls(r), r.roll ? t("rollShort", { r: r.roll }) : null].filter(Boolean).join(" · ") || r.code}
+              <ListRow lead={<Avatar name={r.name} size="lg" src={r.photo} />} title={r.name} meta={[cls(r), r.roll ? t("rollShort", { r: r.roll }) : null].filter(Boolean).join(" · ") || r.code}
                 end={<>{owes(r) ? <span className="num nw due">{formatBDTFixed(r.outstanding)}</span> : <span className="hint ok-t nw">{t("paidUp")}</span>}
                   {p.status === "all" && <div><Chip tone={STATUS_TONE[r.status]}>{ts(r.status)}</Chip></div>}</>} />
             </Link>

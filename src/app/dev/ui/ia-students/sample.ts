@@ -2,6 +2,7 @@ import type { ClassOption, DueRow, FeeOption, StudentList, StudentProfile, Stude
 import type { BackfillPreview } from "@/actions/students";
 import type { Months } from "@/components/students/student-dialogs";
 import type { ChargeSample } from "@/components/students/charge-class-dialog";
+import { samplePic } from "../media/sample-pic";
 
 // Dev-only sample for the Students previews (PR 5.2, 5.2c). Invented names, codes, phones and amounts; never written to any database.
 
@@ -21,13 +22,13 @@ export const CLASSES: ClassOption[] = [
   { id: "c3", name: "BA", name_bn: "বিএ (পাস)", fees: [] },
 ];
 
-const row = (r: Omit<StudentRow, "dueItems" | "oldestDue" | "lastPaidAt"> & Partial<StudentRow>): StudentRow =>
-  ({ dueItems: 0, oldestDue: null, lastPaidAt: null, ...r });
+const row = (r: Omit<StudentRow, "dueItems" | "oldestDue" | "lastPaidAt" | "photo"> & Partial<StudentRow>): StudentRow =>
+  ({ dueItems: 0, oldestDue: null, lastPaidAt: null, photo: null, ...r });
 const ROWS: StudentRow[] = [
-  row({ id: "00000000-0000-4000-8000-000000000001", code: "2026-0012", name: "Nusrat Jahan", classId: "c1", section: "A", roll: 12, guardianName: "Abdul Karim", guardianPhone: "01712345678", status: "active", outstanding: "7300.00", dueItems: 4, oldestDue: "2026-10-01", lastPaidAt: "2026-11-14T06:10:00Z" }),
+  row({ id: "00000000-0000-4000-8000-000000000001", photo: samplePic(200), code: "2026-0012", name: "Nusrat Jahan", classId: "c1", section: "A", roll: 12, guardianName: "Abdul Karim", guardianPhone: "01712345678", status: "active", outstanding: "7300.00", dueItems: 4, oldestDue: "2026-10-01", lastPaidAt: "2026-11-14T06:10:00Z" }),
   row({ id: "00000000-0000-4000-8000-000000000002", code: "2026-0013", name: "মোঃ রাকিবুল হাসান", classId: "c1", section: "A", roll: 13, guardianName: "মোঃ সেলিম", guardianPhone: "01811223344", status: "active", outstanding: "0.00", lastPaidAt: "2026-12-02T05:00:00Z" }),
-  row({ id: "00000000-0000-4000-8000-000000000003", code: "2026-0021", name: "Tanvir Ahmed", classId: "c1", section: "B", roll: 4, guardianName: null, guardianPhone: "01999887766", status: "active", outstanding: "1500.00", dueItems: 1, oldestDue: "2026-12-01", lastPaidAt: "2026-11-03T05:00:00Z" }),
-  row({ id: "00000000-0000-4000-8000-000000000004", code: "2025-0107", name: "Sadia Islam", classId: "c2", section: "A", roll: 7, guardianName: "Rokeya Begum", guardianPhone: null, status: "active", outstanding: "13050.50", dueItems: 9, oldestDue: "2026-04-01", lastPaidAt: "2026-03-10T05:00:00Z" }),
+  row({ id: "00000000-0000-4000-8000-000000000003", photo: samplePic(30), code: "2026-0021", name: "Tanvir Ahmed", classId: "c1", section: "B", roll: 4, guardianName: null, guardianPhone: "01999887766", status: "active", outstanding: "1500.00", dueItems: 1, oldestDue: "2026-12-01", lastPaidAt: "2026-11-03T05:00:00Z" }),
+  row({ id: "00000000-0000-4000-8000-000000000004", photo: samplePic(320), code: "2025-0107", name: "Sadia Islam", classId: "c2", section: "A", roll: 7, guardianName: "Rokeya Begum", guardianPhone: null, status: "active", outstanding: "13050.50", dueItems: 9, oldestDue: "2026-04-01", lastPaidAt: "2026-03-10T05:00:00Z" }),
   row({ id: "00000000-0000-4000-8000-000000000005", code: "2025-0110", name: "ফারহানা আক্তার", classId: "c2", section: null, roll: null, guardianName: "আব্দুল লতিফ", guardianPhone: "01555000111", status: "active", outstanding: "0.00" }),
   row({ id: "00000000-0000-4000-8000-000000000006", code: "2025-0144", name: "Imran Hossain", classId: "c2", section: "B", roll: 31, guardianName: "Jalal Uddin", guardianPhone: "01612121212", status: "active", outstanding: "2600.00", dueItems: 2, oldestDue: "2026-11-01", lastPaidAt: "2026-10-28T05:00:00Z" }),
 ];
@@ -57,7 +58,7 @@ export const PROFILE: StudentProfile = {
   student: {
     id: ID, code: "2026-0012", name: "Nusrat Jahan", classId: "c1", className: "Class 11 (HSC BMT)", classNameBn: "একাদশ শ্রেণি (এইচএসসি বিএমটি)",
     section: "A", roll: 12, guardianName: "Abdul Karim", guardianPhone: "01712345678", address: "House 12, Road 4, Mirpur 10, Dhaka",
-    admittedOn: "2026-01-12", status: "active", statusReason: null, statusChangedAt: null, admittedThisMonth: false, admissionMonth: "2026-01-01",
+    admittedOn: "2026-01-12", status: "active", statusReason: null, statusChangedAt: null, admittedThisMonth: false, admissionMonth: "2026-01-01", photoPath: null,
   },
   assignments: [
     { id: "a1", feeTypeId: "f1", name: "Monthly Tuition Fee", nameBn: "মাসিক বেতন", admissionOnly: false, frequency: "monthly", amount: "1500.00", start: "2026-01-01", end: null, active: true, endedReason: null },

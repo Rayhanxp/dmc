@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sumMoney } from "@/lib/money";
 import type { StudentStatus } from "@/lib/validators/students";
+import { signMedia } from "@/lib/media/sign";
 
 // Students list and profile (migration 020). Every list is one page from SQL (rule 12): the list, its total and each
 // row's dues come from student_list() in one query; counts and sections from student_filters(). The institution id
@@ -37,6 +38,7 @@ export type StudentRow = {
   id: string; code: string; name: string; classId: string | null; section: string | null; roll: number | null;
   guardianName: string | null; guardianPhone: string | null; status: StudentStatus; outstanding: string;
   dueItems: number; oldestDue: string | null; lastPaidAt: string | null;
+  /** Signed URL of the 96 px thumbnail (15 min), or null: the initials avatar shows. */ photo: string | null;
 };
 /** One card of "Students by class": active students and what they (all statuses) still owe. */
 export type ClassCard = { id: string; name: string; name_bn: string | null; active: number; due: string };
@@ -62,7 +64,8 @@ const readOnlyClasses = (sb: SupabaseClient, inst: string) =>
 const toFee = (f: FT): FeeOption => ({ id: f.id, name: f.name, nameBn: f.name_bn, frequency: f.frequency, amount: money(f.default_amount), admissionOnly: !!f.admission_only });
 
 /** 4 queries in one parallel wave: the page (SQL dues per row), the overview (counts, sections, class cards, total due), options.
- *  `readOnly` (the Super Admin's view of one institution): 3 — every class of that institution (names only), no fee types. */
+ *  `readOnly` (the Super Admin's view of one institution): 3 — every class of that institution (names only), no fee types.
+ *  Then + 1 Storage call that signs every thumbnail on the page at once (skipped when no row has a photo). */
 export async function loadStudentList(sb: SupabaseClient, inst: string, p: ListParams, readOnly = false): Promise<StudentList> {
   const [cl, ft] = readOnly ? [readOnlyClasses(sb, inst), null] : optionQueries(sb);
   const [list, filters, classes, fees] = await Promise.all([
@@ -75,14 +78,16 @@ export async function loadStudentList(sb: SupabaseClient, inst: string, p: ListP
   ]);
   type LR = { id: string; student_code: string; full_name: string; class_id: string | null; section: string | null; roll: number | null;
     guardian_name: string | null; guardian_phone: string | null; status: StudentStatus; outstanding: string; due_items: number;
-    oldest_due: string | null; last_paid_at: string | null; total: number };
+    oldest_due: string | null; last_paid_at: string | null; total: number; photo_thumb_path: string | null };
   const rows = must<LR[]>(list, "student_list");
+  const urls = await signMedia(sb, rows.map((r) => r.photo_thumb_path));
   const f = must<{ counts?: Partial<Record<StudentStatus, number>>; sections?: string[]; total_due?: string; students_with_due?: number;
     classes?: { id: string; name: string; name_bn: string | null; active: number; due: string }[] }>(filters, "student_overview");
   return {
     rows: rows.map((r) => ({ id: r.id, code: r.student_code, name: r.full_name, classId: r.class_id, section: r.section, roll: r.roll,
       guardianName: r.guardian_name, guardianPhone: r.guardian_phone, status: r.status, outstanding: money(r.outstanding),
-      dueItems: Number(r.due_items ?? 0), oldestDue: r.oldest_due, lastPaidAt: r.last_paid_at })),
+      dueItems: Number(r.due_items ?? 0), oldestDue: r.oldest_due, lastPaidAt: r.last_paid_at,
+      photo: r.photo_thumb_path ? urls[r.photo_thumb_path] ?? null : null })),
     total: Number(rows[0]?.total ?? 0),
     counts: { active: Number(f.counts?.active ?? 0), inactive: Number(f.counts?.inactive ?? 0), graduated: Number(f.counts?.graduated ?? 0) },
     sections: f.sections ?? [],
@@ -113,6 +118,7 @@ export type StudentProfile = {
   student: {
     id: string; code: string; name: string; classId: string | null; className: string | null; classNameBn: string | null; section: string | null; roll: number | null;
     guardianName: string | null; guardianPhone: string | null; address: string | null; admittedOn: string; status: StudentStatus;
+    /** Storage path of the 512 px photo (migration 030); signed by the page, never public. */ photoPath: string | null;
     statusReason: string | null; statusChangedAt: string | null;
     /** Admission date is in this month (Asia/Dhaka): admission-only fees can be added by hand. */ admittedThisMonth: boolean;
     admissionMonth: string;
@@ -137,7 +143,7 @@ export async function loadStudentProfile(sb: SupabaseClient, inst: string, id: s
     cl, ft,
   ]);
   type S = { id: string; student_code: string; full_name: string; class_id: string | null; class_name: string | null; class_name_bn: string | null;
-    section: string | null; roll: number | null; guardian_name: string | null; guardian_phone: string | null; address: string | null;
+    section: string | null; roll: number | null; guardian_name: string | null; guardian_phone: string | null; address: string | null; photo_path?: string | null;
     admitted_on: string; status: StudentStatus; status_reason: string | null; status_changed_at: string | null; admitted_this_month?: boolean;
     admission_month?: string; institution_id: string };
   type A = { id: string; fee_type_id: string; name: string; name_bn: string | null; admission_only?: boolean; frequency: Frequency; amount: string; start_month: string; end_month: string | null;
@@ -164,7 +170,7 @@ export async function loadStudentProfile(sb: SupabaseClient, inst: string, id: s
   const lp = p.last_payment;
   return {
     student: { id: s.id, code: s.student_code, name: s.full_name, classId: s.class_id, className: s.class_name, classNameBn: s.class_name_bn,
-      section: s.section, roll: s.roll, guardianName: s.guardian_name, guardianPhone: s.guardian_phone, address: s.address,
+      section: s.section, roll: s.roll, guardianName: s.guardian_name, guardianPhone: s.guardian_phone, address: s.address, photoPath: s.photo_path ?? null,
       admittedOn: s.admitted_on, status: s.status, statusReason: s.status_reason, statusChangedAt: s.status_changed_at,
       admittedThisMonth: !!s.admitted_this_month, admissionMonth: s.admission_month ?? `${s.admitted_on.slice(0, 7)}-01` },
     assignments: (p.assignments ?? []).map((a) => ({ id: a.id, feeTypeId: a.fee_type_id, name: a.name, nameBn: a.name_bn ?? null, admissionOnly: !!a.admission_only, frequency: a.frequency, amount: money(a.amount),

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Notice } from "@/components/ui/feedback";
+import { PhotoDialog } from "@/components/media/photo-dialog";
+import { removeStudentPhoto, uploadStudentPhoto } from "@/actions/media";
 import { ButtonLink, btnClass } from "@/components/ui/button";
 import { Chip, type Tone } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icons";
@@ -41,8 +43,12 @@ function rowState(d: DueRow): CellState {
 /** The Super Admin's read-only copy (institution page → a student): `base` = /institutions/[id]. */
 export type ReadOnlyProfile = { base: string; instName: string };
 
-export function StudentProfileView({ data, months, locale, page, year, ro }: {
+const initialsOf = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("") || "?";
+
+export function StudentProfileView({ data, months, locale, page, year, ro, photo }: {
   data: StudentProfile; months: Months; locale: Locale; page: number; year?: number;
+  /** Signed URL of the 512 px photo (15 min), or null: initials. */
+  photo?: string | null;
   /** Read-only (Super Admin): every write action is left out, receipts open as PDF, links stay inside the institution page. */
   ro?: ReadOnlyProfile;
 }) {
@@ -50,6 +56,7 @@ export function StudentProfileView({ data, months, locale, page, year, ro }: {
   const ts = useTranslations("students.status");
   const tf = useTranslations("school.fees");
   const tm = useTranslations("payments.method");
+  const tm2 = useTranslations("media");
   const s = data.student;
   const clsName = s.className ? className({ name: s.className, name_bn: s.classNameBn }, locale) : null;
   const who = { id: s.id, name: s.name, code: s.code, status: s.status, classId: s.classId, className: clsName,
@@ -142,7 +149,12 @@ export function StudentProfileView({ data, months, locale, page, year, ro }: {
         : <Link href="/students" className="lnk">{t("back")}</Link>}</p>
 
       <section className="cd sp-head" aria-label={s.name}>
-        <div className="sp-photo" data-picture-slot aria-hidden>{t("photo")}</div>
+        {ro
+          // Super Admin: view only. No change / remove / download control (a browser can still save any picture it shows).
+          ? <div className="sp-photo">{photo ? <img src={photo} alt={tm2("alt.student", { name: s.name })} width={92} height={92} decoding="async" />
+              : <span aria-hidden>{initialsOf(s.name)}</span>}</div>
+          : <PhotoDialog kind="student" name={s.name} src={photo} id={s.id} look="photo"
+              upload={uploadStudentPhoto} remove={removeStudentPhoto.bind(null, s.id)} />}
         <div className="sp-id">
           <div className="sp-name"><h1>{s.name}</h1><Chip tone={STATUS_TONE[s.status]}>{ts(s.status)}</Chip></div>
           <div className="hint sp-code num">{t("idLine", { code: s.code })}</div>
