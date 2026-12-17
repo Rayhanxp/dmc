@@ -38,7 +38,6 @@ const DATA: SchoolSettings = {
     { id: "f5", name: "Session charge 2025", nameBn: null, frequency: "one_time", amount: "2000.00", active: false, admissionOnly: false, templateKey: null },
   ],
   feeTemplates: FEE_TEMPLATES,
-  assignedFeeTypes: ["f1", "f2"],
   templates: TEMPLATES,
   classes: [
     { id: "c1", name: "Class 11 (HSC BMT)", name_bn: "একাদশ শ্রেণি (এইচএসসি বিএমটি)", level: "hsc_bmt", sortOrder: 30, archived: false,
@@ -56,7 +55,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const sp = await searchParams;
   const none = sp.v === "none";
   const on = sp.pic === "1"; // media PR: logo + profile picture (drawn in code); without it the "No picture yet" state
-  const data = none ? { ...DATA, feeTypes: [], classes: [], assignedFeeTypes: [] } : DATA;
+  const data = none ? { ...DATA, feeTypes: [], classes: [] } : DATA;
   return (
     <NavPathOverride path="/account/settings"><InstitutionShell {...institutionNav(await getTranslations("nav"))} institution={{ name: "Dhaka Management College", code: "DMC-001", logo: on ? samplePic(245, "logo") : null }}
       user={{ name: "Kamal Hossain", role: "Institution Admin", email: "admin@example.com", avatar: on ? samplePic(150) : null }}>

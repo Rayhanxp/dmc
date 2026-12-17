@@ -1208,3 +1208,37 @@ tr.fe-voided > td, tr.fe-voided > th { background: var(--sf2); }
 .am-rules { padding: 16px 18px; border-color: var(--wn); background: var(--wns); }
 .am-rules .ch1 { display: flex; align-items: center; gap: 8px; color: var(--wn); }
 .am-rules ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: var(--tx); }
+
+/* ───────── 6c: Institution Admin → Fee management (/fees) ───────── */
+.fm-card { margin-top: 16px; }
+.fm-rule { margin: 14px 18px 4px; }
+.fm-colh { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.25; white-space: normal; max-width: 120px; text-align: right; }
+.fm-colh .hint { font-weight: 400; font-size: 11px; white-space: nowrap; }
+.fm-diff { text-decoration: none; display: inline-flex; }
+.fm-diff:hover .chip, .fm-diff:focus-visible .chip { text-decoration: underline; }
+.fm-mfees { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 2px; }
+.fm-mfees li { display: flex; justify-content: space-between; gap: 12px; }
+.fm-sub { padding: 16px 18px 10px; }
+.fm-sub2 { padding: 6px 18px 10px; border-top: 1px solid var(--bd); }
+.fm-h2 { font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.fm-below { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 16px 18px 18px; border-top: 1px solid var(--bd); }
+.fm-tpl .hint { margin: 4px 0 10px; }
+.fm-tlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.fm-tlist li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--bd); border-radius: 10px; }
+.fm-rules { padding: 14px 16px; border: 1px solid var(--wn); border-radius: 12px; background: var(--wns); }
+.fm-rules .fm-h2 { color: var(--wn); }
+.fm-rules ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: var(--tx); }
+.fm-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 18px; border-top: 1px solid var(--bd); }
+.fm-foot .pgn { padding: 0; border: 0; flex: 1 1 auto; justify-content: flex-end; }
+.fm-moved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; }
+.fm-moved-in { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.fm-moved-in > .ic { color: var(--pr); margin-top: 2px; flex: none; }
+@media (max-width: 899px) { .fm-below { grid-template-columns: 1fr; } }
+@media (max-width: 759px) {
+  .fm-rule { margin: 12px 14px 4px; }
+  .fm-sub, .fm-sub2, .fm-below, .fm-foot, .fm-moved { padding-left: 14px; padding-right: 14px; }
+}
+.fm-cls { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 180px; }
+.fm-cls b { white-space: normal; }
+.tw { position: relative; } /* keeps .sr-only text inside the scroll box (otherwise it widens the page) */
+.fm-mdiff { display: flex; align-items: center; gap: 6px; margin-top: 4px; }

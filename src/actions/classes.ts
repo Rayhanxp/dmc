@@ -13,7 +13,7 @@ import { zodFieldMessages, zodMessage } from "@/i18n/zod";
 
 export type FormResult = ActionResult & { fields?: Record<string, Msg> };
 
-const PATHS = ["/account/settings", "/students", "/audit"];
+const PATHS = ["/account/settings", "/fees", "/students", "/audit"];
 const refresh = () => PATHS.forEach((p) => revalidatePath(p));
 
 /** SQL `raise exception '<code>'` → a translated message, with the form field it belongs to when there is one. */

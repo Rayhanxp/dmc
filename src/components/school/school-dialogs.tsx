@@ -232,7 +232,8 @@ export function ClassButton({ row }: { row?: ClassRow }) {
 }
 
 /** Default fees of one class: tick a category and type the amount (pre-filled with the category default). */
-export function ClassFeesButton({ row, feeTypes }: { row: ClassRow; feeTypes: FeeTypeRow[] }) {
+/** Used on /fees (6c) and nowhere else now; it needs only the class's id, names and default fees. */
+export function ClassFeesButton({ row, feeTypes }: { row: Pick<ClassRow, "id" | "name" | "name_bn" | "fees">; feeTypes: FeeTypeRow[] }) {
   const t = useTranslations("school.classes");
   const tf = useTranslations("school.fees");
   const tc = useTranslations("common");
