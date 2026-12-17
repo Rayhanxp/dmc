@@ -52,3 +52,5 @@ Perf seed-এ এবার প্রতিটি প্রতিষ্ঠান�
 ## ৭. যা জানা আছে (নিয়ম ৭)
 - Super Admin overview আগে থেকেই ৬-এর বেশি query চালায় (`loadInstitutionRows` ৪ + আগের মাসের আদায় + অপেক্ষমাণ + মাসগুলো); মালিকের নিট আরও ১টি (একই parallel wave)। মোট layout + ৮। কমানো backlog-এ (একটি `overview_data` function), এই PR-এ নয়।
 - Institution Admin dashboard (`dashboard/page.tsx`) এখনো legacy (i18n allowlist-এ শেষ ফাইল); "মোট ব্যয়" সেখানে প্রতিষ্ঠানের খরচ মাত্র — 027-এর সংজ্ঞার সাথে মেলে।
+
+> **6a আপডেট:** Super Admin Overview-তে মালিকের নিট আর দেখানো হয় না (card ও table সরানো; `loadOverview` আর পড়ে না)। শুধু প্রতিষ্ঠানের নিজের পাতায় (সারসংক্ষেপ ও ব্যয় tab)। SQL ও test অপরিবর্তিত। দেখুন `phase-6-polish.md`।

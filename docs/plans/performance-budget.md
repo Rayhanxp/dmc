@@ -238,3 +238,6 @@ These are as of this writing; the plans change, so check the pricing pages befor
 
 **Not plan limits (we fix these ourselves):** region mismatch, unpaginated queries, totals summed in JS, large
 client bundles, missing indexes.
+
+### 6a (polish)
+No new queries. The Overview no longer reads `owner_net` from `overview_data` (the SQL still returns it; no migration). First Load JS: Reports 121 → 127 kB (shared period control), other changed routes ±0.

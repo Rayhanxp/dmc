@@ -16,13 +16,13 @@ a{color:inherit;text-decoration:none}
 .app{--bg:#F5F6FA;--sf:#FFFFFF;--sf2:#F3F4F9;--bd:#E4E7EF;--tx:#0F172A;--mu:#566078;--pr:#4338CA;--prt:#FFFFFF;--prs:#ECEEFF;--ok:#15803D;--oks:#E6F5EB;--wn:#B45309;--wns:#FEF1D6;--er:#B42318;--ers:#FDE8E6;--sh:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);font:14px/1.45 Inter,'Noto Sans Bengali',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--tx);background:var(--bg);display:flex;flex-wrap:wrap;align-items:stretch;min-height:100%}
 .app.dark{--bg:#0A0F1F;--sf:#111833;--sf2:#18213F;--bd:#232D50;--tx:#E8EBF7;--mu:#9AA6C8;--pr:#8B93FF;--prt:#0A0F1F;--prs:#1E2650;--ok:#4ADE80;--oks:#12301F;--wn:#FBBF24;--wns:#3A2C0E;--er:#FF8A80;--ers:#3B1713;--sh:none}
 .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.sb{width:248px;flex:0 0 248px;background:#0C1230;color:#B8C1E3;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
-.app.dark .sb{background:#080C1E}
-.ni{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;color:#B8C1E3;font-weight:500;font-size:13.5px}
-.ni:hover{background:rgba(255,255,255,.06)}
-.ni.on{background:rgba(129,140,248,.2);color:#fff}
-.nb{margin-left:auto;background:#F59E0B;color:#1B1204;font-size:11.5px;font-weight:600;border-radius:999px;padding:0 7px;line-height:18px}
-.sl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#7F8AB3;padding:16px 10px 6px}
+.sb{width:240px;flex:0 0 240px;background:var(--sf);border-right:1px solid var(--bd);padding:16px 12px;display:flex;flex-direction:column;gap:2px} /* 6a: light, like the Institution Admin sidebar */
+
+.ni{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;color:var(--mu);font-weight:500;font-size:13.5px}
+.ni:hover{background:var(--sf2)}
+.ni.on{background:var(--prs);color:var(--pr)}
+.nb{margin-left:auto;background:var(--wns);color:var(--wn);font-size:11.5px;font-weight:600;border-radius:999px;padding:0 7px;line-height:18px}
+.sl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--mu);padding:16px 10px 6px}
 .mn{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
 .tb{height:60px;flex:none;background:var(--sf);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 28px}
 .pg{padding:24px 28px 48px;display:flex;flex-direction:column;gap:20px}
@@ -64,8 +64,8 @@ a{color:inherit;text-decoration:none}
 <div class="app {{themeClass}}">
   <aside class="sb">
     <div style="display:flex;align-items:center;gap:10px;padding:4px 8px 14px">
-      <div style="width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366F1,#3B2FC9);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600">K</div>
-      <div style="display:flex;flex-direction:column;line-height:1.2"><b style="color:#fff;font-size:15px">Kosh</b><span style="font-size:11.5px;color:#7F8AB3">Owner console</span></div>
+      <div style="width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366F1,#3B2FC9);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600">C</div>
+      <div style="display:flex;flex-direction:column;line-height:1.2"><b style="color:var(--tx);font-size:15px">CMS</b><span style="font-size:11.5px;color:var(--mu)">College Management System</span></div>
     </div>
     <sc-for list="{{navMain}}" as="n" hint-placeholder-count="7">
       <a class="ni {{n.cls}}" href="{{n.href}}"><svg class="ic" viewBox="0 0 24 24"><path d="{{n.d}}"/></svg><span>{{n.label}}</span><sc-if value="{{n.badge}}" hint-placeholder-val="{{ false }}"><span class="nb">{{n.badge}}</span></sc-if></a>
