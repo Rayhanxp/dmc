@@ -8,8 +8,7 @@ import { Menu } from "@/components/ui/menu";
 import { PeriodPicker } from "@/components/overview/period-picker";
 import { CollectionExpenseChart, RemittanceChart } from "@/components/overview/month-charts";
 import { InstitutionOverviewTable } from "@/components/overview/institution-overview-table";
-import type { InstitutionRow, MonthPoint, OwnerNet, PendingSummary } from "@/lib/institution-data";
-import { OwnerNetOverview } from "@/components/finance/owner-net-overview";
+import type { InstitutionRow, MonthPoint, PendingSummary } from "@/lib/institution-data";
 import { compareMoney, formatBDTFixed, percentChange, percentOf, sumMoney } from "@/lib/money";
 import { daysInclusive, dhakaToday, type Period } from "@/lib/period";
 import { formatRange, institutionName } from "@/i18n/format";
@@ -18,12 +17,11 @@ import type { Locale } from "@/i18n/config";
 export type OverviewData = {
   period: Period; today: string; locale: Locale;
   rows: InstitutionRow[]; prevCollections: string; pending: PendingSummary; months: MonthPoint[];
-  /** Owner's net (5.4); absent in older dev previews. */
-  ownerNet?: OwnerNet;
 };
+// 6a: the owner's net is not shown here any more; it lives only on each institution's own page (Summary, Expenses).
 
 /** Super Admin overview (design/SA-Overview.dc.html). Pure view: the page loads the data; dev previews pass samples. */
-export function OverviewView({ period, today, locale, rows, prevCollections, pending, months, ownerNet }: OverviewData) {
+export function OverviewView({ period, today, locale, rows, prevCollections, pending, months }: OverviewData) {
   const t = useTranslations("overview");
   const range = formatRange(period.from, period.to, locale);
   const name = (r: { name: string; name_bn: string | null }) => institutionName(r, locale);
@@ -38,9 +36,9 @@ export function OverviewView({ period, today, locale, rows, prevCollections, pen
   const dueShare = percentOf(total.outstanding, total.billed);
 
   const header = (
-    <PageHeader title={t("title")} sub={t("sub", { n: String(rows.length), count: rows.length, range })}
+    <PageHeader title={t("title")} sub={t("sub", { n: String(rows.length), count: rows.length })}
       actions={<>
-        <PeriodPicker current={period.key} from={period.from} to={period.to} today={today} />
+        <PeriodPicker current={period.key} from={period.from} to={period.to} today={today} range={range} />
         <Menu triggerClass="bt" triggerLabel={t("export.aria", { range })} trigger={<><Icon name="download" />{t("export.label")}</>}>
           <a role="menuitem" href={`/api/export/overview?from=${period.from}&to=${period.to}&format=xlsx`} download>{t("export.xlsx")}</a>
           <a role="menuitem" href={`/api/export/overview?from=${period.from}&to=${period.to}&format=csv`} download>{t("export.csv")}</a>
@@ -92,9 +90,6 @@ export function OverviewView({ period, today, locale, rows, prevCollections, pen
         <Kpi label={t("kpi.pending")} value={pending.total} icon="clock" tone="wn" short
           sub={t("kpi.pendingSub", { n: String(pending.count), count: pending.count })} />
       </div>
-
-      {ownerNet && <OwnerNetOverview total={ownerNet.total}
-        rows={rows.map((r) => ({ id: r.id, name: name(r), code: r.code, ...(ownerNet.byInst.get(r.id) ?? { received: "0.00", hq: "0.00", net: "0.00" }) }))} />}
 
       <div className="row" style={{ alignItems: "stretch" }}>
         <CollectionExpenseChart points={months} year={period.year} today={today} />

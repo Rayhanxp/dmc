@@ -14,6 +14,6 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const locale = (await getLocale()) as Locale;
   const sb = await createClient();
   // One call (overview_data, 029): institution rows, previous period, pending, 12 months, owner's net.
-  const { rows, prevCollections, pending, months, ownerNet } = await loadOverview(sb, period);
-  return <OverviewView period={period} today={today} locale={locale} rows={rows} prevCollections={prevCollections} pending={pending} months={months} ownerNet={ownerNet} />;
+  const { rows, prevCollections, pending, months } = await loadOverview(sb, period);
+  return <OverviewView period={period} today={today} locale={locale} rows={rows} prevCollections={prevCollections} pending={pending} months={months} />;
 }

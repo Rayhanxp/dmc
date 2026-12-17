@@ -388,7 +388,16 @@
       "dues": "Current position (today). A date range does not apply.",
       "institutions": "All-time totals up to today. Available = collections + other income − expenses spent by the institution − approved remittance (head-office expenses do not reduce it). Owner's net = approved remittance − head-office expenses."
     },
-    "exportTruncated": "This file stops at {max} rows. Narrow the months or pick one institution to get the rest."
+    "exportTruncated": "This file stops at {max} rows. Narrow the months or pick one institution to get the rest.",
+    "period": {
+      "aria": "Report period",
+      "showing": "Showing",
+      "month": "This month",
+      "last6": "Last 6 months",
+      "year": "This year",
+      "last12": "Last 12 months",
+      "custom": "Custom"
+    }
   },
   "email": {
     "_note": "Supabase email templates cannot call t(); Phase 2's npm run email:templates builds the bilingual HTML from these. The template inserts the link itself.",
@@ -647,7 +656,7 @@
   },
   "overview": {
     "title": "Overview",
-    "sub": "{count, plural, one {{n} institution} other {All {n} institutions}} · {range} · Currency BDT",
+    "sub": "{count, plural, one {{n} institution} other {All {n} institutions}} · Currency BDT",
     "period": {
       "aria": "Date range",
       "today": "Today",
@@ -661,7 +670,8 @@
       "to": "To",
       "apply": "Apply",
       "fromAfterTo": "The start date is after the end date.",
-      "invalid": "Those custom dates were not valid, so this year is shown instead."
+      "invalid": "Those custom dates were not valid, so this year is shown instead.",
+      "showing": "Showing"
     },
     "export": {
       "label": "Export",
@@ -1010,7 +1020,15 @@
       "reversedOn": "Reversed on",
       "reversedBy": "Reversed by",
       "reversedNote": "This money no longer counts as received; it is back in the institution’s available balance."
-    }
+    },
+    "emptyHint": {
+      "pending": "When an institution sends money to you, it appears here for review.",
+      "approved": "Approved submissions count as received money and appear here.",
+      "rejected": "Submissions you reject appear here with the reason.",
+      "reversed": "Approvals you undo later appear here with the reason.",
+      "all": "Institutions send money from their “Submit payment” page."
+    },
+    "noMatchHint": "Try another search, institution or month."
   },
   "settings": {
     "title": "Settings",
@@ -2268,16 +2286,6 @@
       "hq": "Paid by head office",
       "net": "Net",
       "note": "All time. Expenses paid by head office do not reduce the institution's balance."
-    },
-    "ownerOverview": {
-      "title": "Owner's net from institutions",
-      "sub": "All time · what reached you after head-office expenses",
-      "received": "Received (approved)",
-      "hq": "Paid by head office",
-      "net": "Owner's net",
-      "caption": "Owner's net per institution",
-      "colInst": "Institution",
-      "note": "Reversed remittances and voided expenses are left out. Head-office expenses do not reduce an institution's cash."
     }
   },
   "dashboard": {

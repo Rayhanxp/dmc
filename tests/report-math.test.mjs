@@ -1,7 +1,7 @@
 // Unit test: exact money sums (src/lib/money.ts helpers + src/lib/report-math.ts). Run: npm run test:unit.
 // Every case here is one where JavaScript floats give a wrong answer; the old code used Number() and `+`.
 import { compareMoney, fromPaisa, moneyToChartNumber, subMoney, sumMoney } from "../src/lib/money.ts";
-import { nextMonth } from "../src/lib/report-math.ts";
+import { nextMonth, presetOf, presetRange } from "../src/lib/report-math.ts";
 
 let passed = 0, failed = 0;
 const eq = (name, got, want) => {
@@ -42,6 +42,16 @@ eq("chart number", moneyToChartNumber(sumMoney(["0.1", "0.2"])), 0.3);
 
 // --- months (monthly totals themselves are summed in SQL: report_monthly, migration 017) ---
 eq("nextMonth year rollover", nextMonth("2026-12"), "2027-01");
+
+// --- Reports period presets (6a) ---
+eq("this month", presetRange("month", "2026-12"), { from: "2026-12", to: "2026-12" });
+eq("last 6 crosses year", presetRange("last6", "2026-03"), { from: "2025-10", to: "2026-03" });
+eq("this year", presetRange("year", "2026-12"), { from: "2026-01", to: "2026-12" });
+eq("last 12", presetRange("last12", "2026-12"), { from: "2026-01", to: "2026-12" });
+eq("default range is last6", presetOf("2026-07", "2026-12", "2026-12"), "last6");
+eq("Dec: this year wins over last 12 (same range)", presetOf("2026-01", "2026-12", "2026-12"), "year");
+eq("Jan: this month first", presetOf("2026-01", "2026-01", "2026-01"), "month");
+eq("other range is custom", presetOf("2026-02", "2026-05", "2026-12"), "custom");
 
 console.log(failed ? `report-math: ${failed} failed, ${passed} passed` : `report-math: ${passed} passed, 0 failed`);
 if (failed) process.exit(1);

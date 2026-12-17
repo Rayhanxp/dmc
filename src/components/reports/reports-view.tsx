@@ -4,7 +4,9 @@ import type { Locale } from "@/i18n/config";
 import { formatDate, formatMonth, institutionName } from "@/i18n/format";
 import { axisLabel, barPx, chartScale } from "@/lib/chart-scale";
 import { formatBDTFixed, moneyToChartNumber } from "@/lib/money";
-import { REPORT_PAGE, REPORTS, type ReportData, type ReportParams } from "@/lib/reports";
+import { dhakaMonth, REPORT_PAGE, REPORTS, type ReportData, type ReportParams } from "@/lib/reports";
+import { presetOf, presetRange, REPORT_PRESETS } from "@/lib/report-math";
+import { PeriodControl } from "@/components/ui/period-control";
 import { ButtonLink } from "@/components/ui/button";
 import { Chip, Kpi } from "@/components/ui/kpi";
 import { EmptyState, Notice, PageHeader } from "@/components/ui/feedback";
@@ -193,7 +195,18 @@ export function ReportsView({ basePath, isSuper, p, data, failed, institutions, 
       <Tabs label={t("typesAria")} value={p.report}
         items={tabs.map((r) => ({ value: r, label: t(`names.${r}`), href: `${basePath}?${qs({ report: r, page: null })}` }))} />
 
-      <form method="get" action={basePath} className="cd rp-form" aria-label={t("filtersAria")}>
+      {p.report !== "dues" && p.report !== "institutions" && (
+        <div className="rp-period">
+          <PeriodControl label={t("period.aria")} value={presetOf(p.from, p.to, dhakaMonth())} rangeLabel={t("period.showing")}
+            range={p.from === p.to ? formatMonth(p.from, locale) : t("range", { from: formatMonth(p.from, locale), to: formatMonth(p.to, locale) })}
+            options={[
+              ...REPORT_PRESETS.map((k) => ({ value: k, label: t(`period.${k}`), href: `${basePath}?${qs({ ...presetRange(k, dhakaMonth()), page: null })}` })),
+              { value: "custom", label: t("period.custom"), href: "#rp-filters" },
+            ]} />
+        </div>
+      )}
+
+      <form method="get" action={basePath} className="cd rp-form" id="rp-filters" aria-label={t("filtersAria")}>
         <input type="hidden" name="report" value={p.report} />
         {p.report !== "dues" && p.report !== "institutions" && <>
           <MonthField label={t("from")} prefix="f" value={p.from} minYear={minYear} maxYear={maxYear} />
