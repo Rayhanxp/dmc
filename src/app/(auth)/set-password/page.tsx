@@ -8,7 +8,7 @@ import { homeFor, requireSession } from "@/lib/auth";
 
 export async function generateMetadata() {
   const t = await getTranslations("password");
-  return { title: `Kosh · ${t("setTitle")}` };
+  return { title: `CMS · ${t("setTitle")}` };
 }
 
 export default async function SetPasswordPage() {

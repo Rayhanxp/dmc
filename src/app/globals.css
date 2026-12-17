@@ -93,27 +93,39 @@ button { font: inherit; color: inherit; }
 .ni.soon { opacity: .5; cursor: not-allowed; }
 .ni.soon:hover { background: transparent; }
 .ni .soon-t { margin-left: auto; font-size: 10.5px; }
+/* 6a: "soon" items stay disabled but readable (≥ 4.5:1) — muted text + dashed tag, no opacity fade. */
+:is(.ia, .sa) .ni.soon { opacity: 1; color: var(--mu); }
+:is(.ia, .sa) .ni.soon .ic { opacity: .7; }
+:is(.ia, .sa) .ni .soon-t { padding: 1px 6px; border: 1px dashed var(--bd); border-radius: 999px; color: var(--mu); }
 .ni .lbl { overflow: hidden; text-overflow: ellipsis; }
 .nb { margin-left: auto; background: var(--badge); color: var(--badge-tx); font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 0 7px; line-height: 18px; }
 .sl { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--nav-mu); padding: 16px 10px 6px; }
 
-/* Institution Admin: light sidebar, task-first */
-.ia .sb { width: 240px; flex-basis: 240px; background: var(--sf); color: var(--tx); border-right: 1px solid var(--bd); }
-.ia .sb .brand { padding: 2px 6px 14px; }
+/* Both consoles: light sidebar (6a: the Super Admin's dark navy panel became light like the Institution Admin's).
+   Dark theme keeps a dark surface through the tokens (--sf, --tx, --mu are dark-theme values there). */
+:is(.ia, .sa) .sb { width: 240px; flex-basis: 240px; background: var(--sf); color: var(--tx); border-right: 1px solid var(--bd); }
+:is(.ia, .sa) .sb .brand { padding: 2px 6px 14px; }
 .ia .sb .brand .av { width: 36px; height: 36px; border-radius: 10px; }
-.ia .sb .brand b { color: var(--tx); font-size: 14px; white-space: normal; line-height: 1.25; }
-.ia .sb .brand span { color: var(--mu); font-size: 12px; }
-.ia .ni { color: var(--mu); }
-.ia .ni:hover { background: var(--sf2); }
-.ia .ni.on { background: var(--prs); color: var(--pr); }
+:is(.ia, .sa) .sb .brand b { color: var(--tx); font-size: 14px; white-space: normal; line-height: 1.25; }
+:is(.ia, .sa) .sb .brand span { color: var(--mu); font-size: 12px; }
+:is(.ia, .sa) .ni { color: color-mix(in srgb, var(--tx) 72%, var(--mu)); }
+:is(.ia, .sa) .ni:hover { background: var(--sf2); }
+:is(.ia, .sa) .ni.on { background: var(--prs); color: var(--pr); }
 .ia .ni.cta { background: var(--pr); color: var(--prt); margin: 4px 0 8px; height: 40px; justify-content: center; }
 .ia .ni.cta:hover { filter: brightness(1.08); }
-.ia .nb { background: var(--wns); color: var(--wn); }
-.ia .sl { color: var(--mu); }
-.ia .sb .note { border-color: var(--bd); font-size: 12.5px; gap: 6px; }
-.ia .sb .note b { color: var(--tx); }
+:is(.ia, .sa) .nb { background: var(--wns); color: var(--wn); }
+:is(.ia, .sa) .sl { color: var(--mu); }
+:is(.ia, .sa) .sb .note { border-color: var(--bd); font-size: 12.5px; gap: 6px; }
+:is(.ia, .sa) .sb .note b { color: var(--tx); }
 .ia .sb .note b .ic { color: var(--ok); }
-.ia .sb .note span { color: var(--mu); }
+:is(.ia, .sa) .sb .note span { color: var(--mu); }
+.sa .sb .ctx { border-color: var(--bd); color: var(--tx); background: var(--sf2); }
+.sa .sb .ctx .ic { color: var(--pr); }
+.sa .sb .ctx span:last-child { color: var(--mu); }
+.sa .sb .note b .ic { color: var(--pr); }
+.sb .brand .tt span.full { font-size: 11px; color: var(--mu); line-height: 1.25; white-space: normal; }
+.sb-prod { margin-top: 10px; padding: 0 6px; font-size: 11px; color: var(--mu); line-height: 1.35; }
+.sb-prod b { color: var(--tx); font-weight: 600; }
 
 .mn { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .tb { height: 60px; flex: none; background: var(--sf); border-bottom: 1px solid var(--bd); display: flex; align-items: center; gap: 12px; padding: 0 28px; position: sticky; top: 0; z-index: 20; }
@@ -139,7 +151,7 @@ button { font: inherit; color: inherit; }
 .sheet a, .sheet button.li, .sheet .li { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 14px; border-radius: 10px; font-weight: 500; font-size: 14.5px; width: 100%; border: 0; background: transparent; cursor: pointer; text-align: left; color: var(--tx); }
 .sheet a:hover, .sheet button.li:hover { background: var(--sf2); }
 .sheet a.on { color: var(--pr); background: var(--prs); }
-.sheet .soon { opacity: .5; cursor: not-allowed; }
+.sheet .soon { color: var(--mu); cursor: not-allowed; }
 .sheet .soon small { margin-left: auto; font-size: 11px; color: var(--mu); }
 .sheet hr { border: 0; border-top: 1px solid var(--bd); margin: 6px 8px; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
@@ -147,9 +159,9 @@ button { font: inherit; color: inherit; }
 
 /* Tablet (760–1199): sidebar collapses to icons */
 @media (max-width: 1199px) {
-  .sb, .ia .sb { width: 68px; flex-basis: 68px; padding: 14px 10px; align-items: stretch; }
+  .sb, :is(.ia, .sa) .sb { width: 68px; flex-basis: 68px; padding: 14px 10px; align-items: stretch; }
   .sb .brand { padding: 4px 0 12px; justify-content: center; }
-  .sb .brand .tt, .sb .ctx, .sb .note, .sl, .ni .lbl, .ni .soon-t, .ni .nb { display: none; }
+  .sb .brand .tt, .sb .ctx, .sb .note, .sb-prod, .sl, .ni .lbl, .ni .soon-t, .ni .nb { display: none; }
   .ni { justify-content: center; padding: 0; position: relative; height: 40px; }
   .ni .nb-dot { position: absolute; top: 6px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--badge); }
   .ia .ni.cta { height: 40px; }
@@ -610,7 +622,10 @@ a.li:hover { background: var(--sf2); }
 .auth-tb { position: absolute; top: 14px; right: 16px; display: flex; gap: 8px; align-items: center; }
 .auth-cd { width: 100%; max-width: 380px; padding: 28px; }
 .auth-hd { margin-bottom: 20px; }
-.auth-hd .lo { width: 40px; height: 40px; border-radius: 11px; background: linear-gradient(135deg,#6366F1,#3B2FC9); color: #fff; font-weight: 600; display: grid; place-items: center; margin-bottom: 12px; }
+.auth-hd .lo { width: 40px; height: 40px; border-radius: 11px; background: linear-gradient(135deg,#6366F1,#3B2FC9); color: #fff; font-weight: 600; display: grid; place-items: center; flex: none; }
+.auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.auth-brand b { display: block; font-size: 15px; font-weight: 700; color: var(--tx); letter-spacing: .02em; }
+.auth-brand span { display: block; font-size: 12px; color: var(--mu); }
 .auth-hd h1 { font-size: 20px; font-weight: 600; color: var(--tx); }
 .auth-hd p { font-size: 13.5px; color: var(--mu); margin-top: 2px; }
 .auth-f { display: flex; flex-direction: column; gap: 14px; }

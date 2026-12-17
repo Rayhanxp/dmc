@@ -8,7 +8,7 @@ import { NewPasswordForm } from "@/components/auth/password-form";
 import { PageHeader } from "@/components/ui/feedback";
 import { AdminsPreview, SecurityPreview } from "./previews";
 
-export const metadata = { title: "Kosh · auth previews (dev)" };
+export const metadata = { title: "CMS · auth previews (dev)" };
 
 // Dev only: Phase 2 screens with sample props. ?v=confirm|error|set|forgot|admins|link|security
 export default async function Page({ searchParams }: { searchParams: Promise<{ v?: string }> }) {

@@ -7,7 +7,7 @@ import { toDashboard } from "@/lib/dashboard-data";
 import { formatLongDate } from "@/i18n/format";
 import type { Locale } from "@/i18n/config";
 
-export const metadata = { title: "Kosh · Institution Admin dashboard preview (dev)" };
+export const metadata = { title: "CMS · Institution Admin dashboard preview (dev)" };
 
 // Dev-only preview of /dashboard (PR 5.5). Invented sample in the shape dashboard_data returns; never written to any
 // database. ?v=full (default) | empty (a new institution: nothing yet) | down (this month below last month, no pending).

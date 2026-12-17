@@ -8,7 +8,7 @@ import { AddEntryButton, CategoriesButton } from "@/components/finance/entry-dia
 import type { Locale } from "@/i18n/config";
 import { CATEGORIES, EMPTY_SUMMARY, ME, MONTHS, SUMMARY, filtered, params } from "../finance-sample";
 
-export const metadata = { title: "Kosh · Institution income & expenses preview (dev)" };
+export const metadata = { title: "CMS · Institution income & expenses preview (dev)" };
 
 // Dev-only preview of the Institution Admin's Income & expenses page (5.4) with invented figures. ?type=expense|income;
 // ?v=none an institution with no entries yet.

@@ -7,7 +7,7 @@ import type { Locale } from "@/i18n/config";
 import type { ListParams } from "@/lib/students-data";
 import { CHARGE, LIST, MONTHS } from "./sample";
 
-export const metadata = { title: "Kosh · Students preview (dev)" };
+export const metadata = { title: "CMS · Students preview (dev)" };
 
 // Dev-only preview of /students (PR 5.2). Invented sample; never written to any database.
 // ?v=dues: "With dues only". ?v=none: a new institution (no students). ?v=nomatch: a search with no result. ?v=charge: "Charge a class" opens with a sample preview.

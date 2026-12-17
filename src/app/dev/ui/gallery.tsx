@@ -43,7 +43,7 @@ function Inner() {
 
   return (
     <main className="pg" style={{ margin: "0 auto", maxWidth: 1200 }}>
-      <PageHeader title="Kosh UI gallery" sub="Dev only · production-এ 404 · সব ডেটা নমুনা"
+      <PageHeader title="CMS UI gallery" sub="Dev only · production-এ 404 · সব ডেটা নমুনা"
         actions={<><Link className="bt" href="/dev/ui/sa">Super Admin shell</Link><Link className="bt" href="/dev/ui/ia">Institution shell</Link><ThemeToggle /></>} />
 
       <Sec title="Buttons">

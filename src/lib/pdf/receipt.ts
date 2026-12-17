@@ -149,13 +149,13 @@ function copy(page: PDFPage, t: PdfText, wm: PDFFont, d: ReceiptData, b: Box, co
   hr(L, L + sw, sy, 0.7, INK); hr(R - sw, R, sy, 0.7, INK);
   txt("Received by", L, sy - 10, 8, { color: MUTE }); if (d.receivedBy) txt(fit(d.receivedBy, 8.5, sw), L, sy - 21, 8.5);
   txt("Authorized signature", R, sy - 10, 8, { color: MUTE, right: true });
-  const foot = `Computer-generated receipt · Printed ${d.printedAt} · Kosh`;
+  const foot = `Computer-generated receipt · Printed ${d.printedAt} · CMS — College Management System`;
   txt(foot, (L + R) / 2 - tw(foot, 7) / 2, b.y + m - 6, 7, { color: MUTE });
 }
 
 export async function buildReceiptPdf(d: ReceiptData): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`${d.receiptNo} · Fee Receipt`); pdf.setProducer("Kosh"); pdf.setCreator("Kosh");
+  pdf.setTitle(`${d.receiptNo} · Fee Receipt`); pdf.setProducer("CMS — College Management System"); pdf.setCreator("CMS");
   const t = await PdfText.create(pdf); // HarfBuzz-shaped Bengali + Latin, subset fonts
   const wm = await pdf.embedFont(StandardFonts.HelveticaBold); // Latin-only "VOID" watermark
   // Logo: embedded once, drawn on both copies. A file that is not a readable PNG is left out (logged), never fatal:

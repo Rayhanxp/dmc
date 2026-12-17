@@ -1,6 +1,6 @@
 import { MonthlyChartLazy } from "@/components/charts/monthly-chart-lazy";
 
-export const metadata = { title: "Kosh · lazy chart preview (dev)" };
+export const metadata = { title: "CMS · lazy chart preview (dev)" };
 
 // Dev-only: the Institution Admin dashboard chart (recharts, lazy-loaded) with invented figures, never in a database.
 const DATA = [

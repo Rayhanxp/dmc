@@ -45,7 +45,7 @@ export async function GET(req: Request) {
       reviewed: r.reviewedAt ? formatDate(r.reviewedAt, locale) : "", rnote: r.reviewNote ?? "",
     })),
   };
-  const name = `kosh-payment-submissions-${q.tab}-${dhakaToday()}`;
+  const name = `cms-payment-submissions-${q.tab}-${dhakaToday()}`;
   const common = { "Cache-Control": "private, no-store" };
   if (format === "xlsx") {
     return new NextResponse(new Uint8Array(await toXlsx(result)), { headers: { ...common,

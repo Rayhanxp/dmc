@@ -8,7 +8,7 @@ import { MONTHS, PROFILE } from "../ia-students/sample";
 import { realProfile } from "../sa-sample";
 import { samplePic } from "../media/sample-pic";
 
-export const metadata = { title: "Kosh · SA read-only student profile preview (dev)" };
+export const metadata = { title: "CMS · SA read-only student profile preview (dev)" };
 
 // Dev-only preview of /institutions/[id]/students/[sid] (PR 5.3c): the Institution Admin's profile, read only.
 // Invented sample; never written to any database. ?pic=1: with a photo (view only; drawn in code).

@@ -1,2 +1,2 @@
-Invite user: Kosh-এ আপনার অ্যাকাউন্ট · Your Kosh account
-Reset password: Kosh পাসওয়ার্ড রিসেট · Reset your Kosh password
+Invite user: CMS-এ আপনার অ্যাকাউন্ট · Your CMS account
+Reset password: CMS পাসওয়ার্ড রিসেট · Reset your CMS password

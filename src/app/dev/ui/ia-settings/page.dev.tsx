@@ -7,7 +7,7 @@ import type { FeeTemplateRow, SchoolSettings, TemplateRow } from "@/lib/school-d
 import { samplePic } from "../media/sample-pic";
 import type { Locale } from "@/i18n/config";
 
-export const metadata = { title: "Kosh · Institution settings preview (dev)" };
+export const metadata = { title: "CMS · Institution settings preview (dev)" };
 
 // Dev-only preview of Settings → Fee categories / Classes (PR 5.1). Invented names and amounts; never written to any database.
 // ?v=none shows the empty states (a new institution). The dialogs open, but saving needs a signed-in admin and fails here.

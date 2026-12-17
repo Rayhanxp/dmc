@@ -8,7 +8,7 @@ const NOTICES = { not_configured: "notConfigured", inactive: "inactive", no_inst
 
 export async function generateMetadata() {
   const t = await getTranslations("auth");
-  return { title: `Kosh · ${t("submit")}` };
+  return { title: `CMS · ${t("submit")}` };
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {

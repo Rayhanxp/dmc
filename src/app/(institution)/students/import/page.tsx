@@ -6,7 +6,7 @@ import { StudentImport } from "@/components/students/student-import";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: `Kosh · ${(await getTranslations("students.import"))("title")}` };
+  return { title: `CMS · ${(await getTranslations("students.import"))("title")}` };
 }
 
 // Existing-students import (028). Queries: layout + 1 here (class names, for the help text) = 2. The preview and the

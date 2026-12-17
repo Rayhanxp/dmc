@@ -8,7 +8,7 @@ import { subMoney, sumMoney } from "@/lib/money";
 import type { Locale } from "@/i18n/config";
 import { NO_PENDING, REAL_EMPTY_ROWS, SAMPLE_PENDING, SAMPLE_ROWS, sampleMonths } from "../sa-sample";
 
-export const metadata = { title: "Kosh · SA overview preview (dev)" };
+export const metadata = { title: "CMS · SA overview preview (dev)" };
 
 // Dev-only preview of the real Overview view. ?v=real (default): the five real institutions, no activity — what
 // production shows today. ?v=sample: invented figures to compare with design/SA-Overview.dc.html. ?v=none: no institutions.

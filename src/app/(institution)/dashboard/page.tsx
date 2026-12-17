@@ -9,7 +9,7 @@ import type { Locale } from "@/i18n/config";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: `Kosh · ${(await getTranslations("dashboard"))("title")}` };
+  return { title: `CMS · ${(await getTranslations("dashboard"))("title")}` };
 }
 
 // Institution Admin dashboard (5.5). Queries: the layout's (session, institution) + ONE here: dashboard_data (029),

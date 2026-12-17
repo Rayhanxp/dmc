@@ -7,7 +7,7 @@ import { readAuditParams, type AuditRow } from "@/lib/audit";
 import type { Locale } from "@/i18n/config";
 import { REAL_EMPTY_ROWS, SAMPLE_ROWS } from "../sa-sample";
 
-export const metadata = { title: "Kosh · SA audit log preview (dev)" };
+export const metadata = { title: "CMS · SA audit log preview (dev)" };
 
 // Dev-only preview of the real audit view with invented entries (never in any database). The view's own filters
 // work on the sample; &v=none shows the empty state, &v=fail the load error.

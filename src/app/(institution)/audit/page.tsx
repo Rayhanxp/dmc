@@ -6,7 +6,7 @@ import { loadAuditPage } from "@/components/audit/load-audit";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: `Kosh · ${(await getTranslations("audit"))("title")}` };
+  return { title: `CMS · ${(await getTranslations("audit"))("title")}` };
 }
 
 export default async function Audit({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {

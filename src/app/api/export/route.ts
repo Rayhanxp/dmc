@@ -22,7 +22,7 @@ export async function GET(req: Request) {
   try { result = await buildExport(sb, p, isSuper, (await getLocale()) as Locale); }
   catch (e) { console.error("export failed:", p.report, e instanceof Error ? e.message : e); return new NextResponse("Report failed", { status: 500 }); }
 
-  const name = p.report === "dues" || p.report === "institutions" ? `kosh-${p.report}` : `kosh-${p.report}-${p.from}_${p.to}`;
+  const name = p.report === "dues" || p.report === "institutions" ? `cms-${p.report}` : `cms-${p.report}-${p.from}_${p.to}`;
   const common = { "Cache-Control": "private, no-store" };
   if (p.format === "xlsx") {
     return new NextResponse(new Uint8Array(await toXlsx(result)), { headers: { ...common, "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename="${name}.xlsx"` } });

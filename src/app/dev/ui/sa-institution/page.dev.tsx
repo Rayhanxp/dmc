@@ -12,7 +12,7 @@ import { realProfile, sampleMonths } from "../sa-sample";
 import { LIST } from "../ia-students/sample";
 import { CATEGORIES, EMPTY_SUMMARY, MONTHS, SUMMARY, filtered, params } from "../finance-sample";
 
-export const metadata = { title: "Kosh · SA institution detail preview (dev)" };
+export const metadata = { title: "CMS · SA institution detail preview (dev)" };
 
 const SAMPLE_ADMINS: AdminRow[] = [
   { id: "00000000-0000-4000-8000-0000000000a1", name: "Kamal Hossain", email: "kamal@example.com", status: "active" },

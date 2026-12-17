@@ -8,7 +8,7 @@ import type { Locale } from "@/i18n/config";
 import type { DuesParams } from "@/lib/dues-data";
 import { CLASSES, LIST, OPENING_CLASS, OPENING_CSV, OPENING_OK, OPTS } from "./sample";
 
-export const metadata = { title: "Kosh · Student dues preview (dev)" };
+export const metadata = { title: "CMS · Student dues preview (dev)" };
 
 // Dev-only preview of /dues and /dues/opening (PR 5.3b). Invented sample; never written to any database.
 // ?v=list (default) | month | empty | oclass | ocsv | ook. Saving needs a signed-in admin and fails here.

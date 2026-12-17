@@ -10,7 +10,7 @@ import type { Locale } from "@/i18n/config";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: `Kosh · ${(await getTranslations("collect.receipt"))("title")}` };
+  return { title: `CMS · ${(await getTranslations("collect.receipt"))("title")}` };
 }
 
 // Queries: layout (institution) + receipt_data (023: the payment, its lines, the student and the institution, with the
