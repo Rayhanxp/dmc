@@ -6,6 +6,7 @@ import { LanguageToggle } from "@/components/ui/language-toggle";
 import { DataTable, ListRow } from "@/components/ui/table";
 import { SecuritySection } from "@/components/settings/security-section";
 import { MediaCard } from "@/components/media/media-card";
+import { NameButton } from "@/components/profile/name-button";
 import { formatDateTime, institutionName } from "@/i18n/format";
 import type { Locale } from "@/i18n/config";
 
@@ -15,16 +16,19 @@ export type AuditPreviewRow = {
 };
 
 /**
- * Super Admin → Settings (design/SA-Settings.dc.html), only what works today: account (read-only identity, language),
+ * Super Admin → Settings (design/SA-Settings.dc.html), only what works today: account (own name editable since 6d;
+ * email read-only; language), own picture, the CMS logo (6d),
  * security (password, sessions; two-step verification shown as "Soon"), the fixed platform defaults, and the newest
  * audit entries. Receipts, notifications and the remittance-document rule wait for Phase 7. Pure view.
  */
-export function SettingsView({ name, email, lastChanged, audit, locale, avatar = null }: {
+export function SettingsView({ name, email, lastChanged, audit, locale, avatar = null, platformLogo = null }: {
   name: string; email: string | null; lastChanged: string | null; audit: AuditPreviewRow[]; locale: Locale;
   /** own profile picture (signed thumbnail URL, from the layout's cached call) */ avatar?: string | null;
+  /** 033: the CMS logo (signed URL, same cached call) */ platformLogo?: string | null;
 }) {
   const t = useTranslations("settings");
   const tm = useTranslations("media");
+  const tp = useTranslations("profile");
   const ta = useTranslations("audit");
   const action = (a: string) => (ta.has(`actions.${a}` as never) ? ta(`actions.${a}` as never) : a);
   const ro = (label: string, value: string, hint?: string) => (
@@ -37,6 +41,7 @@ export function SettingsView({ name, email, lastChanged, audit, locale, avatar =
         <nav className="set-nav" aria-label={t("sections")}>
           <Link href="#account">{t("account")}</Link>
           <Link href="#avatar">{tm("avatarSection.title")}</Link>
+          <Link href="#platform-logo">{tm("platformSection.title")}</Link>
           <Link href="#security">{t("security")}</Link>
           <Link href="#platform">{t("platform")}</Link>
           <Link href="#audit">{t("audit")}</Link>
@@ -45,15 +50,16 @@ export function SettingsView({ name, email, lastChanged, audit, locale, avatar =
           <section className="cd sec" id="account" aria-labelledby="set-account">
             <div className="sh1" id="set-account">{t("account")}</div>
             <div className="fgrid">
-              {ro(t("fullName"), name)}
-              {ro(t("email"), email ?? "—")}
+              <div className="fl"><span className="flb">{t("fullName")}</span>
+                <div className="in ro">{name}</div><div className="ro-edit"><NameButton name={name} /></div></div>
+              {ro(t("email"), email ?? "—", tp("emailHint"))}
               {ro(t("role"), t("roleValue"), t("roleHint"))}
               <div className="fl"><span className="flb">{t("language")}</span><div><LanguageToggle /></div><span className="hint">{t("languageHint")}</span></div>
             </div>
-            <p className="hint">{t("nameLater")}</p>
           </section>
 
           <MediaCard kind="avatar" name={name} src={avatar} />
+          <MediaCard kind="platform" name="CMS" src={platformLogo} />
 
           <div id="security"><SecuritySection lastChanged={lastChanged} /></div>
 

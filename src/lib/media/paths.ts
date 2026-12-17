@@ -11,10 +11,13 @@ export const SIGN_SECONDS = 15 * 60;
 export type MediaTarget =
   | { kind: "student"; institutionId: string; studentId: string }
   | { kind: "logo"; institutionId: string }
-  | { kind: "avatar"; userId: string };
+  | { kind: "avatar"; userId: string }
+  | { kind: "platform" };
 
-/** The two files of one upload: the main image and its companion (list thumbnail, or the logo's PNG for receipts). */
-export function mediaPaths(t: MediaTarget, main: ImageKind, second: ImageKind, id: string = crypto.randomUUID()) {
+/** The files of one upload: the main image and its companion (list thumbnail, or the logo's PNG for receipts). The CMS
+ *  logo (033) is one file, so `second` is null there. */
+export function mediaPaths(t: MediaTarget, main: ImageKind, second: ImageKind, id: string = crypto.randomUUID()): { main: string; second: string | null } {
+  if (t.kind === "platform") return { main: `platform/${id}.${EXT[main]}`, second: null };
   const dir = t.kind === "student" ? `students/${t.institutionId}/${t.studentId}` : t.kind === "logo" ? `logos/${t.institutionId}` : `avatars/${t.userId}`;
   return {
     main: `${dir}/${id}.${EXT[main]}`,

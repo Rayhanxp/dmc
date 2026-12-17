@@ -18,11 +18,12 @@ export const AUDIT_GROUPS = {
     "fee_type_create", "fee_type_update", "fee_type_archive", "fee_type_restore", "fee_types_from_template"],
   students: ["student_create", "student_update", "student_deactivate", "student_graduate", "student_reactivate", "student_class_change", "student_fee_set", "class_fee_charge",
     "fee_backfill", "opening_balance_add", "opening_balance_bulk", "obligation_waive", "class_fee_waive", "student_import"],
-  accounts: ["create", "status_change", "invite_admin", "invite_link_created", "reset_link_created", "password_set", "password_reset", "password_changed", "admin_deactivate", "admin_reactivate"],
+  accounts: ["create", "status_change", "invite_admin", "invite_link_created", "reset_link_created", "password_set", "password_reset", "password_changed", "admin_deactivate", "admin_reactivate",
+    "profile_rename", "institution_update", "platform_logo_set", "platform_logo_replace", "platform_logo_remove"],
 } as const;
 export const AUDIT_ACTIONS = Object.values(AUDIT_GROUPS).flat();
 /** Actions only the Super Admin performs: an Institution Admin cannot read that actor's profile (RLS), so the row says "Super Admin". */
-export const SUPER_ACTIONS: ReadonlySet<string> = new Set(["create", "status_change", "invite_admin", "invite_link_created", "reset_link_created", "admin_deactivate", "admin_reactivate", "approve_remittance", "reject_remittance", "reverse_remittance"]);
+export const SUPER_ACTIONS: ReadonlySet<string> = new Set(["create", "status_change", "invite_admin", "invite_link_created", "reset_link_created", "admin_deactivate", "admin_reactivate", "institution_update", "approve_remittance", "reject_remittance", "reverse_remittance"]);
 
 const int = z.coerce.number().int();
 const schema = z.object({

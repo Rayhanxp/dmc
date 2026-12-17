@@ -15,12 +15,14 @@ export async function generateMetadata() {
 
 // Queries: layout (institution) + 4 here in one parallel wave = 5 (rule 12), plus the cached session. (6c: fee categories
 // moved to /fees, so fee_type_summary is no longer read here.)
-// Logo + profile picture reuse the layout's institution row and signed URLs (React cache): 0 extra queries.
+// Logo + profile picture + the read-only institution info (6d) reuse the layout's institution row and signed URLs
+// (React cache): 0 extra queries.
 // Every list is small and capped (fee categories ≤ 200, classes ≤ 300, templates 7); counts and dues come from SQL.
 export default async function Page() {
   const me = await requireRole("institution_admin");
   const [data, locale, inst] = await Promise.all([loadSchoolSettings(await createClient()), getLocale(), institutionShell(me.institutionId!)]);
   const pics = await shellMedia(inst?.logo_path ?? null, me.avatarThumbPath);
   return <SchoolSettingsView data={data} locale={locale as Locale}
-    media={{ instName: inst ? institutionName(inst, locale as Locale) : "", logo: pics.logo, userName: me.fullName, avatar: pics.avatar }} />;
+    media={{ instName: inst ? institutionName(inst, locale as Locale) : "", logo: pics.logo, userName: me.fullName, avatar: pics.avatar }}
+    me={{ name: me.fullName, email: me.email ?? null }} info={inst} />;
 }

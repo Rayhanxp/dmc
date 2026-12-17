@@ -461,6 +461,24 @@ await measure("SA: read-only profile", `select student_profile('${pick.id}')`, "
   await measure("6c: recent charges, page 1", `select * from class_charge_history(25, 0)`, H, [INST, 25, 0]);
   await measure("6c: recent charges, page 40 (offset 975)", `select * from class_charge_history(25, 975)`, H, [INST, 25, 975]);
 }
+// 6d (033): the cached CMS logo path read (platform_settings, one row; budget 5 ms) and the Super Admin's institution
+// info edit (update_institution_info: row lock, diff, update, one audit row; budget 50 ms). Each timed edit changes
+// the address, so no call is refused as no_change; set_my_name is timed the same way for reference.
+{
+  await exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${A}', false);`);
+  await measure("6d: CMS logo path (platform_settings)", `select logo_path from platform_settings`, null, null, 5);
+  await exec(`select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000009', false);`);
+  const timed = async (name, budget, sqlFor) => {
+    await query(sqlFor(0));
+    const times = [];
+    for (let i = 1; i <= 5; i++) { const s0 = performance.now(); await query(sqlFor(i)); times.push(performance.now() - s0); }
+    times.sort((a, b) => a - b);
+    results.push({ name, budget, median: times[2], exe: times[2], scans: ["(write, median of 5 calls)"], ok: times[2] <= budget });
+  };
+  await timed("6d: update_institution_info (SA)", 50, (i) =>
+    `select update_institution_info('${INST}', 'Perf Institution 1', null, 'Perf address ${i}', null, null, null, null)`);
+  await timed("6d: set_my_name (SA, own)", 50, (i) => `select set_my_name('Perf Owner ${i}')`);
+}
 await exec("reset role");
 
 const pad = (s, w) => String(s).padEnd(w);

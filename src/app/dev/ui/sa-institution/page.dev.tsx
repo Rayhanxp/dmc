@@ -44,6 +44,7 @@ const PAYMENTS: InstPayment[] = [
 
 // Dev-only preview of the real institution page. ?tab=summary|classes|students|payments|expenses; ?v=sample (default: a fresh
 // institution with no activity); &inactive=1 a deactivated institution; &created=1 the "just created" notice.
+// 6d: &edit=1 opens the Edit info drawer; &pic=1 also shows the CMS logo in the sidebar.
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const sample = sp.v === "sample";
@@ -58,9 +59,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       categories: CATEGORIES, p: params(sp), months: MONTHS, today: "2026-12-16" }
     : { tab, admins: sample ? SAMPLE_ADMINS : [], emailMode: "link" };
   return (
-    <NavPathOverride path="/institutions"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0, "/dev/ui/sa-institutions")} institutionCount={5}
+    <NavPathOverride path="/institutions"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0, "/dev/ui/sa-institutions")} institutionCount={5} cmsLogo={sp.pic === "1" ? samplePic(205, "logo") : null}
       user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com" }}>
-      <InstitutionDetailView view={sampleView(sample, sp.inactive === "1")} body={body} locale={(await getLocale()) as Locale} created={sp.created === "1"}
+      <InstitutionDetailView editOpen={sp.edit === "1"} view={sampleView(sample, sp.inactive === "1")} body={body} locale={(await getLocale()) as Locale} created={sp.created === "1"}
         logo={sp.pic === "1" ? samplePic(245, "logo") : null} />
     </SuperAdminShell></NavPathOverride>
   );

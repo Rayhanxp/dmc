@@ -8,7 +8,7 @@ import { requireRole } from "@/lib/auth";
 import { generateAuthLink } from "@/lib/auth-link-server";
 import { createAdminAccount, createAdminError, linkError, logLink as logAuthLink } from "@/lib/admin-invite";
 import type { LinkType } from "@/lib/auth-links";
-import { adminTargetSchema, institutionSchema, institutionStatusSchema, inviteAdminSchema } from "@/lib/validators/institution";
+import { adminTargetSchema, institutionInfoSchema, institutionSchema, institutionStatusSchema, inviteAdminSchema } from "@/lib/validators/institution";
 import { branded, type ActionResult, type Msg } from "@/i18n/msg";
 import { zodFieldMessages, zodMessage } from "@/i18n/zod";
 
@@ -128,4 +128,43 @@ export async function newAdminLink(_: LinkActionResult, fd: FormData): Promise<L
   if (inst) revalidatePath(`/institutions/${inst}`);
   revalidatePath("/admins");
   return { ok: t("linkReady"), link: r.url, email: u.user.email, kind };
+}
+
+const INFO_ERRORS: Record<string, [field: string | null, key: string]> = {
+  eiin_taken: ["eiin", "eiinTaken"], board_code_taken: ["boardCollegeCode", "boardCodeTaken"],
+  invalid_eiin: ["eiin", "invalidEiin"], invalid_board_code: ["boardCollegeCode", "invalidBoardCode"],
+  invalid_phone: ["phone", "invalidPhone"], invalid_year: ["establishedYear", "invalidYear"],
+  name_required: ["name", "nameRequired"], address_required: ["address", "addressRequired"],
+  no_change: [null, "noChange"], not_found: [null, "notFound"], forbidden: [null, "forbidden"],
+};
+
+/**
+ * Edit an institution's info (033 update_institution_info): Super Admin only; the code, status and logo are not
+ * touched. The SQL function audits only the fields that changed. Field errors come back per field, like Add.
+ */
+export async function updateInstitutionInfo(_: InstitutionFormResult, fd: FormData): Promise<InstitutionFormResult> {
+  await requireRole("super_admin");
+  const t = branded(await getTranslations("institution"));
+  const te = branded(await getTranslations("instEdit"));
+  const parsed = institutionInfoSchema.safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { error: t("fixFields"), fields: await zodFieldMessages(parsed.error), values: echo(fd) };
+  const d = parsed.data;
+  const { error } = await (await createClient()).rpc("update_institution_info", {
+    p_inst: d.id, p_name: d.name, p_name_bn: d.nameBn ?? null, p_address: d.address, p_phone: d.phone ?? null,
+    p_eiin: d.eiin ?? null, p_board_code: d.boardCollegeCode ?? null, p_year: d.establishedYear ?? null,
+  });
+  if (error) {
+    const code = Object.keys(INFO_ERRORS).find((k) => error.message.includes(k)) ?? (error.code === "42501" ? "forbidden" : null);
+    if (code) {
+      const [field, key] = INFO_ERRORS[code];
+      const msg = key === "eiinTaken" || key === "boardCodeTaken" ? t(key) : te(`errors.${key}` as "errors.failed");
+      return field ? { error: t("fixFields"), fields: { [field]: msg }, values: echo(fd) } : { error: msg, values: echo(fd) };
+    }
+    console.error("update_institution_info failed:", error.code, error.message);
+    return { error: te("errors.failed"), values: echo(fd) };
+  }
+  revalidatePath(`/institutions/${d.id}`);
+  revalidatePath("/institutions");
+  revalidatePath("/overview");
+  return { ok: te("saved") };
 }

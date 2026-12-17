@@ -10,7 +10,8 @@ import type { Locale } from "@/i18n/config";
 export const metadata = { title: "CMS · Institution settings preview (dev)" };
 
 // Dev-only preview of Settings → Fee categories / Classes (PR 5.1). Invented names and amounts; never written to any database.
-// ?v=none shows the empty states (a new institution). The dialogs open, but saving needs a signed-in admin and fails here.
+// ?v=none shows the empty states (a new institution). ?pic=1 adds the logo, picture and CMS logo (6d) drawn in code;
+// ?info=empty shows an institution whose optional info is not filled in. The dialogs open, but saving needs a signed-in admin and fails here.
 const TEMPLATES: TemplateRow[] = [
   { key: "ssc_voc_9", level: "ssc_voc", name: "Class 9 (SSC Voc)", name_bn: "নবম শ্রেণি (এসএসসি ভোকেশনাল)", board: "Bangladesh Technical Education Board" },
   { key: "ssc_voc_10", level: "ssc_voc", name: "Class 10 (SSC Voc)", name_bn: "দশম শ্রেণি (এসএসসি ভোকেশনাল)", board: "Bangladesh Technical Education Board" },
@@ -51,16 +52,22 @@ const DATA: SchoolSettings = {
   ],
 };
 
+// 6d: the read-only institution info card (invented values; the real page reads the layout's cached row).
+const INFO = { name: "Dhaka Management College", name_bn: "ঢাকা ম্যানেজমেন্ট কলেজ", code: "DMC-001", logo_path: null,
+  address: "House 12, Road 5, Dhanmondi, Dhaka 1205", phone: "+880 1700-000000", eiin: "100000", board_college_code: "1000", established_year: 1998 };
+const INFO_EMPTY = { ...INFO, name_bn: null, phone: null, eiin: null, board_college_code: null, established_year: null };
+
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const none = sp.v === "none";
   const on = sp.pic === "1"; // media PR: logo + profile picture (drawn in code); without it the "No picture yet" state
   const data = none ? { ...DATA, feeTypes: [], classes: [] } : DATA;
   return (
-    <NavPathOverride path="/account/settings"><InstitutionShell {...institutionNav(await getTranslations("nav"))} institution={{ name: "Dhaka Management College", code: "DMC-001", logo: on ? samplePic(245, "logo") : null }}
+    <NavPathOverride path="/account/settings"><InstitutionShell {...institutionNav(await getTranslations("nav"))} cmsLogo={on ? samplePic(205, "logo") : null} institution={{ name: "Dhaka Management College", code: "DMC-001", logo: on ? samplePic(245, "logo") : null }}
       user={{ name: "Kamal Hossain", role: "Institution Admin", email: "admin@example.com", avatar: on ? samplePic(150) : null }}>
       <SchoolSettingsView data={data} locale={(await getLocale()) as Locale}
-        media={{ instName: "Dhaka Management College", logo: on ? samplePic(245, "logo") : null, userName: "Kamal Hossain", avatar: on ? samplePic(150) : null }} />
+        media={{ instName: "Dhaka Management College", logo: on ? samplePic(245, "logo") : null, userName: "Kamal Hossain", avatar: on ? samplePic(150) : null }}
+        me={{ name: "Kamal Hossain", email: "admin@example.com" }} info={sp.info === "empty" ? INFO_EMPTY : INFO} />
     </InstitutionShell></NavPathOverride>
   );
 }

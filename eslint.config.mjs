@@ -38,7 +38,8 @@ const eslintConfig = [
   // Media (photos, logos, avatars): plain <img> on purpose. The files are already small, pre-sized WebP made in the
   // browser (96 px thumb / 512 px photo), served by short-lived signed Storage URLs that change every 15 minutes, so
   // next/image would only re-fetch and re-encode them on the server (extra cost, no cache hits). width/height are set.
-  { files: ["src/components/media/**", "src/components/ui/feedback.tsx", "src/components/students/student-profile-view.tsx"],
+  { files: ["src/components/media/**", "src/components/ui/feedback.tsx", "src/components/students/student-profile-view.tsx",
+    "src/components/shell/app-shell.tsx"],
     rules: { "@next/next/no-img-element": "off" } },
   {
     ignores: [

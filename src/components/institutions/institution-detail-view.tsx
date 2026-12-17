@@ -25,6 +25,7 @@ import { compareMoney, formatBDTFixed } from "@/lib/money";
 import { formatDate, formatMonthName, institutionName } from "@/i18n/format";
 import type { Locale } from "@/i18n/config";
 import { PhotoDialog } from "@/components/media/photo-dialog";
+import { EditInstitution } from "./edit-institution";
 import { removeInstitutionLogo, uploadInstitutionLogo } from "@/actions/media";
 
 export const INST_TABS = ["summary", "classes", "students", "payments", "expenses"] as const;
@@ -39,14 +40,15 @@ export type InstTabData =
   | { tab: "expenses"; list: FinanceListData; summary: FinanceSummary; categories: FinanceCategory[]; p: FinanceParams; months: string[]; today: string };
 
 export type InstitutionDetailData = { view: InstitutionView; body: InstTabData; locale: Locale; created?: boolean;
-  /** signed logo URL (media PR) */ logo?: string | null };
+  /** signed logo URL (media PR) */ logo?: string | null; /** dev previews only: open the Edit info drawer */ editOpen?: boolean };
 
 /**
  * Super Admin → one institution (mockup "Super Admin · institution view (read only)"): header card, 4 KPIs, and tabs
  * Summary | Classes | Students | Payments. Read only for the institution's students and money: nothing here collects,
- * waives or edits (the database refuses it too). The Super Admin's own jobs stay: activate/deactivate, admins.
+ * waives or edits (the database refuses it too). The Super Admin's own jobs stay: activate/deactivate, admins, logo,
+ * and (6d) the institution's info (name, address, identifiers; never the code).
  */
-export function InstitutionDetailView({ view, body, locale, created, logo = null }: InstitutionDetailData) {
+export function InstitutionDetailView({ view, body, locale, created, logo = null, editOpen }: InstitutionDetailData) {
   const t = useTranslations("institution");
   const tv = useTranslations("institution.view");
   const inst = view.profile;
@@ -98,7 +100,7 @@ export function InstitutionDetailView({ view, body, locale, created, logo = null
       <Tabs label={tv("tabsAria")} value={body.tab} items={INST_TABS.map((k) => ({ value: k, label: tv(`tab.${k}`), href: tabHref(k),
         count: k === "classes" ? view.classes : k === "students" ? view.studentsActive.toLocaleString("en-IN") : undefined }))} />
 
-      {body.tab === "summary" && <Summary view={view} admins={body.admins} emailMode={body.emailMode} locale={locale} name={name} />}
+      {body.tab === "summary" && <Summary view={view} admins={body.admins} emailMode={body.emailMode} locale={locale} name={name} editOpen={editOpen} />}
       {body.tab === "classes" && <Classes body={body} base={base} locale={locale} />}
       {body.tab === "students" && <StudentsView data={body.data} p={body.p} locale={locale} ro={{ base, inst: inst.id }} />}
       {body.tab === "payments" && <Payments body={body} base={base} locale={locale} />}
@@ -107,7 +109,7 @@ export function InstitutionDetailView({ view, body, locale, created, logo = null
   );
 }
 
-function Summary({ view, admins, emailMode, locale, name }: { view: InstitutionView; admins: AdminRow[]; emailMode: "link" | "smtp"; locale: Locale; name: string }) {
+function Summary({ view, admins, emailMode, locale, name, editOpen }: { view: InstitutionView; admins: AdminRow[]; emailMode: "link" | "smtp"; locale: Locale; name: string; editOpen?: boolean }) {
   const t = useTranslations("institution");
   const inst = view.profile;
   const year = Number(view.today.slice(0, 4));
@@ -132,7 +134,7 @@ function Summary({ view, admins, emailMode, locale, name }: { view: InstitutionV
 
       <div className="row det-grid">
         <section className="cd sec" aria-labelledby="inst-profile">
-          <div className="sh1" id="inst-profile">{t("profile")}</div>
+          <div className="sh1 sh1-act"><span id="inst-profile">{t("profile")}</span><EditInstitution inst={inst} name={name} previewOpen={editOpen} /></div>
           <div>
             {item(t("nameEn"), inst.name)}
             {item(t("nameBn"), inst.name_bn ? <span lang="bn">{inst.name_bn}</span> : none, inst.name_bn ? undefined : t("nameBnFallback"))}

@@ -5,6 +5,7 @@ import { NavPathOverride } from "@/components/shell/nav";
 import { SettingsView, type AuditPreviewRow } from "@/components/settings/settings-view";
 import type { Locale } from "@/i18n/config";
 import { REAL_EMPTY_ROWS } from "../sa-sample";
+import { samplePic } from "../media/sample-pic";
 
 export const metadata = { title: "CMS · SA settings preview (dev)" };
 
@@ -18,14 +19,17 @@ const AUDIT: AuditPreviewRow[] = [
   { id: "1", at: "2026-11-30T12:44:00Z", who: "Farhana Akter", action: "void_payment", inst: inst(2), ref: null },
 ];
 
-// Dev-only preview of the real Settings view. ?v=sample (default) | none (no audit entries yet).
+// Dev-only preview of the real Settings view. ?v=sample (default) | none (no audit entries yet). ?pic=1: own picture and
+// the CMS logo (6d), drawn in code. Saving a name or a logo needs a signed-in Super Admin and fails here.
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
+  const on = sp.pic === "1";
+  const cms = on ? samplePic(205, "logo") : null;
   return (
-    <NavPathOverride path="/settings"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0)} institutionCount={5}
-      user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com" }}>
+    <NavPathOverride path="/settings"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0)} institutionCount={5} cmsLogo={cms}
+      user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com", avatar: on ? samplePic(30) : null }}>
       <SettingsView name="Super Admin" email="owner@example.com" lastChanged="2 Nov 2026"
-        audit={sp.v === "none" ? [] : AUDIT} locale={(await getLocale()) as Locale} />
+        audit={sp.v === "none" ? [] : AUDIT} locale={(await getLocale()) as Locale} avatar={on ? samplePic(30) : null} platformLogo={cms} />
     </SuperAdminShell></NavPathOverride>
   );
 }

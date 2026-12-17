@@ -50,3 +50,7 @@ export const adminActiveSchema = z.object({
   active: z.boolean(),
   reason: opt(z.string().trim().max(200, "validation.tooLong")),
 });
+
+/** Edit an institution's info (033 update_institution_info, Super Admin only): the Add form without the code, which
+ *  never changes. Code, status and logo have their own paths. */
+export const institutionInfoSchema = institutionSchema.omit({ code: true }).extend({ id: z.string().uuid("validation.invalid") });
