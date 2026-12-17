@@ -93,6 +93,8 @@ export type InstitutionProfile = {
   id: string; name: string; name_bn: string | null; code: string; address: string | null; phone: string | null;
   eiin: string | null; board_college_code: string | null; established_year: number | null;
   status: "active" | "inactive"; status_reason: string | null; created_at: string;
+  /** Storage path of the 256 px logo (030; only in institution_view's profile). Signed by the page, never public. */
+  logo_path?: string | null;
 };
 
 /** One institution's profile, or null when it does not exist (or RLS hides it). */

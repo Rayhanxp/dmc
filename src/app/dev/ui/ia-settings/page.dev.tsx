@@ -4,6 +4,7 @@ import { institutionNav } from "@/components/shell/nav-config";
 import { NavPathOverride } from "@/components/shell/nav";
 import { SchoolSettingsView } from "@/components/school/school-settings-view";
 import type { FeeTemplateRow, SchoolSettings, TemplateRow } from "@/lib/school-data";
+import { samplePic } from "../media/sample-pic";
 import type { Locale } from "@/i18n/config";
 
 export const metadata = { title: "Kosh · Institution settings preview (dev)" };
@@ -52,12 +53,15 @@ const DATA: SchoolSettings = {
 };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const none = (await searchParams).v === "none";
+  const sp = await searchParams;
+  const none = sp.v === "none";
+  const on = sp.pic === "1"; // media PR: logo + profile picture (drawn in code); without it the "No picture yet" state
   const data = none ? { ...DATA, feeTypes: [], classes: [], assignedFeeTypes: [] } : DATA;
   return (
-    <NavPathOverride path="/account/settings"><InstitutionShell {...institutionNav(await getTranslations("nav"))} institution={{ name: "Dhaka Management College", code: "DMC-001" }}
-      user={{ name: "Kamal Hossain", role: "Institution Admin", email: "admin@example.com" }}>
-      <SchoolSettingsView data={data} locale={(await getLocale()) as Locale} />
+    <NavPathOverride path="/account/settings"><InstitutionShell {...institutionNav(await getTranslations("nav"))} institution={{ name: "Dhaka Management College", code: "DMC-001", logo: on ? samplePic(245, "logo") : null }}
+      user={{ name: "Kamal Hossain", role: "Institution Admin", email: "admin@example.com", avatar: on ? samplePic(150) : null }}>
+      <SchoolSettingsView data={data} locale={(await getLocale()) as Locale}
+        media={{ instName: "Dhaka Management College", logo: on ? samplePic(245, "logo") : null, userName: "Kamal Hossain", avatar: on ? samplePic(150) : null }} />
     </InstitutionShell></NavPathOverride>
   );
 }

@@ -53,7 +53,7 @@ function StudentMode({ data, inst, day, locale, p }: { data: CollectOptions; ins
       <div className="co-step">
         <div className="co-hd"><h2 className="co-t">{t("step1")}</h2></div>
         <div className="co-who">
-          <Avatar name={s.name} />
+          <Avatar name={s.name} src={data.photo} />
           <div className="co-who-t"><Link href={`/students/${s.id}`} className="lnk"><b>{s.name}</b></Link>
             <div className="hint num">{[s.code, cls].filter(Boolean).join(" · ")}</div></div>
           {s.status !== "active" ? <Chip tone={STATUS_TONE[s.status]}>{ts(s.status)}</Chip> : <span className="chip nt">{t("selected")}</span>}
@@ -123,7 +123,7 @@ function SearchMode({ rows, total, classes, missing, p, locale }: Extract<Collec
             : { kind: "empty", icon: "ok", title: t(`noneDue.${p.status}`), hint: t("noneDueHint") }) : undefined}
           columns={[
             { key: "n", header: t("colStudent"), rowHeader: true, cell: (r) => (
-              <div className="st-who"><Avatar name={r.name} /><div><b>{r.name}</b> {chip(r)}<div className="hint num">{r.code}</div></div></div>) },
+              <div className="st-who"><Avatar name={r.name} src={r.photo} /><div><b>{r.name}</b> {chip(r)}<div className="hint num">{r.code}</div></div></div>) },
             { key: "c", header: t("colClass"), cell: (r) => cls(r) || <span className="hint">—</span> },
             { key: "d", header: t("colDue"), align: "right", cell: (r) => (
               <div className="ta-r"><span className="num nw due">{formatBDTFixed(r.outstanding)}</span><div className="hint nw">{oldest(r)}</div></div>) },
@@ -132,7 +132,7 @@ function SearchMode({ rows, total, classes, missing, p, locale }: Extract<Collec
           ]}
           mobile={(r) => (
             <Link href={href(r)} className="li-link">
-              <ListRow lead={<Avatar name={r.name} size="lg" />} title={<>{r.name} {chip(r)}</>} meta={cls(r) || r.code}
+              <ListRow lead={<Avatar name={r.name} size="lg" src={r.photo} />} title={<>{r.name} {chip(r)}</>} meta={cls(r) || r.code}
                 end={<><span className="num nw due">{formatBDTFixed(r.outstanding)}</span><div className="hint nw">{oldest(r)}</div></>} />
             </Link>
           )} />

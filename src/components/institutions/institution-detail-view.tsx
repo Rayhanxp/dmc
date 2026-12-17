@@ -24,6 +24,8 @@ import { AddEntryButton, CategoriesButton } from "@/components/finance/entry-dia
 import { compareMoney, formatBDTFixed } from "@/lib/money";
 import { formatDate, formatMonthName, institutionName } from "@/i18n/format";
 import type { Locale } from "@/i18n/config";
+import { PhotoDialog } from "@/components/media/photo-dialog";
+import { removeInstitutionLogo, uploadInstitutionLogo } from "@/actions/media";
 
 export const INST_TABS = ["summary", "classes", "students", "payments", "expenses"] as const;
 export type InstTab = (typeof INST_TABS)[number];
@@ -36,14 +38,15 @@ export type InstTabData =
   | { tab: "payments"; rows: InstPayment[]; total: number; status: InstPaymentStatus; page: number }
   | { tab: "expenses"; list: FinanceListData; summary: FinanceSummary; categories: FinanceCategory[]; p: FinanceParams; months: string[]; today: string };
 
-export type InstitutionDetailData = { view: InstitutionView; body: InstTabData; locale: Locale; created?: boolean };
+export type InstitutionDetailData = { view: InstitutionView; body: InstTabData; locale: Locale; created?: boolean;
+  /** signed logo URL (media PR) */ logo?: string | null };
 
 /**
  * Super Admin → one institution (mockup "Super Admin · institution view (read only)"): header card, 4 KPIs, and tabs
  * Summary | Classes | Students | Payments. Read only for the institution's students and money: nothing here collects,
  * waives or edits (the database refuses it too). The Super Admin's own jobs stay: activate/deactivate, admins.
  */
-export function InstitutionDetailView({ view, body, locale, created }: InstitutionDetailData) {
+export function InstitutionDetailView({ view, body, locale, created, logo = null }: InstitutionDetailData) {
   const t = useTranslations("institution");
   const tv = useTranslations("institution.view");
   const inst = view.profile;
@@ -59,7 +62,9 @@ export function InstitutionDetailView({ view, body, locale, created }: Instituti
       <div><ButtonLink href="/institutions" variant="ghost" size="sm" icon="chevleft">{tv("back")}</ButtonLink></div>
 
       <section className="cd ih-card" aria-labelledby="ih-name">
-        <span className="ih-av" aria-hidden>{inst.code.slice(0, 3)}</span>
+        {/* The logo is the Super Admin's to set (030 decision, like status and admins), unlike student photos (view only). */}
+        <PhotoDialog kind="logo" look="logo" name={name} src={logo} id={inst.id} mark={inst.code.slice(0, 3)}
+          upload={uploadInstitutionLogo} remove={removeInstitutionLogo.bind(null, inst.id)} />
         <div className="ih-id">
           <div className="ih-title"><h1 id="ih-name">{name}</h1>{active ? <Chip tone="ok">{t("active")}</Chip> : <Chip tone="nt">{t("inactive")}</Chip>}</div>
           <div className="hint ih-meta">

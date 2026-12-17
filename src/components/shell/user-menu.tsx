@@ -7,11 +7,11 @@ import { Menu } from "@/components/ui/menu";
 import { LanguageChoices } from "@/components/ui/language-toggle";
 import { ThemeChoices } from "@/components/ui/theme-toggle";
 
-export function UserMenu({ name, role, email }: { name: string; role: string; email?: string }) {
+export function UserMenu({ name, role, email, avatar }: { name: string; role: string; email?: string; avatar?: string | null }) {
   const t = useTranslations();
   return (
     <Menu triggerClass="um" triggerLabel={t("shell.accountMenu", { name })} header={email}
-      trigger={<><Avatar name={name} /><span className="who"><b>{name}</b><span>{role}</span></span><Icon name="chevdown" /></>}>
+      trigger={<><Avatar name={name} src={avatar} /><span className="who"><b>{name}</b><span>{role}</span></span><Icon name="chevdown" /></>}>
       <div className="mi-h" style={{ paddingTop: 2 }}>{t("theme.label")}</div>
       <ThemeChoices />
       <hr />

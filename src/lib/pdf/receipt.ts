@@ -1,5 +1,5 @@
 import "server-only";
-import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
+import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { PdfText } from "./text.ts";
 import { formatBDTFixed, sumMoney } from "../money.ts";
 import { amountInWords } from "../amount-words.ts";
@@ -21,6 +21,8 @@ export type ReceiptData = {
   previousDues: string | null; currentDues: string | null;
   note: string | null; receivedBy: string | null; printedAt: string;
   voided: boolean; voidReason: string | null;
+  /** The institution's small logo (128 px PNG made in the browser, migration 030), or null. Never a student photo. */
+  logo?: Uint8Array | null;
 };
 
 /** Labels on the PDF (English, rule 11) — one place, so the receipt page can show the same words. */
@@ -39,7 +41,7 @@ function span(a: string, b: string): string {
 
 type Box = { x: number; y: number; w: number; h: number }; // y = bottom edge (PDF coordinates)
 
-function copy(page: PDFPage, t: PdfText, wm: PDFFont, d: ReceiptData, b: Box, copyLabel: string) {
+function copy(page: PDFPage, t: PdfText, wm: PDFFont, d: ReceiptData, b: Box, copyLabel: string, logo: PDFImage | null) {
   const m = 24, L = b.x + m, R = b.x + b.w - m;
   const tw = (s: string, size: number, bold = false) => t.width(s, size, bold);
   const txt = (s: string, x: number, y: number, size = 9, o: { bold?: boolean; color?: RGB; right?: boolean } = {}) =>
@@ -52,16 +54,20 @@ function copy(page: PDFPage, t: PdfText, wm: PDFFont, d: ReceiptData, b: Box, co
     return s.slice(0, lo).trimEnd() + "…";
   };
 
-  // ── Header: institution
+  // ── Header: institution (logo, when there is one, left of the name: 30 pt square)
   let y = b.y + b.h - m - 12;
+  const top = y;
+  const LOGO = 30, HL = logo ? L + LOGO + 8 : L;
+  if (logo) page.drawImage(logo, { x: L, y: top + 11 - LOGO, width: LOGO, height: LOGO });
   const cw = tw(copyLabel, 7.5, true) + 12;
-  txt(fit(d.institution.name, 14, R - L - cw - 8, true), L, y, 14, { bold: true });
+  txt(fit(d.institution.name, 14, R - HL - cw - 8, true), HL, y, 14, { bold: true });
   page.drawRectangle({ x: R - cw, y: y - 3, width: cw, height: 13, borderColor: ACCENT, borderWidth: 0.8 });
   txt(copyLabel, R - 6, y + 0.5, 7.5, { bold: true, color: ACCENT, right: true });
   y -= 12;
-  if (d.institution.address) { txt(fit(d.institution.address, 8, R - L), L, y, 8, { color: MUTE }); y -= 10; }
+  if (d.institution.address) { txt(fit(d.institution.address, 8, R - HL), HL, y, 8, { color: MUTE }); y -= 10; }
   const contact = [d.institution.phone && `Phone: ${d.institution.phone}`, d.institution.eiin && `EIIN: ${d.institution.eiin}`].filter(Boolean).join("   ·   ");
-  if (contact) { txt(contact, L, y, 8, { color: MUTE }); y -= 10; }
+  if (contact) { txt(contact, HL, y, 8, { color: MUTE }); y -= 10; }
+  if (logo) y = Math.min(y, top + 11 - LOGO - 6);
   y -= 4;
 
   // ── Title band + receipt no / date
@@ -152,9 +158,15 @@ export async function buildReceiptPdf(d: ReceiptData): Promise<Uint8Array> {
   pdf.setTitle(`${d.receiptNo} · Fee Receipt`); pdf.setProducer("Kosh"); pdf.setCreator("Kosh");
   const t = await PdfText.create(pdf); // HarfBuzz-shaped Bengali + Latin, subset fonts
   const wm = await pdf.embedFont(StandardFonts.HelveticaBold); // Latin-only "VOID" watermark
+  // Logo: embedded once, drawn on both copies. A file that is not a readable PNG is left out (logged), never fatal:
+  // the receipt itself matters more than its logo.
+  let logo: PDFImage | null = null;
+  if (d.logo?.length) {
+    try { logo = await pdf.embedPng(d.logo); } catch (e) { console.error("receipt logo skipped:", (e as Error).message); }
+  }
   const page = pdf.addPage([595, 842]); // A4
-  copy(page, t, wm, d, { x: 0, y: 421, w: 595, h: 421 }, "STUDENT COPY");
-  copy(page, t, wm, d, { x: 0, y: 0, w: 595, h: 421 }, "OFFICE COPY");
+  copy(page, t, wm, d, { x: 0, y: 421, w: 595, h: 421 }, "STUDENT COPY", logo);
+  copy(page, t, wm, d, { x: 0, y: 0, w: 595, h: 421 }, "OFFICE COPY", logo);
   page.drawLine({ start: { x: 14, y: 421 }, end: { x: 581, y: 421 }, thickness: 0.6, color: MUTE, dashArray: [4, 3] });
   const label = "cut here", lw = t.width(label, 7);
   page.drawRectangle({ x: 297.5 - lw / 2 - 5, y: 416, width: lw + 10, height: 10, color: rgb(1, 1, 1) });

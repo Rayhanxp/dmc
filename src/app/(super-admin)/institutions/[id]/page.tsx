@@ -12,6 +12,7 @@ import { loadCategories, loadFinanceEntries, loadFinanceSummary, readFinancePara
 import { addMonths, dhakaMonth } from "@/lib/reports";
 import { dhakaToday } from "@/lib/period";
 import type { Locale } from "@/i18n/config";
+import { signMedia } from "@/lib/media/sign";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,7 @@ const paySchema = z.object({ status: z.enum(["all", "confirmed", "voided"]).catc
 //   students +3 student_list (page + SQL dues), student_overview (counts), this institution's classes = 4
 //   payments +1 one page of payments with the total                                             = 2
 //   expenses +3 finance_summary, finance_entries (page + count + names), categories (5.4)        = 4
+// Then + 1 Storage call signing the logo and (students tab) the page's thumbnails together; none when there is no picture.
 // Year figures = this calendar year (Asia/Dhaka, 1 Jan → today). Dues and available balance = all time, as of today.
 export default async function InstitutionDetail({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>>;
@@ -67,5 +69,10 @@ export default async function InstitutionDetail({ params, searchParams }: {
 
   const [view, body, locale] = await Promise.all([loadInstitutionView(sb, id), loadBody(), getLocale()]);
   if (!view) notFound();
-  return <InstitutionDetailView view={view} body={body} locale={locale as Locale} created={sp.created === "1"} />;
+  const logoPath = view.profile.logo_path ?? null;
+  const rows = body.tab === "students" ? body.data.rows : [];
+  const urls = await signMedia(sb, [logoPath, ...rows.map((r) => r.thumbPath)]);
+  for (const r of rows) r.photo = r.thumbPath ? urls[r.thumbPath] ?? null : null;
+  return <InstitutionDetailView view={view} body={body} locale={locale as Locale} created={sp.created === "1"}
+    logo={logoPath ? urls[logoPath] ?? null : null} />;
 }

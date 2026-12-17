@@ -10,6 +10,7 @@ await db.exec(`
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to authenticated, anon; grant usage on schema public to anon, authenticated;`);
 const dir = new URL("../migrations/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+await db.exec(readFileSync(new URL("./storage-stub.sql", import.meta.url), "utf8"));
 for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(dir + f, "utf8"));
 
 const u = () => crypto.randomUUID();

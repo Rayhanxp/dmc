@@ -176,6 +176,19 @@ One SQL function per page. Budget from the 5.5 brief: 300 ms at 6,000 students. 
 - Queries per page (B4): `/dashboard` = layout + 1; `/overview` = layout + 1 (was layout + 8, backlog 20);
   `/institutions` = layout + 1.
 
+### Media additions (photos, logos, profile pictures; migration 030)
+- **No full images in lists.** Students list and /collect use the 96 px thumbnail (`photo_thumb_path` comes in the
+  same `student_list` row: no extra query), `loading="lazy"`, `width`/`height` set (no layout shift). The 512 px
+  photo is loaded only on the profile header.
+- **Signing is batched:** one `createSignedUrls` call per page for every picture on it (`src/lib/media/sign.ts`),
+  skipped when nothing on the page has a picture. The layout's logo + avatar call is React-cached, so Settings
+  reuses it. Counts: student profile layout + 5; students list layout + 4 (+1 sign); collect ≤ layout + 4;
+  SA institution page (students tab) layout + 5, logo and thumbnails signed together.
+- **Sizes (measured, Chromium):** a detailed 1.7 MB phone-size photo → 48 KB main; plain photos 3–20 KB; thumbnail
+  1–5 KB; logo PNG for PDFs ≤ ~18 KB. The receipt PDF grows by ~1.4 KB with a logo.
+- **No browser cache across signings:** signed URLs change every 15 minutes, so a full page load downloads the
+  thumbnails again (a list page of 50: up to ~250 KB). Client-side navigations keep the layout (logo/avatar).
+
 ### Decision (developer, after PR #20): no stored per-student balance for now
 Dues stay **computed from obligations** (one source of truth: due − confirmed payments − waivers). No `students.balance`
 column, no summary table: a stored copy can drift (void, waiver, concurrency) and the numbers above are within budget.
@@ -210,6 +223,10 @@ These are as of this writing; the plans change, so check the pricing pages befor
 - **500 MB database**: years of data for 5 institutions. The audit log grows fastest, so watch the usage page.
 - **Backups:** Free has no downloadable daily backups and no point-in-time recovery. For financial data this is
   the strongest reason to upgrade before real money is recorded. It is about safety, not speed.
+
+- **Storage 1 GB, egress 5 GB/month (+5 GB cached):** photos are ~50 KB + ~5 KB per student at most, so 6,000
+  students ≈ 330 MB (worst case). Egress grows with views: a profile ≈ 50 KB, a list page ≈ 250 KB. See
+  `docs/plans/phase-5-media.md` §5 for the numbers and `npm run media:cleanup` (dry run) for the real usage.
 
 **Vercel Hobby**
 - **Non-commercial use only** (Vercel's terms). A SaaS that institutions use for their business is likely to

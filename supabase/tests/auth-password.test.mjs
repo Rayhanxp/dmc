@@ -12,6 +12,7 @@ await db.exec(`
   grant all on all tables in schema public to service_role;`);
 const dir = new URL("../migrations/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const files = readdirSync(dir).sort();
+await db.exec(readFileSync(new URL("./storage-stub.sql", import.meta.url), "utf8"));
 const BEFORE = files.filter((f) => f < "013");
 const AFTER = files.filter((f) => f >= "013");
 for (const f of BEFORE) await db.exec(readFileSync(dir + f, "utf8"));

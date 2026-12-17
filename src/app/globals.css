@@ -1071,3 +1071,54 @@ tr.fe-voided > td, tr.fe-voided > th { background: var(--sf2); }
   .dash-bar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n a" "t t"; gap: 6px 12px; padding: 12px 14px; }
   .dash-bar-n { grid-area: n; } .dash-bar > b { grid-area: a; } .dash-bar-t { grid-area: t; }
 }
+
+/* ───────── Media (photos, logos, profile pictures) ───────── */
+.stack12 { display: flex; flex-direction: column; gap: 12px; }
+.av.pic { padding: 0; overflow: hidden; background: var(--sf2); }
+.av.pic img, .sp-photo img, .ih-av img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+.av.pic.logo { background: #fff; border: 1px solid var(--bd); }
+.av.pic.logo img, .ih-av.has img { object-fit: contain; }
+.sp-photo, .ih-av { position: relative; overflow: hidden; }
+.sp-photo.pick, .ih-av.pick { border: 0; padding: 0; cursor: pointer; font: inherit; overflow: visible; }
+.sp-photo.pick img, .ih-av.pick img { border-radius: inherit; }
+.ih-av.has { background: #fff; border: 1px solid var(--bd); }
+.sp-photo.pick:focus-visible, .ih-av.pick:focus-visible { outline: 2px solid var(--pr); outline-offset: 2px; }
+.pick-badge { position: absolute; right: -6px; bottom: -6px; width: 28px; height: 28px; border-radius: 50%; background: var(--pr); color: var(--prt);
+  display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--sf); box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
+.pick-badge svg { width: 14px; height: 14px; }
+.ih-av .pick-badge { width: 22px; height: 22px; right: -5px; bottom: -5px; }
+.ih-av .pick-badge svg { width: 12px; height: 12px; }
+.sp-photo.pick:hover .pick-badge, .ih-av.pick:hover .pick-badge { filter: brightness(1.1); }
+/* the editor */
+.pe-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.pe-view { position: relative; border-radius: var(--r-lg); overflow: hidden; background: var(--sf2); align-self: center; max-width: 100%; touch-action: none; }
+.pe-view canvas { display: block; cursor: grab; touch-action: none; }
+.pe-view canvas:active { cursor: grabbing; }
+.pe-view canvas:focus-visible { outline: 2px solid var(--pr); outline-offset: -2px; }
+.pe-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgb(0 0 0 / .28); pointer-events: none; border: 1px dashed rgb(255 255 255 / .8); }
+.chk { background-color: #fff; background-image: linear-gradient(45deg, #e7e9f0 25%, transparent 25%, transparent 75%, #e7e9f0 75%),
+  linear-gradient(45deg, #e7e9f0 25%, transparent 25%, transparent 75%, #e7e9f0 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+.pe-zoom { display: flex; align-items: center; gap: 10px; }
+.pe-zoom label { font-size: 13px; color: var(--mu); }
+.pe-zoom input[type="range"] { flex: 1; min-width: 0; accent-color: var(--pr); height: 28px; }
+.pe-now { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pe-now img { width: 96px; height: 96px; border-radius: var(--r-lg); object-fit: cover; border: 1px solid var(--bd); }
+.pe-now img.logo { object-fit: contain; background: #fff; }
+.pe-none { display: inline-flex; align-items: center; justify-content: center; width: 96px; height: 96px; border-radius: var(--r-lg);
+  border: 1px dashed var(--bd); color: var(--mu); font-size: 12px; text-align: center; padding: 6px; }
+/* settings card */
+.mc { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.mc-pic { width: 72px; height: 72px; border-radius: var(--r-lg); background: var(--sf2); border: 1px solid var(--bd); overflow: hidden;
+  display: flex; align-items: center; justify-content: center; text-align: center; flex: none; padding: 4px; }
+.mc-pic img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--r-lg) - 4px); }
+.mc-pic.logo img { object-fit: contain; }
+.mc-pic:not(.logo) { padding: 0; }
+.mc-pic:not(.logo) img { border-radius: 0; }
+.mc-pic .hint { font-size: 11px; line-height: 1.2; }
+.mc-t { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+@media (max-width: 759px) {
+  .pick-badge { width: 24px; height: 24px; right: -4px; bottom: -4px; }
+}
+.sp-photo > span[aria-hidden]:first-child, .ih-av.pick > span[aria-hidden]:first-child { font-size: 26px; font-weight: 600; text-transform: uppercase; }
+.ih-av.pick > span[aria-hidden]:first-child { font-size: inherit; }
+.pe-loading { height: 36px; border-radius: var(--r); background: var(--sf2); }

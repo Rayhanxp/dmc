@@ -57,6 +57,17 @@ export function PageHeader({ title, sub, actions, keepTitle }: { title: ReactNod
 
 const initials = (s: string) => s.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("") || "?";
 
-export function Avatar({ name, size }: { name: string; size?: "sm" | "lg" }) {
-  return <span className={`av ${size ?? ""}`} aria-hidden>{initials(name)}</span>;
+const AV_PX = { sm: 24, md: 30, lg: 40 } as const;
+/**
+ * Initials, or the picture when there is one (a short-lived signed URL from signMedia). Always next to the name, so
+ * it is decorative (aria-hidden, empty alt). width/height are set (no layout shift); lazy, so off-screen rows in a
+ * long list do not load their thumbnails until scrolled to.
+ */
+export function Avatar({ name, size, src, logo }: { name: string; size?: "sm" | "lg"; src?: string | null; /** a logo: shown whole (contain), not cropped */ logo?: boolean }) {
+  const px = AV_PX[size ?? "md"];
+  return (
+    <span className={`av ${size ?? ""} ${src ? "pic" : ""} ${src && logo ? "logo" : ""}`} aria-hidden>
+      {src ? <img src={src} alt="" width={px} height={px} loading="lazy" decoding="async" /> : initials(name)}
+    </span>
+  );
 }

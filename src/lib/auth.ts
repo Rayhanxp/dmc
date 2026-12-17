@@ -14,6 +14,9 @@ export type SessionProfile = {
   preferredLanguage: string | null;
   /** null = never chose a password (invited, or seeded with a temporary one): must set one before anything else. */
   passwordSetAt: string | null;
+  /** Own profile picture (migration 030): Storage paths, signed by the layout; only the user can read them. */
+  avatarPath: string | null;
+  avatarThumbPath: string | null;
 };
 
 type Session = { kind: "none" } | { kind: "inactive" } | { kind: "ok"; profile: SessionProfile };
@@ -24,7 +27,7 @@ const loadSession = cache(async (): Promise<Session> => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { kind: "none" };
   const { data: profile, error } = await supabase
-    .from("profiles").select("full_name, role, is_active, preferred_language, password_set_at").eq("id", user.id).maybeSingle();
+    .from("profiles").select("full_name, role, is_active, preferred_language, password_set_at, avatar_path, avatar_thumb_path").eq("id", user.id).maybeSingle();
   // A failed query (e.g. migration 012 not applied yet) must surface, not quietly sign the user out as "inactive".
   if (error) throw new Error(`profile lookup failed: ${error.message}`);
   if (!profile || !profile.is_active) return { kind: "inactive" };
@@ -34,7 +37,8 @@ const loadSession = cache(async (): Promise<Session> => {
     const { data } = await supabase.rpc("my_institution_id");
     institutionId = (data as string | null) ?? null;
   }
-  return { kind: "ok", profile: { id: user.id, email: user.email, fullName: profile.full_name, role: profile.role as Role, institutionId, preferredLanguage: profile.preferred_language ?? null, passwordSetAt: profile.password_set_at ?? null } };
+  return { kind: "ok", profile: { id: user.id, email: user.email, fullName: profile.full_name, role: profile.role as Role, institutionId, preferredLanguage: profile.preferred_language ?? null, passwordSetAt: profile.password_set_at ?? null,
+    avatarPath: profile.avatar_path ?? null, avatarThumbPath: profile.avatar_thumb_path ?? null } };
 });
 
 export async function getSessionProfile(): Promise<SessionProfile | null> {
