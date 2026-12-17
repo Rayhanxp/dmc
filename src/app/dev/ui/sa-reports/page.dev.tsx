@@ -35,7 +35,7 @@ function sample(kind: ReportData["kind"]): ReportData {
       totalDue: `${36000 - i * 2500}.00`, totalPaid: `${12000 - i * 800}.00`, outstanding: `${24000 - i * 1700}.00`, oldest: `2026-0${1 + (i % 6)}` })) };
   return { kind, rows: SAMPLE_ROWS.map((r) => ({ id: r.id, name: r.name, name_bn: r.name_bn, code: r.code, collections: r.collections,
     other_income: r.otherIncome, expenses: r.expenses, hq_expenses: "0.00", approved: r.approved, pending: r.pending,
-    available: subMoney(sumMoney([r.collections, r.otherIncome]), sumMoney([r.expenses, r.approved])), owner_net: r.approved })) };
+    available: subMoney(sumMoney([r.collections, r.otherIncome]), sumMoney([r.expenses, r.approved])) })) };
 }
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {

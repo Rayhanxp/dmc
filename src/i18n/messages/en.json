@@ -375,8 +375,7 @@
       "approved": "Approved remittance",
       "pending": "Pending remittance",
       "available": "Available",
-      "hqExpenses": "Paid by head office",
-      "ownerNet": "Owner's net"
+      "hqExpenses": "Paid by head office"
     },
     "status": {
       "confirmed": "Confirmed",
