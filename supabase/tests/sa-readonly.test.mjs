@@ -129,7 +129,12 @@ const SA_OWN = new Set(["create_institution", "set_institution_status", "review_
   "mark_password_set", "log_auth_link", "void_expense", "add_finance_category", "set_finance_category_active",
   // 030 (media PR, developer's decision): the Super Admin may set any institution's logo and their own profile picture
   // (tested in media.test.mjs). Student photos stay view-only for the Super Admin (refused below).
-  "set_institution_logo", "clear_institution_logo", "set_my_avatar", "clear_my_avatar"]);
+  "set_institution_logo", "clear_institution_logo", "set_my_avatar", "clear_my_avatar",
+  // 031 (6b, approved plan docs/plans/phase-6-superadmin.md): admin management is the Super Admin's own job —
+  // deactivate / reactivate an admin (audited, never oneself, never the last active Super Admin). Tested in
+  // superadmin-pages.test.mjs. It changes no institution data (students, money). link_super_admin is service-role
+  // only and is checked below to be NOT callable by `authenticated`.
+  "set_admin_active"]);
 const SA_EXCEPTION = new Set(["record_expense"]); // allowed only with paid_by = 'headquarters' (section 2b)
 // Every other writing function, called as the Super Admin with real arguments of institution A.
 const R = () => crypto.randomUUID();
@@ -172,6 +177,10 @@ const fns = (await db.query(`select distinct p.proname from pg_proc p
 const unclassified = fns.filter((f) => !SA_OWN.has(f) && !CALLS[f]);
 check("the only partly-allowed function is record_expense", [...SA_EXCEPTION].every((f) => CALLS[f]), [...SA_EXCEPTION].join());
 check("every writing function is classified (Super Admin's own job, or refused below)", unclassified.length === 0, unclassified.join(", "));
+check("link_super_admin / link_institution_admin are not callable by signed-in users (service role only)",
+  (await db.query(`select has_function_privilege('authenticated', 'link_super_admin(uuid, text, uuid)', 'execute') a,
+                          has_function_privilege('authenticated', 'link_institution_admin(uuid, text, uuid, uuid)', 'execute') b`)).rows
+    .every((r) => r.a === false && r.b === false));
 const missing = Object.keys(CALLS).filter((f) => !fns.includes(f));
 check("…and every refused call names a function that exists", missing.length === 0, missing.join(", "));
 
