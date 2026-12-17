@@ -1,4 +1,30 @@
-# Phase 6d — Admin management, own profile, CMS logo, institution info (plan, অনুমোদনের অপেক্ষায়)
+# Phase 6d — নিজের নাম, CMS logo, প্রতিষ্ঠানের তথ্য (plan: **অনুমোদিত, ছোট scope**)
+
+> **Owner-এর সিদ্ধান্ত (অনুমোদন, ছোট করা scope)।** নিচের মূল plan-এর যেসব অংশ বাতিল, সেগুলোর পাশে
+> **"cancelled by owner"** লেখা আছে। যা তৈরি হবে:
+> 1. `set_my_name(p_full_name)`: যে কোনো সক্রিয় admin (SA বা IA), শুধু নিজের নাম, 2–100 অক্ষর, audit
+>    `profile_rename` (from/to)। `nameLater` লেখা উঠে যাবে। SA Settings-এ নামের পাশে "বদলান"। IA Settings-এ
+>    "আমার প্রোফাইল": নাম + profile ছবি; email **শুধু দেখা যায়** (email বদল নেই)।
+> 2. CMS logo (§3, scope **A**): `platform_settings` (একটি সারি, authenticated-এর জন্য RLS select, সরাসরি লেখা
+>    নেই), `set_platform_logo` / `clear_platform_logo` (definer, শুধু SA, audit, পুরোনো ফাইল মুছে যায়),
+>    033-এ `_media_*` replace (`platform/` path), path cache করা (+0 query)। SA sidebar-এর brand আর IA sidebar-এর
+>    footer লাইনে দেখাবে; না থাকলে "C"। Login পাতা এই PR-এ নয়।
+> 3. প্রতিষ্ঠানের তথ্য (§4, বিকল্প **(a)**): `update_institution_info`, শুধু SA; code/status/logo বদলায় না;
+>    audit-এ শুধু বদলানো field। IA শুধু দেখেন, সাথে "বদলাতে হলে মালিককে জানান"।
+> 4. IA Settings: ভুল "খরচের ক্যাটাগরি — শীঘ্রই"-র জায়গায় `/income-expenses`-এর link card; রসিদ ও MFA
+>    "শীঘ্রই" থাকবে।
+> 5. `/admins`: **কোনো কার্যকর পরিবর্তন নেই।** `set_admin_active` আর invite যেমন আছে; নিরাপত্তার নিয়মের card-এর
+>    লেখা অপরিবর্তিত (কোনো লাইন অসত্য হয়নি)।
+>
+> **Cancelled by owner (তৈরি হবে না):** কারো email বদলানো (নিজের বা অন্যের), অন্য admin-এর নাম বদলানো, admin
+> সরানো ("সরানো" tab, `removed_at`/`removed_by`, `remove_admin`/`restore_admin`), `log_email_change`,
+> `auth-admin.test.mjs`, service-role email-sync code, email বদলে invite আবার দেওয়া। Password: অপরিবর্তিত
+> (বিদ্যমান change-password আর এককালীন reset link)।
+>
+> **Migration:** `033_profile_settings.sql` শুধু `platform_settings` (+RLS, একটি সারি), `_media_*` replace,
+> `set_my_name`, `set_platform_logo`, `clear_platform_logo`, `update_institution_info`। Enum নেই, একা চালানোর
+> দরকার নেই। Rollback-এ পুরোনো `_media_*` body।
+
 
 Branch: `claude/phase-6d-profile-settings` (main `fcbe435` থেকে, PR #31 merge-এর পর)।
 এই ফাইল অনুমোদনের আগে কোনো code বা migration লেখা হবে না। যেখানে "বিকল্প" আছে, সেখানে আমার সুপারিশ দেওয়া আছে; সিদ্ধান্ত আপনার (§10-এ এক জায়গায় সব প্রশ্ন)।
@@ -37,7 +63,7 @@ Branch: `claude/phase-6d-profile-settings` (main `fcbe435` থেকে, PR #31 
 
 ## 1. Admin management (Super Admin, `/admins`)
 
-### 1a. নাম ও email বদলানো
+### 1a. নাম ও email বদলানো — **cancelled by owner**
 - **কোথায়:** প্রতিটি সারিতে নতুন "সম্পাদনা" বোতাম, যা একটি drawer খোলে। Drawer-এ: নাম, email, আর email বদলালে "আপনার নিজের password" ঘর আসে। নিজের সারিতে বোতাম নেই; নিজের নাম আর email বদলান Settings থেকে (§2)।
 - **নাম বদল:** নতুন definer function `update_admin_name(p_user, p_full_name)`।
   - শুধু সক্রিয় SA পারেন, নিজের জন্য নয়, নাম 2–100 অক্ষর।
@@ -70,7 +96,7 @@ Branch: `claude/phase-6d-profile-settings` (main `fcbe435` থেকে, PR #31 
 ### 1b. Password reset
 যেমন আছে তেমন থাকবে: এককালীন link, 24 ঘণ্টা, একবারই দেখানো হয়, আপনি নিজে গোপনে পাঠান। কোনো "password সেট করুন" ঘর SA-কে কখনো দেওয়া হবে না। UI-তে শুধু বোতামটা drawer আর সারির মেনুতেও থাকবে।
 
-### 1c. Admin সরানো (remove): বিকল্প
+### 1c. Admin সরানো (remove): বিকল্প — **cancelled by owner**
 
 | | কী করে | রেকর্ডে প্রভাব | Audit-এ প্রভাব | ফেরানো যায়? |
 |---|---|---|---|---|
@@ -92,7 +118,7 @@ Branch: `claude/phase-6d-profile-settings` (main `fcbe435` থেকে, PR #31 
   - `set_admin_active(true)` সরানো admin-এর জন্য refuse করবে (`removed`), যাতে আগে ফিরিয়ে আনতে হয়।
   - `admin_list` বদলায় (`removed` tab, অন্য tab থেকে বাদ, counts-এ `removed`)।
 
-### 1d. "নিরাপত্তার নিয়ম" card (চূড়ান্ত লেখা, A ধরে)
+### 1d. "নিরাপত্তার নিয়ম" card (চূড়ান্ত লেখা, A ধরে) — **cancelled by owner**
 1. শেষ সক্রিয় সুপার অ্যাডমিনকে নিষ্ক্রিয় করা বা সরানো যায় না।
 2. নিজেকে এখানে নিষ্ক্রিয়, সরানো বা reset করা যায় না। নিজের নাম, email আর password বদলান সেটিংস থেকে।
 3. সরানো মানে মুছে ফেলা নয়: সরানো admin sign in করতে পারেন না, তবে তাঁর নাম প্রতিটি payment, খরচ আর আয়ের রেকর্ডে থেকে যায়। "সরানো" tab থেকে ফিরিয়ে আনা যায়।
@@ -106,7 +132,7 @@ Branch: `claude/phase-6d-profile-settings` (main `fcbe435` থেকে, PR #31 
 
 ## 2. Super Admin-এর নিজের account (Settings)
 - **নাম:** "অ্যাকাউন্ট" অংশে নামের ঘরের পাশে "বদলান"। নতুন function `set_my_name(p_full_name)`, যে কোনো সক্রিয় admin (SA বা IA) নিজের জন্য। Audit `profile_rename` `{from, to}`। `nameLater` লেখা উঠে যাবে।
-- **Email:** "বদলান" চাপলে modal খোলে: নতুন email + বর্তমান password + "অন্য device থেকে sign out" ঘর (default চালু)।
+- **Email:** (**cancelled by owner** — email শুধু দেখা যায়) "বদলান" চাপলে modal খোলে: নতুন email + বর্তমান password + "অন্য device থেকে sign out" ঘর (default চালু)।
   - Server-এ: আলাদা client দিয়ে password যাচাই, তারপর service role `updateUserById(me, {email, email_confirm: true})`, তারপর `log_email_change(me, me, old)`।
   - তারপর ঘরে টিক থাকলে `signOut({scope: "others"})`।
   - Confirm-এর আগে নতুন email বড় করে দেখানো হবে, কারণ ভুল টাইপ করলে পরেরবার sign in করা যাবে না। (সারানোর পথ: অন্য একজন SA §1a দিয়ে ঠিক করবেন। আপনি একমাত্র SA হলে `scripts/`-এর service-role script দিয়ে, যা `docs/STAGING.md`/ONBOARDING-এ লিখে রাখব।)
@@ -180,7 +206,7 @@ Branch: `claude/phase-6d-profile-settings` (main `fcbe435` থেকে, PR #31 
 | Item | এখন | প্রস্তাব |
 |---|---|---|
 | খরচের ক্যাটাগরি | "শীঘ্রই" লেখা, অথচ 5.4 থেকে **আসলে তৈরি আছে**: আয় ও ব্যয় পাতার "ক্যাটাগরি" বোতাম (`add_finance_category` / `set_finance_category_active`)। | **6d-তে:** "শীঘ্রই" সরিয়ে `/income-expenses`-এ link দেওয়া (ফি-এর মতো ছোট card, "আয় ও ব্যয়-এ আছে")। DB-তে কিছু বদলায় না। |
-| আমার প্রোফাইল | "শীঘ্রই"। | **6d-তে:** নিজের নাম (`set_my_name`) আর email (বর্তমান password সহ, §2-এর একই component আর action)। এটা একটা সিদ্ধান্ত (§10 প্রশ্ন ৫): IA নিজের email বদলাতে পারবেন, নাকি শুধু নাম বদলাবেন আর email SA বদলাবেন। আমার সুপারিশ: দুটোই, password আবার যাচাই করে, audit সহ। |
+| আমার প্রোফাইল | "শীঘ্রই"। | **সিদ্ধান্ত: নাম + ছবি, email শুধু দেখা যায়।** মূল প্রস্তাব ছিল: নিজের নাম (`set_my_name`) আর email (বর্তমান password সহ, §2-এর একই component আর action)। এটা একটা সিদ্ধান্ত (§10 প্রশ্ন ৫): IA নিজের email বদলাতে পারবেন, নাকি শুধু নাম বদলাবেন আর email SA বদলাবেন। আমার সুপারিশ: দুটোই, password আবার যাচাই করে, audit সহ। |
 | রসিদ | "শীঘ্রই"। | **শীঘ্রই থাকুক।** কী বদলানো যাবে (footer লেখা, স্বাক্ষর, কপি সংখ্যা) তা ঠিক হয়নি, আর এতে PDF pipeline বদলায়। আলাদা plan লাগবে। |
 | দুই-ধাপ যাচাই (MFA, SA ও IA) | "শীঘ্রই", disabled switch। | **শীঘ্রই থাকুক।** (Phase 2b; Supabase TOTP, আলাদা কাজ।) |
 | প্রতিষ্ঠানের তথ্য (নতুন অংশ) | নেই। | §4-এর সিদ্ধান্ত অনুযায়ী: (a)/(c)/(d) হলে শুধু দেখা যাবে বা সম্পাদনাসহ; (b) হলে সম্পাদনাসহ। |
@@ -202,7 +228,7 @@ Branch: `claude/phase-6d-profile-settings` (main `fcbe435` থেকে, PR #31 
 | `set_my_avatar` / `clear_my_avatar` / `set_my_language` / `mark_password_set` / `log_auth_link` | নিজের profile ও auth-এর হিসাব |
 | `set_admin_active` | Admin নিষ্ক্রিয় / সক্রিয় |
 
-**6d-তে নতুন (§10-এর সিদ্ধান্ত অনুযায়ী):**
+**6d-তে নতুন (§10-এর সিদ্ধান্ত অনুযায়ী):** — সিদ্ধান্তের পর শুধু `set_my_name`, `set_platform_logo`, `clear_platform_logo`, `update_institution_info`; `update_admin_name`, `remove_admin`/`restore_admin`, `log_email_change`, `admin_delete_check` **cancelled by owner**।
 
 | Function | কে চালায় | কী লেখে |
 |---|---|---|
@@ -230,7 +256,7 @@ Branch: `claude/phase-6d-profile-settings` (main `fcbe435` থেকে, PR #31 
 ---
 
 ## 7. Migration, rollback, test
-**Migration (একটি):** `supabase/migrations/033_profile_settings.sql`।
+**Migration (একটি):** `supabase/migrations/033_profile_settings.sql`। (সিদ্ধান্তের পর ছোট: `removed_*` column, `admin_list`/`set_admin_active` replace, email/remove test — **cancelled by owner**; শুরুর block দেখুন।)
 - কোনো enum নেই (audit action হলো text), তাই **একা চালানোর দরকার নেই**।
 - 032-এর পর যে কোনো ক্রমে চালানো যায়। আবার চালালেও নিরাপদ (`if not exists`, `create or replace`)। কোনো applied migration বদলাবে না।
 - এতে থাকবে:
@@ -308,7 +334,7 @@ Rollback-এর আগে কোনো admin "সরানো" অবস্থ�
 
 ---
 
-## 10. আপনার সিদ্ধান্ত লাগবে
+## 10. আপনার সিদ্ধান্ত লাগবে (উত্তর উপরে, শুরুতে: ১ = বাতিল, ২ = A, ৩ = (a), ৪ = সুপারিশমতো, ৫ = শুধু নাম + ছবি, ৬ = বাতিল, ৭ = একটি PR)
 1. **Admin সরানো:** A (সুপারিশ) / B / C?
 2. **CMS logo scope:** A (সুপারিশ) / B / C?
 3. **প্রতিষ্ঠানের তথ্য:** (a) শুধু SA (সুপারিশ) / (b) শুধু IA / (c) দুজনেই / (d) মিশ্র?
