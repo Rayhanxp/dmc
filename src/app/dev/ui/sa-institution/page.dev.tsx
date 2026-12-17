@@ -4,6 +4,7 @@ import { superAdminNav } from "@/components/shell/nav-config";
 import { NavPathOverride } from "@/components/shell/nav";
 import { INST_TABS, InstitutionDetailView, type InstTab, type InstTabData } from "@/components/institutions/institution-detail-view";
 import type { AdminRow } from "@/components/admins/admins-panel";
+import { samplePic } from "../media/sample-pic";
 import type { Locale } from "@/i18n/config";
 import type { InstitutionView, InstPayment } from "@/lib/institution-data";
 import type { ListParams } from "@/lib/students-data";
@@ -59,7 +60,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <NavPathOverride path="/institutions"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0, "/dev/ui/sa-institutions")} institutionCount={5}
       user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com" }}>
-      <InstitutionDetailView view={sampleView(sample, sp.inactive === "1")} body={body} locale={(await getLocale()) as Locale} created={sp.created === "1"} />
+      <InstitutionDetailView view={sampleView(sample, sp.inactive === "1")} body={body} locale={(await getLocale()) as Locale} created={sp.created === "1"}
+        logo={sp.pic === "1" ? samplePic(245, "logo") : null} />
     </SuperAdminShell></NavPathOverride>
   );
 }

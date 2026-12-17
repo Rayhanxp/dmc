@@ -56,7 +56,7 @@ export function StudentProfileView({ data, months, locale, page, year, ro, photo
   const ts = useTranslations("students.status");
   const tf = useTranslations("school.fees");
   const tm = useTranslations("payments.method");
-  const tm2 = useTranslations("media");
+  const tpx = useTranslations("media");
   const s = data.student;
   const clsName = s.className ? className({ name: s.className, name_bn: s.classNameBn }, locale) : null;
   const who = { id: s.id, name: s.name, code: s.code, status: s.status, classId: s.classId, className: clsName,
@@ -151,7 +151,7 @@ export function StudentProfileView({ data, months, locale, page, year, ro, photo
       <section className="cd sp-head" aria-label={s.name}>
         {ro
           // Super Admin: view only. No change / remove / download control (a browser can still save any picture it shows).
-          ? <div className="sp-photo">{photo ? <img src={photo} alt={tm2("alt.student", { name: s.name })} width={92} height={92} decoding="async" />
+          ? <div className="sp-photo">{photo ? <img src={photo} alt={tpx("alt.student", { name: s.name })} width={92} height={92} decoding="async" />
               : <span aria-hidden>{initialsOf(s.name)}</span>}</div>
           : <PhotoDialog kind="student" name={s.name} src={photo} id={s.id} look="photo"
               upload={uploadStudentPhoto} remove={removeStudentPhoto.bind(null, s.id)} />}

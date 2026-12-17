@@ -7,6 +7,7 @@ import { formatBDTFixed, sumMoney } from "@/lib/money";
 import type { Locale } from "@/i18n/config";
 import type { ClassRow, FeeTypeRow, SchoolSettings } from "@/lib/school-data";
 import { className, feeName, feeOtherName } from "./class-name";
+import { MediaCard } from "@/components/media/media-card";
 import { ClassButton, ClassFeesButton, FeeTemplateButton, FeeTypeButton, TemplateButton } from "./school-dialogs";
 
 /**
@@ -14,8 +15,11 @@ import { ClassButton, ClassFeesButton, FeeTemplateButton, FeeTypeButton, Templat
  * PR 5.1. Expense categories (PR 5.4), receipt (PR 5.3) and My profile (Phase 6) are listed as "soon", not clickable.
  * Security links to the existing page. Pure view: every number comes from the loader (counts and dues from SQL).
  */
-export function SchoolSettingsView({ data, locale }: { data: SchoolSettings; locale: Locale }) {
+export function SchoolSettingsView({ data, locale, media }: { data: SchoolSettings; locale: Locale;
+  /** Logo and own profile picture (media PR): signed URLs from the layout's cached call, so no extra query here. */
+  media?: { instName: string; logo: string | null; userName: string; avatar: string | null } }) {
   const t = useTranslations("school.settings");
+  const tm = useTranslations("media");
   const tf = useTranslations("school.fees");
   const tk = useTranslations("school.classes");
   const assigned = new Set(data.assignedFeeTypes);
@@ -40,6 +44,8 @@ export function SchoolSettingsView({ data, locale }: { data: SchoolSettings; loc
           <Link href="#classes">{t("classes")}</Link>
           {soon(t("expenseCategories"))}
           {soon(t("receipts"))}
+          {media && <Link href="#logo">{tm("logoSection.title")}</Link>}
+          {media && <Link href="#avatar">{tm("avatarSection.title")}</Link>}
           {soon(t("myProfile"))}
           <Link href="/account/security">{t("security")}</Link>
         </nav>
@@ -92,6 +98,8 @@ export function SchoolSettingsView({ data, locale }: { data: SchoolSettings; loc
                 end={<div className="row-actions"><ClassFeesButton row={r} feeTypes={data.feeTypes} /><ClassButton row={r} /></div>} />} />
             <p className="hint sec-note">{tk("note")}</p>
           </section>
+          {media && <MediaCard kind="logo" name={media.instName} src={media.logo} />}
+          {media && <MediaCard kind="avatar" name={media.userName} src={media.avatar} />}
         </div>
       </div>
     </>

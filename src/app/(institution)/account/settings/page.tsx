@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { loadSchoolSettings } from "@/lib/school-data";
 import { SchoolSettingsView } from "@/components/school/school-settings-view";
 import type { Locale } from "@/i18n/config";
+import { institutionName } from "@/i18n/format";
+import { institutionShell, shellMedia } from "@/lib/media/shell";
 
 export const dynamic = "force-dynamic";
 
@@ -12,9 +14,12 @@ export async function generateMetadata() {
 }
 
 // Queries: layout (institution) + 5 here in one parallel wave = 6 (rule 12), plus the cached session.
+// Logo + profile picture reuse the layout's institution row and signed URLs (React cache): 0 extra queries.
 // Every list is small and capped (fee categories ≤ 200, classes ≤ 300, templates 7); counts and dues come from SQL.
 export default async function Page() {
-  await requireRole("institution_admin");
-  const [data, locale] = await Promise.all([loadSchoolSettings(await createClient()), getLocale()]);
-  return <SchoolSettingsView data={data} locale={locale as Locale} />;
+  const me = await requireRole("institution_admin");
+  const [data, locale, inst] = await Promise.all([loadSchoolSettings(await createClient()), getLocale(), institutionShell(me.institutionId!)]);
+  const pics = await shellMedia(inst?.logo_path ?? null, me.avatarThumbPath);
+  return <SchoolSettingsView data={data} locale={locale as Locale}
+    media={{ instName: inst ? institutionName(inst, locale as Locale) : "", logo: pics.logo, userName: me.fullName, avatar: pics.avatar }} />;
 }

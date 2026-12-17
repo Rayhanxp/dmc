@@ -28,11 +28,12 @@ export async function mediaForm(kind: MediaKind, p: Picked, id?: string | null):
  * The picture of a student, an institution (logo) or the signed-in user: shows it (or initials), and opens a dialog to
  * choose / take a new one, crop it and save it, or remove it. `upload` / `remove` are the server actions (media.ts).
  */
-export function PhotoDialog({ kind, name, src, id, upload, remove, look }: {
+export function PhotoDialog({ kind, name, src, id, upload, remove, look, mark }: {
   kind: MediaKind; name: string; src?: string | null; id?: string | null;
   upload: (fd: FormData) => Promise<ActionResult>; remove: () => Promise<ActionResult>;
   /** photo: the big square in a page header (click it to change). button: a plain button next to a preview. */
-  look: "photo" | "button";
+  /** logo: the institution square in a page header (click it to change); `mark` is shown when there is no logo. */
+  look: "photo" | "button" | "logo"; mark?: string;
 }) {
   const t = useTranslations("media");
   const toast = useToast();
@@ -69,7 +70,12 @@ export function PhotoDialog({ kind, name, src, id, upload, remove, look }: {
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("") || "?";
   return (
     <>
-      {look === "photo" ? (
+      {look === "logo" ? (
+        <button type="button" className={`ih-av pick ${src ? "has" : ""}`} onClick={show} aria-label={label} aria-haspopup="dialog">
+          {src ? <img src={src} alt="" width={56} height={56} decoding="async" /> : <span aria-hidden>{mark}</span>}
+          <span className="pick-badge" aria-hidden><Icon name="camera" /></span>
+        </button>
+      ) : look === "photo" ? (
         <button type="button" className={`sp-photo pick ${src ? "has" : ""}`} onClick={show} aria-label={label} aria-haspopup="dialog">
           {src ? <img src={src} alt="" width={92} height={92} decoding="async" /> : <span aria-hidden>{initials}</span>}
           <span className="pick-badge" aria-hidden><Icon name="camera" /></span>

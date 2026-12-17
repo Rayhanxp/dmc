@@ -22,8 +22,8 @@ export const CLASSES: ClassOption[] = [
   { id: "c3", name: "BA", name_bn: "বিএ (পাস)", fees: [] },
 ];
 
-const row = (r: Omit<StudentRow, "dueItems" | "oldestDue" | "lastPaidAt" | "photo"> & Partial<StudentRow>): StudentRow =>
-  ({ dueItems: 0, oldestDue: null, lastPaidAt: null, photo: null, ...r });
+const row = (r: Omit<StudentRow, "dueItems" | "oldestDue" | "lastPaidAt" | "photo" | "thumbPath"> & Partial<StudentRow>): StudentRow =>
+  ({ dueItems: 0, oldestDue: null, lastPaidAt: null, photo: null, thumbPath: null, ...r });
 const ROWS: StudentRow[] = [
   row({ id: "00000000-0000-4000-8000-000000000001", photo: samplePic(200), code: "2026-0012", name: "Nusrat Jahan", classId: "c1", section: "A", roll: 12, guardianName: "Abdul Karim", guardianPhone: "01712345678", status: "active", outstanding: "7300.00", dueItems: 4, oldestDue: "2026-10-01", lastPaidAt: "2026-11-14T06:10:00Z" }),
   row({ id: "00000000-0000-4000-8000-000000000002", code: "2026-0013", name: "মোঃ রাকিবুল হাসান", classId: "c1", section: "A", roll: 13, guardianName: "মোঃ সেলিম", guardianPhone: "01811223344", status: "active", outstanding: "0.00", lastPaidAt: "2026-12-02T05:00:00Z" }),

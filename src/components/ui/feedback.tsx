@@ -63,10 +63,10 @@ const AV_PX = { sm: 24, md: 30, lg: 40 } as const;
  * it is decorative (aria-hidden, empty alt). width/height are set (no layout shift); lazy, so off-screen rows in a
  * long list do not load their thumbnails until scrolled to.
  */
-export function Avatar({ name, size, src }: { name: string; size?: "sm" | "lg"; src?: string | null }) {
+export function Avatar({ name, size, src, logo }: { name: string; size?: "sm" | "lg"; src?: string | null; /** a logo: shown whole (contain), not cropped */ logo?: boolean }) {
   const px = AV_PX[size ?? "md"];
   return (
-    <span className={`av ${size ?? ""} ${src ? "pic" : ""}`} aria-hidden>
+    <span className={`av ${size ?? ""} ${src ? "pic" : ""} ${src && logo ? "logo" : ""}`} aria-hidden>
       {src ? <img src={src} alt="" width={px} height={px} loading="lazy" decoding="async" /> : initials(name)}
     </span>
   );

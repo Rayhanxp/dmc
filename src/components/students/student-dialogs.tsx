@@ -19,6 +19,10 @@ import type { StudentStatus } from "@/lib/validators/students";
 import { BackfillDialog, OpeningBalanceDialog, type DueWho } from "./dues-dialogs";
 import { useSave, type Months, type Who } from "./use-save";
 import { Menu } from "@/components/ui/menu";
+import { useToast } from "@/components/ui/toast";
+import { PhotoEditor, type Picked } from "@/components/media/photo-editor";
+import { mediaForm } from "@/components/media/photo-dialog";
+import { uploadStudentPhoto } from "@/actions/media";
 
 export type { Months, Who };
 
@@ -95,10 +99,16 @@ export function AddStudentButton({ classes, feeTypes, months, defaultClass }: { 
   const [existing, setExisting] = useState(false);
   const [preview, setPreview] = useState<AdmissionPreview | null>(null);
   const [checking, setChecking] = useState(false);
+  // Optional photo (media PR): cropped and compressed in the browser now, uploaded only once the student exists.
+  const [photo, setPhoto] = useState<Picked | null>(null);
+  const [photoKey, setPhotoKey] = useState(0);
+  const [uploading, setUploading] = useState(false);
+  const toast = useToast();
+  const tm = useTranslations("media");
   const f = (res.fields ?? {}) as Record<string, string>;
   const pickClass = (id: string, ex = existing) => { setCls(id); setFees(feesFor(classes.find((c) => c.id === id), feeTypes, ex)); setPreview(null); };
   const pickKind = (ex: boolean) => { setExisting(ex); setFrom(ex ? ym(months.this) : ""); pickClass(cls, ex); };
-  const show = () => { setV(blank()); setFrom(""); setExisting(false); pickClass(defaultClass ?? "", false); setRes({}); setPreview(null); setOpen(true); };
+  const show = () => { setV(blank()); setFrom(""); setExisting(false); pickClass(defaultClass ?? "", false); setRes({}); setPreview(null); setPhoto(null); setPhotoKey((k) => k + 1); setOpen(true); };
   const admMonth = /^\d{4}-\d{2}/.test(v.admittedOn) ? ym(v.admittedOn) : ym(months.today);
   const fromMonth = from && from >= admMonth ? from : admMonth;
   const fromOptions = admMonth <= ym(months.next) ? monthRange(admMonth, ym(months.next)) : [ym(months.this)];
@@ -118,19 +128,32 @@ export function AddStudentButton({ classes, feeTypes, months, defaultClass }: { 
       // Nothing to charge in past months (no fees picked): create straight away.
     }
     const r = await run(() => createStudent(input(preview?.total)));
-    if (r) { setOpen(false); if (r.id) router.push(`/students/${r.id}`); }
-    else setPreview(null);
+    if (!r) { setPreview(null); return; }
+    if (r.id && photo) await savePhoto(r.id, photo);
+    setOpen(false); if (r.id) router.push(`/students/${r.id}`);
+  };
+  // The student is already saved: a failed photo never undoes that; the toast says so and the profile offers "Add photo".
+  const savePhoto = async (id: string, p: Picked) => {
+    setUploading(true);
+    try {
+      const fd = await mediaForm("student", p, id);
+      const u = fd ? await uploadStudentPhoto(fd) : { error: tm("errors.encode") };
+      if (u.error) toast.show({ tone: "wn", title: tm("afterCreateFailed", { reason: u.error }) });
+    } catch (e) {
+      console.error(e);
+      toast.show({ tone: "wn", title: tm("afterCreateFailed", { reason: tm("errors.failed") }) });
+    } finally { setUploading(false); }
   };
   const formId = "student-new";
   const startMonth = formatMonth(fromMonth, locale);
   return (
     <>
       <Button variant="primary" icon="plus" onClick={show} aria-haspopup="dialog">{t("new")}</Button>
-      <Modal open={open} onClose={() => !busy && setOpen(false)} busy={busy} drawer title={t("newTitle")} description={t("newSub")} initialFocus={`#${formId}-code`}
+      <Modal open={open} onClose={() => !busy && !uploading && setOpen(false)} busy={busy || uploading} drawer title={t("newTitle")} description={t("newSub")} initialFocus={`#${formId}-code`}
         footer={preview ? <><Button onClick={() => setPreview(null)} disabled={busy}>{t("back")}</Button>
-          <Button variant="primary" type="submit" form={formId} loading={busy}>{t("confirmCreate", { count: preview.count })}</Button></>
-          : <><Button onClick={() => setOpen(false)} disabled={busy || checking}>{tc("cancel")}</Button>
-          <Button variant="primary" type="submit" form={formId} loading={busy || checking}>{past ? t("checkMonths") : t("create")}</Button></>}>
+          <Button variant="primary" type="submit" form={formId} loading={busy || uploading}>{t("confirmCreate", { count: preview.count })}</Button></>
+          : <><Button onClick={() => setOpen(false)} disabled={busy || checking || uploading}>{tc("cancel")}</Button>
+          <Button variant="primary" type="submit" form={formId} loading={busy || checking || uploading}>{past ? t("checkMonths") : t("create")}</Button></>}>
         <form id={formId} noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }} className="stack16">
           {res.error && <Notice tone="er">{res.error}</Notice>}
           {preview ? <AdmissionPreviewView p={preview} name={v.name} locale={locale} thisMonth={ym(months.this)} /> : <>
@@ -146,6 +169,11 @@ export function AddStudentButton({ classes, feeTypes, months, defaultClass }: { 
             {existing && <p className="hint">{t("kindExistingHint")}</p>}
           </fieldset>
           <ProfileFields v={v} set={(p) => { setV({ ...v, ...p }); setPreview(null); }} f={f} formId={formId} />
+          <fieldset className="fl">
+            <legend className="flb">{tm("optional")}</legend>
+            <PhotoEditor key={photoKey} kind="student" onChange={setPhoto} disabled={busy || uploading} />
+            {photo && <p className="hint">{tm("pickedNote")}</p>}
+          </fieldset>
           <Field label={t("class")} optional error={f.classId} hint={classes.length ? t("classHint") : t("noClasses")}>
             <Select value={cls} onChange={(e) => pickClass(e.target.value)}>
               <option value="">{t("noClass")}</option>

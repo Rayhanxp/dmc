@@ -38,7 +38,8 @@ export type StudentRow = {
   id: string; code: string; name: string; classId: string | null; section: string | null; roll: number | null;
   guardianName: string | null; guardianPhone: string | null; status: StudentStatus; outstanding: string;
   dueItems: number; oldestDue: string | null; lastPaidAt: string | null;
-  /** Signed URL of the 96 px thumbnail (15 min), or null: the initials avatar shows. */ photo: string | null;
+  /** Storage path of the 96 px thumbnail (030), or null. */ thumbPath: string | null;
+  /** Signed URL of that thumbnail (15 min), or null: the initials avatar shows. */ photo: string | null;
 };
 /** One card of "Students by class": active students and what they (all statuses) still owe. */
 export type ClassCard = { id: string; name: string; name_bn: string | null; active: number; due: string };
@@ -65,7 +66,8 @@ const toFee = (f: FT): FeeOption => ({ id: f.id, name: f.name, nameBn: f.name_bn
 
 /** 4 queries in one parallel wave: the page (SQL dues per row), the overview (counts, sections, class cards, total due), options.
  *  `readOnly` (the Super Admin's view of one institution): 3 — every class of that institution (names only), no fee types.
- *  Then + 1 Storage call that signs every thumbnail on the page at once (skipped when no row has a photo). */
+ *  Then + 1 Storage call that signs every thumbnail on the page at once (skipped when no row has a photo). `readOnly`
+ *  leaves the signing to the page, which signs the thumbnails together with the institution logo (one call). */
 export async function loadStudentList(sb: SupabaseClient, inst: string, p: ListParams, readOnly = false): Promise<StudentList> {
   const [cl, ft] = readOnly ? [readOnlyClasses(sb, inst), null] : optionQueries(sb);
   const [list, filters, classes, fees] = await Promise.all([
@@ -80,14 +82,14 @@ export async function loadStudentList(sb: SupabaseClient, inst: string, p: ListP
     guardian_name: string | null; guardian_phone: string | null; status: StudentStatus; outstanding: string; due_items: number;
     oldest_due: string | null; last_paid_at: string | null; total: number; photo_thumb_path: string | null };
   const rows = must<LR[]>(list, "student_list");
-  const urls = await signMedia(sb, rows.map((r) => r.photo_thumb_path));
+  const urls = readOnly ? {} : await signMedia(sb, rows.map((r) => r.photo_thumb_path));
   const f = must<{ counts?: Partial<Record<StudentStatus, number>>; sections?: string[]; total_due?: string; students_with_due?: number;
     classes?: { id: string; name: string; name_bn: string | null; active: number; due: string }[] }>(filters, "student_overview");
   return {
     rows: rows.map((r) => ({ id: r.id, code: r.student_code, name: r.full_name, classId: r.class_id, section: r.section, roll: r.roll,
       guardianName: r.guardian_name, guardianPhone: r.guardian_phone, status: r.status, outstanding: money(r.outstanding),
       dueItems: Number(r.due_items ?? 0), oldestDue: r.oldest_due, lastPaidAt: r.last_paid_at,
-      photo: r.photo_thumb_path ? urls[r.photo_thumb_path] ?? null : null })),
+      thumbPath: r.photo_thumb_path ?? null, photo: r.photo_thumb_path ? urls[r.photo_thumb_path] ?? null : null })),
     total: Number(rows[0]?.total ?? 0),
     counts: { active: Number(f.counts?.active ?? 0), inactive: Number(f.counts?.inactive ?? 0), graduated: Number(f.counts?.graduated ?? 0) },
     sections: f.sections ?? [],

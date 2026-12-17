@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/feedback";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { DataTable, ListRow } from "@/components/ui/table";
 import { SecuritySection } from "@/components/settings/security-section";
+import { MediaCard } from "@/components/media/media-card";
 import { formatDateTime, institutionName } from "@/i18n/format";
 import type { Locale } from "@/i18n/config";
 
@@ -18,10 +19,12 @@ export type AuditPreviewRow = {
  * security (password, sessions; two-step verification shown as "Soon"), the fixed platform defaults, and the newest
  * audit entries. Receipts, notifications and the remittance-document rule wait for Phase 7. Pure view.
  */
-export function SettingsView({ name, email, lastChanged, audit, locale }: {
+export function SettingsView({ name, email, lastChanged, audit, locale, avatar = null }: {
   name: string; email: string | null; lastChanged: string | null; audit: AuditPreviewRow[]; locale: Locale;
+  /** own profile picture (signed thumbnail URL, from the layout's cached call) */ avatar?: string | null;
 }) {
   const t = useTranslations("settings");
+  const tm = useTranslations("media");
   const ta = useTranslations("audit");
   const action = (a: string) => (ta.has(`actions.${a}` as never) ? ta(`actions.${a}` as never) : a);
   const ro = (label: string, value: string, hint?: string) => (
@@ -33,6 +36,7 @@ export function SettingsView({ name, email, lastChanged, audit, locale }: {
       <div className="set-grid">
         <nav className="set-nav" aria-label={t("sections")}>
           <Link href="#account">{t("account")}</Link>
+          <Link href="#avatar">{tm("avatarSection.title")}</Link>
           <Link href="#security">{t("security")}</Link>
           <Link href="#platform">{t("platform")}</Link>
           <Link href="#audit">{t("audit")}</Link>
@@ -48,6 +52,8 @@ export function SettingsView({ name, email, lastChanged, audit, locale }: {
             </div>
             <p className="hint">{t("nameLater")}</p>
           </section>
+
+          <MediaCard kind="avatar" name={name} src={avatar} />
 
           <div id="security"><SecuritySection lastChanged={lastChanged} /></div>
 
