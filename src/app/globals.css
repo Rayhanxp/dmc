@@ -1242,3 +1242,10 @@ tr.fe-voided > td, tr.fe-voided > th { background: var(--sf2); }
 .fm-cls b { white-space: normal; }
 .tw { position: relative; } /* keeps .sr-only text inside the scroll box (otherwise it widens the page) */
 .fm-mdiff { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+
+/* ───────── 6d: CMS logo (033) ───────── */
+.sb .brand .lo.lo-img { width: 30px; height: 30px; padding: 0; background: #fff; object-fit: contain; border: 1px solid var(--bd); }
+.sb-prod { display: flex; align-items: center; gap: 6px; }
+.sb-prod .lo-sm { width: 16px; height: 16px; border-radius: 4px; object-fit: contain; flex: none; background: #fff; }
+.ro-edit { display: flex; }
+.sh1.sh1-act { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

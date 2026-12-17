@@ -55,6 +55,9 @@ const lg = mediaPaths({ kind: "logo", institutionId: I }, "jpeg", "png", F);
 check("logo paths (jpg + PDF png)", lg.main === `logos/${I}/${F}.jpg` && lg.second === `logos/${I}/${F}-pdf.png`, lg);
 const av = mediaPaths({ kind: "avatar", userId: S }, "jpeg", "jpeg", F);
 check("avatar paths", av.main === `avatars/${S}/${F}.jpg` && av.second === `avatars/${S}/${F}-t.jpg`, av);
+const pl = mediaPaths({ kind: "platform" }, "webp", "webp", F);
+check("CMS logo path (033: platform/<id>, one file, matches _media_name_ok)", pl.main === `platform/${F}.webp` && pl.second === null
+  && /^platform\/[0-9a-f-]{36}\.(webp|jpg)$/.test(pl.main), pl);
 check("a new random name every time", mediaPaths({ kind: "avatar", userId: S }, "webp", "webp").main !== mediaPaths({ kind: "avatar", userId: S }, "webp", "webp").main);
 
 console.log(`\nimage-check: ${pass} passed, ${fail} failed`);

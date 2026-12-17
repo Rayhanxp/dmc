@@ -225,7 +225,12 @@
       "avatar_replace": "Profile picture changed",
       "avatar_remove": "Profile picture removed",
       "admin_deactivate": "Admin deactivated",
-      "admin_reactivate": "Admin reactivated"
+      "admin_reactivate": "Admin reactivated",
+      "profile_rename": "Name changed",
+      "platform_logo_set": "CMS logo added",
+      "platform_logo_replace": "CMS logo changed",
+      "platform_logo_remove": "CMS logo removed",
+      "institution_update": "Institution info edited"
     },
     "sub": "Every money action and account change, newest first. Entries cannot be edited or deleted.",
     "filtersAria": "Audit log filters",
@@ -1049,7 +1054,6 @@
     "roleHint": "Cannot be changed",
     "language": "Language",
     "languageHint": "Applies at once and follows you to other devices.",
-    "nameLater": "Changing your name or email comes with profile editing (a later step).",
     "currency": "Currency",
     "currencyValue": "BDT · Bangladeshi Taka",
     "timezone": "Timezone",
@@ -1132,7 +1136,12 @@
       "security": "Security",
       "soon": "Soon",
       "feesMoved": "Fee categories and each class's default fees are now in Fee management.",
-      "feesOpen": "Open fee management"
+      "feesOpen": "Open fee management",
+      "institutionInfo": "Institution info",
+      "infoAsk": "Only the owner (Super Admin) can change this. If something is wrong, ask the owner to change it.",
+      "expensesMoved": "Expense and other income categories are managed on the Income & Expenses page.",
+      "expensesOpen": "Open Income & Expenses",
+      "myProfileSub": "Your name and sign-in email."
     },
     "fees": {
       "title": "Fee categories",
@@ -2361,17 +2370,20 @@
     "title": {
       "student": "Student photo",
       "logo": "Institution logo",
-      "avatar": "Profile picture"
+      "avatar": "Profile picture",
+      "platform": "CMS logo"
     },
     "alt": {
       "student": "Photo of {name}",
       "logo": "Logo of {name}",
-      "avatar": "Picture of {name}"
+      "avatar": "Picture of {name}",
+      "platform": "Logo of {name}"
     },
     "open": {
       "student": "Change photo of {name}",
       "logo": "Change logo of {name}",
-      "avatar": "Change your profile picture"
+      "avatar": "Change your profile picture",
+      "platform": "Change the CMS logo"
     },
     "add": "Add photo",
     "change": "Change photo",
@@ -2420,6 +2432,10 @@
       "notFound": "Not found.",
       "noPhoto": "There is no picture to remove.",
       "failed": "Something went wrong. Please try again."
+    },
+    "platformSection": {
+      "title": "CMS logo",
+      "body": "Shown at the top of the Super Admin sidebar and small at the bottom of every institution's sidebar. Without it, the “C” mark is shown."
     }
   },
   "saStudents": {
@@ -2721,5 +2737,46 @@
     "noChargesHint": "Charges made with \"Charge a class\" appear here.",
     "mobileStudents": "{count, plural, one {{count} student} other {{count} students}}",
     "showing": "Showing {from}–{to} of {total}"
+  },
+  "profile": {
+    "title": "My profile",
+    "sub": "Your name and sign-in email.",
+    "fullName": "Full name",
+    "email": "Email",
+    "emailHint": "Your sign-in email. It cannot be changed here.",
+    "change": "Change name",
+    "changeAria": "Change your name",
+    "dialogTitle": "Change your name",
+    "dialogSub": "Shown in the account menu, to the owner and in the audit log. The change is recorded.",
+    "nameHint": "2 to 100 characters.",
+    "save": "Save name",
+    "saved": "Name changed",
+    "errors": {
+      "invalid": "Enter a name of 2 to 100 characters.",
+      "noChange": "This is already your name.",
+      "forbidden": "You cannot change this name.",
+      "failed": "The name could not be changed. Please try again."
+    }
+  },
+  "instEdit": {
+    "open": "Edit info",
+    "openAria": "Edit the info of {name}",
+    "title": "Edit institution info",
+    "sub": "Name, address, contact number and official identifiers. Only the fields you change are recorded in the audit log.",
+    "codeNote": "The code never changes (receipt numbers carry it). Status and logo are changed separately on this page.",
+    "save": "Save changes",
+    "saved": "Institution info saved",
+    "errors": {
+      "noChange": "Nothing was changed.",
+      "nameRequired": "Enter the name (3 to 120 characters).",
+      "addressRequired": "Enter the address (3 to 200 characters).",
+      "invalidEiin": "EIIN must be 6 digits.",
+      "invalidBoardCode": "Board college code must be 3 to 8 digits.",
+      "invalidPhone": "Enter a valid contact number.",
+      "invalidYear": "Enter a year between 1800 and 2100.",
+      "notFound": "This institution was not found.",
+      "forbidden": "Only the owner can change institution info.",
+      "failed": "The info could not be saved. Please try again."
+    }
   }
 }

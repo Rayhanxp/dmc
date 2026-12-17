@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Chip } from "@/components/ui/chip";
 import { PageHeader } from "@/components/ui/feedback";
@@ -11,19 +12,29 @@ import { MediaCard } from "@/components/media/media-card";
 import { ClassButton, TemplateButton } from "./school-dialogs";
 import { btnClass } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
+import { NameButton } from "@/components/profile/name-button";
+import type { InstitutionShell } from "@/lib/media/shell";
 
 /**
  * Institution Admin → Settings (design/IA-Settings.dc.html): classes (create, rename, archive). Fee categories and each
- * class's default fees moved to Fee management (/fees, 6c); a small card and the class rows link there. Expense categories (PR 5.4), receipt (PR 5.3) and My profile (Phase 6) are listed as "soon", not clickable.
+ * class's default fees moved to Fee management (/fees, 6c); a small card and the class rows link there. Expense
+ * categories live on Income & Expenses (a link card, 6d). My profile (6d): own name (editable), email read-only, picture.
+ * The institution's info is read-only here (only the owner edits it). Receipts are still listed as "soon", not clickable.
  * Security links to the existing page. Pure view: every number comes from the loader (counts and dues from SQL).
  */
-export function SchoolSettingsView({ data, locale, media }: { data: SchoolSettings; locale: Locale;
+export function SchoolSettingsView({ data, locale, media, me, info }: { data: SchoolSettings; locale: Locale;
   /** Logo and own profile picture (media PR): signed URLs from the layout's cached call, so no extra query here. */
-  media?: { instName: string; logo: string | null; userName: string; avatar: string | null } }) {
+  media?: { instName: string; logo: string | null; userName: string; avatar: string | null };
+  /** 6d: own name and sign-in email (from the cached session). */ me?: { name: string; email: string | null };
+  /** 6d: the institution's info, read-only (the layout's cached row). */ info?: InstitutionShell | null }) {
   const t = useTranslations("school.settings");
   const tm = useTranslations("media");
   const tf = useTranslations("school.fees");
   const tk = useTranslations("school.classes");
+  const tp = useTranslations("profile");
+  const ti = useTranslations("institution");
+  const none = <span className="muted">{ti("notSet")}</span>;
+  const item = (label: string, value: ReactNode) => <div className="tr"><div><b>{label}</b></div><div className="tv">{value}</div></div>;
   const feeById = new Map(data.feeTypes.map((f) => [f.id, f]));
   const classes = [...data.classes].sort((a, b) => Number(a.archived) - Number(b.archived));
   const status = (on: boolean) => (on ? <Chip tone="ok">{tf("active")}</Chip> : <Chip tone="nt">{tf("archived")}</Chip>);
@@ -45,11 +56,12 @@ export function SchoolSettingsView({ data, locale, media }: { data: SchoolSettin
         <nav className="set-nav" aria-label={t("sections")}>
           <Link href="/fees?tab=categories">{t("feeCategories")}</Link>
           <Link href="#classes">{t("classes")}</Link>
-          {soon(t("expenseCategories"))}
+          <Link href="#expenses">{t("expenseCategories")}</Link>
           {soon(t("receipts"))}
+          {info && <Link href="#institution">{t("institutionInfo")}</Link>}
           {media && <Link href="#logo">{tm("logoSection.title")}</Link>}
+          {me && <Link href="#profile">{t("myProfile")}</Link>}
           {media && <Link href="#avatar">{tm("avatarSection.title")}</Link>}
-          {soon(t("myProfile"))}
           <Link href="/account/security">{t("security")}</Link>
         </nav>
         <div className="set-body">
@@ -88,7 +100,43 @@ export function SchoolSettingsView({ data, locale, media }: { data: SchoolSettin
                 end={<div className="row-actions">{feesLink(r)}<ClassButton row={r} /></div>} />} />
             <p className="hint sec-note">{tk("note")}</p>
           </section>
+          <section className="cd fm-moved" id="expenses" aria-labelledby="set-expenses">
+            <div className="fm-moved-in">
+              <Icon name="down" />
+              <div><div className="ch1" id="set-expenses">{t("expenseCategories")}</div><div className="sub">{t("expensesMoved")}</div></div>
+            </div>
+            <Link href="/income-expenses" className={btnClass({})}>{t("expensesOpen")}<Icon name="arrowright" /></Link>
+          </section>
+
+          {info && (
+            <section className="cd sec" id="institution" aria-labelledby="set-institution">
+              <div className="sh1" id="set-institution">{t("institutionInfo")}</div>
+              <div>
+                {item(ti("nameEn"), info.name)}
+                {item(ti("nameBn"), info.name_bn ? <span lang="bn">{info.name_bn}</span> : none)}
+                {item(ti("code"), <span className="num">{info.code}</span>)}
+                {item(ti("address"), info.address ?? none)}
+                {item(ti("phone"), info.phone ? <span className="num">{info.phone}</span> : none)}
+                {item(ti("eiin"), info.eiin ? <span className="num">{info.eiin}</span> : none)}
+                {item(ti("boardCode"), info.board_college_code ? <span className="num">{info.board_college_code}</span> : none)}
+                {item(ti("established"), info.established_year ? <span className="num">{info.established_year}</span> : none)}
+              </div>
+              <div className="infob" role="note"><Icon name="lock" /><span>{t("infoAsk")}</span></div>
+            </section>
+          )}
           {media && <MediaCard kind="logo" name={media.instName} src={media.logo} />}
+          {me && (
+            <section className="cd sec" id="profile" aria-labelledby="set-profile">
+              <div className="sh1" id="set-profile">{t("myProfile")}</div>
+              <p className="hint">{t("myProfileSub")}</p>
+              <div className="fgrid">
+                <div className="fl"><span className="flb">{tp("fullName")}</span>
+                  <div className="in ro">{me.name}</div><div className="ro-edit"><NameButton name={me.name} /></div></div>
+                <div className="fl"><span className="flb">{tp("email")}</span><div className="in ro">{me.email ?? "—"}</div>
+                  <span className="hint">{tp("emailHint")}</span></div>
+              </div>
+            </section>
+          )}
           {media && <MediaCard kind="avatar" name={media.userName} src={media.avatar} />}
         </div>
       </div>
