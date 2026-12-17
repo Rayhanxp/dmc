@@ -173,5 +173,19 @@ check("anon cannot execute any of them; authenticated can", grants.every((g) => 
 const rls = await q1(`select relrowsecurity from pg_class where oid = 'public.platform_settings'::regclass`);
 check("platform_settings has RLS on", rls.relrowsecurity === true);
 
+// ═════════ 034: the server reads the CMS logo path with the service role (src/lib/media/platform.ts) ═════════
+// Regression (after the 6d merge): 033 granted SELECT to authenticated only. A local Supabase stack hides that (its
+// default privileges give service_role every new table); the production project has no such default, so the cached
+// read failed with "permission denied for table platform_settings", the shells got null and a saved CMS logo never
+// appeared. This harness, like production, has no default privileges.
+check("service_role may SELECT platform_settings (explicit grant, 034)",
+  (await q1(`select has_table_privilege('service_role', 'public.platform_settings', 'select') ok`)).ok === true);
+await db.exec(`update platform_settings set logo_path = 'platform/00000000-0000-4000-8000-000000000001.webp' where id`);
+const svc = await as(null, `select logo_path from platform_settings`, "service_role");
+check("the service role reads the CMS logo path (what the shells show)", svc.ok && svc.rows[0]?.logo_path?.startsWith("platform/"), errOf(svc));
+const svcW = await as(null, `update platform_settings set logo_path = null where id`, "service_role");
+check("…but cannot change it (writes stay in set_platform_logo / clear_platform_logo)", !svcW.ok, errOf(svcW));
+check("anon still cannot read platform_settings", !(await as(null, `select logo_path from platform_settings`, "anon")).ok);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
