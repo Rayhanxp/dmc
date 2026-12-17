@@ -1,4 +1,4 @@
-# Phase 6b — Super Admin-এর চারটি পাতা (plan, অনুমোদনের অপেক্ষায়)
+# Phase 6b — Super Admin-এর চারটি পাতা (plan: অনুমোদিত, "Approve as proposed"; নিচে §8-এ যা বাস্তবে বদলেছে)
 
 শাখা: `claude/phase-6b-superadmin` (main `5b64ecb`, PR #29 merge থেকে)।
 Mockup: আপনার দেওয়া চারটি board (Students, Financial summary, Income & expenses, Admin management)। নকশা হুবহু সেগুলোর মতো হবে, CMS look, bn/en, light/dark, 390 px।
@@ -173,3 +173,18 @@ CSV-ও একই function থেকে আসবে।
    - প্রস্তাব: হ্যাঁ। এতে লগইনই হবে না; শুধু app-এর check-এর ওপর ভরসা থাকবে না।
    - আবার সক্রিয় করলে ban উঠে যাবে।
 4. আর্থিক সারসংক্ষেপে "প্রতিষ্ঠানের হাতে টাকা" আর "বকেয়া" আজ পর্যন্ত মোট, বাকিগুলো বাছাই করা সময়ের। এভাবে ঠিক আছে?
+
+**উত্তর (developer): "Approve as proposed"** — ১ হ্যাঁ (আলাদা confirm সহ), ২ না, ৩ হ্যাঁ (ban/unban), ৪ হ্যাঁ।
+
+## 8. বাস্তবায়নে plan থেকে যা আলাদা হলো
+- **CSV export:** `/api/students/export` বাড়ানো হয়নি। তিনটি আলাদা route, প্রতিটি শুরুতেই Super Admin check করে:
+  `/api/export/sa-students` (100 করে পড়ে, সর্বোচ্চ 50,000 সারি, ফোন নেই), `/api/export/financial-summary`
+  (সারি + মোট + সময়ের লেখা), `/api/export/sa-finance` (100 করে, সর্বোচ্চ 20,000)। সীমা ছুঁলে CSV-র শেষে লেখা থাকে।
+  কারণ: পুরোনো route Institution Admin-এর RLS-নির্ভর; তাকে দুই ভূমিকার জন্য বাড়ালে ভুলে অন্য প্রতিষ্ঠানের সারি বেরোনোর ঝুঁকি।
+- **Admin table:** "ভূমিকা" আর "প্রতিষ্ঠান" এক column-এ ("ভূমিকা · প্রতিষ্ঠান"), আর "নিষ্ক্রিয় করুন" শুধু icon (aria-label/title সহ)।
+  1440 px-এ ডান panel-সহ table না ভেঙে আঁটানোর জন্য।
+- **নিষ্ক্রিয়:** DB-তে `set_admin_active` আগে, তারপর Auth ban। Ban ব্যর্থ হলে DB বদল থাকে (app প্রতিটি request-এ
+  আটকায়), আর toast-এ সতর্কবার্তা দেখায় — লুকানো হয় না।
+- **Index:** `students (status)` আর `finance_categories (code)` যোগ হয়েছে (load test-এ seq scan নেই)।
+- **Load test:** 10,000 শিক্ষার্থী আর 50,000 খরচ/আয়ের সারি (5.4-এর seed); ফল `performance-budget.md`-এ।
+

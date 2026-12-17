@@ -2540,7 +2540,7 @@
     "kpiIncome": "Other income",
     "kpiTotal": "Total expenses",
     "kpiTotalSub": "Both sides",
-    "entries": "{count, plural, one {{month} · {count} entry} other {{month} · {count} entries}}",
+    "entries": "{month} · {count, plural, one {{count} entry} other {{count} entries}}",
     "institution": "Institution",
     "allInstitutions": "All institutions",
     "colInstitution": "Institution",

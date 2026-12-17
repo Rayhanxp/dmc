@@ -392,6 +392,48 @@ await measure("SA: read-only profile", `select student_profile('${pick.id}')`, "
   await measure("SA: overview (overview_data, one call)", `select overview_data('2026-12-01', '2026-12-31', '2026-11-01', '2026-11-30', 2026)`, null, null, 300);
   await measure("SA: old v_institution_stats (comparison)", `select * from v_institution_stats`, null, null, 5000);
 }
+// 6b: the four Super Admin pages (031). Every function is plpgsql, so the timings are of the call (the plan column
+// shows only the function scan). Lists budget 50 ms; whole-portfolio aggregates 300 ms; CSV exports timed once.
+{
+  await exec(`select set_config('request.jwt.claim.sub', '00000000-0000-4000-a000-000000000009', false);`);
+  const L = (inst, q, dues, lim, off, st = null) =>
+    `select * from sa_student_list(${lit(inst)}, null, ${st ? lit(st) + "::student_status" : "null"}, ${lit(q)}, ${dues}, ${lim}, ${off})`;
+  await measure("6b: SA students, all institutions, page 1", L(null, null, false, 50, 0));
+  await measure("6b: SA students, page 100 (offset 4950)", L(null, null, false, 50, 4950));
+  await measure("6b: SA students, one institution", L(INST, null, false, 50, 0));
+  await measure("6b: SA students, search by name", L(null, "Student 12", false, 50, 0));
+  await measure("6b: SA students, search by phone", L(null, String(pick.guardian_phone ?? "01712345").slice(-6), false, 50, 0));
+  await measure("6b: SA students, with dues only", L(null, null, true, 50, 0), null, null, AGG_BUDGET_MS);
+  await measure("6b: SA students, overview (counts, dues)", `select sa_student_overview()`, null, null, AGG_BUDGET_MS);
+  await measure("6b: financial summary, one month", `select financial_summary('2026-11-01', '2026-11-30')`, null, null, AGG_BUDGET_MS);
+  await measure("6b: financial summary, year (12 months)", `select financial_summary('2026-01-01', '2026-12-31')`, null, null, AGG_BUDGET_MS);
+  const F = (inst, type, code, by, off) => `select * from sa_finance_entries(${lit(inst)}, '${type}', '2026-11-01', null, ${lit(code)}, ${lit(by)}, 25, ${off})`;
+  const T = (inst, code, by) => `select sa_finance_totals(${lit(inst)}, '2026-11-01', null, ${lit(code)}, ${lit(by)})`;
+  await measure("6b: SA income & expenses, page 1", F(null, "all", null, null, 0));
+  await measure("6b: SA income & expenses, page 20", F(null, "all", null, null, 475));
+  await measure("6b: SA expenses, salary, head office", F(null, "expense", "salary", "headquarters", 0));
+  await measure("6b: SA income & expenses, one institution", F(INST, "all", null, null, 0));
+  await measure("6b: SA income & expenses, totals", T(null, null, null), null, null, AGG_BUDGET_MS);
+  await measure("6b: SA expenses totals, salary", T(null, "salary", null), null, null, AGG_BUDGET_MS);
+  await measure("6b: admin list", `select admin_list('all', null, 50, 0)`);
+  await measure("6b: admin list, search", `select admin_list('all', 'admin 3', 50, 0)`);
+  {
+    const s0 = performance.now(); let rows = 0;
+    for (let off = 0; off < 50000; off += 100) {
+      const r = await query(L(null, null, false, 100, off)); rows += r.rows.length; if (r.rows.length < 100) break;
+    }
+    const ms = performance.now() - s0;
+    results.push({ name: `6b: SA students CSV, ${rows} rows`, budget: 30000, median: ms, exe: ms, scans: ["(whole export, timed once)"], ok: ms <= 30000 });
+  }
+  {
+    const s0 = performance.now(); let rows = 0;
+    for (let off = 0; off < 20000; off += 100) {
+      const r = await query(F(null, "all", null, null, off).replace(", 25, ", ", 100, ")); rows += r.rows.length; if (r.rows.length < 100) break;
+    }
+    const ms = performance.now() - s0;
+    results.push({ name: `6b: SA finance CSV, one month, ${rows} rows`, budget: 10000, median: ms, exe: ms, scans: ["(whole export, timed once)"], ok: ms <= 10000 });
+  }
+}
 await exec("reset role");
 
 const pad = (s, w) => String(s).padEnd(w);
