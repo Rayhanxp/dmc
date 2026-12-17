@@ -261,5 +261,20 @@ for (const [what, sql] of Object.entries({
 }
 check("…and nothing of A changed", JSON.stringify(beforeB) === JSON.stringify(await snapshot()));
 
+// ═════════ 032 (6c, approved plan docs/plans/phase-6-fee-management.md): fee management adds READ functions only ═════════
+// Deliberate: fee_overview and class_charge_history are stable (never write) and belong to the Institution Admin's own
+// institution; the Super Admin gets 'forbidden' (the Super Admin sees fees through the institution view). No new write
+// function exists for /fees: every change there uses the functions already refused above (set_class_fees, charge_class_fee …).
+const fees6c = (await db.query(`select p.proname, p.provolatile from pg_proc p where p.pronamespace = 'public'::regnamespace
+  and p.proname in ('fee_overview', 'class_charge_history') order by 1`)).rows;
+check("032: fee_overview + class_charge_history exist and are read-only (stable)",
+  fees6c.length === 2 && fees6c.every((x) => x.provolatile === "s"), JSON.stringify(fees6c));
+const before6c = await snapshot();
+r = await as(SA, `select fee_overview()`);
+check("032: SA refused fee_overview (not an institution's admin)", !r.ok && /forbidden/.test(r.err), errOf(r));
+r = await as(SA, `select * from class_charge_history(25, 0)`);
+check("032: SA refused class_charge_history", !r.ok && /forbidden/.test(r.err), errOf(r));
+check("032: …and nothing changed", JSON.stringify(before6c) === JSON.stringify(await snapshot()));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
