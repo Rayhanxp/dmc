@@ -7,14 +7,16 @@ import { Notice } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icons";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
-import { encodeMedia, extOf, type MediaKind } from "@/lib/media/compress";
+import type { MediaKind } from "@/lib/media/compress";
 import type { ActionResult } from "@/i18n/msg";
-import { PhotoEditor, type Picked } from "./photo-editor";
+import type { Picked } from "./photo-editor";
+import { PhotoEditor } from "./lazy-editor";
 
 const SECOND: Record<MediaKind, string> = { student: "thumb", avatar: "thumb", logo: "pdf" };
 
 /** FormData for the media server actions: the target id (if any), the main image and its companion file. */
 export async function mediaForm(kind: MediaKind, p: Picked, id?: string | null): Promise<FormData | null> {
+  const { encodeMedia, extOf } = await import("@/lib/media/compress"); // loaded with the editor, not with the page
   const e = await encodeMedia(kind, p.image, p.crop);
   if (!e) return null;
   const fd = new FormData();

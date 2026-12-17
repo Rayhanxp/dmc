@@ -1121,3 +1121,4 @@ tr.fe-voided > td, tr.fe-voided > th { background: var(--sf2); }
 }
 .sp-photo > span[aria-hidden]:first-child, .ih-av.pick > span[aria-hidden]:first-child { font-size: 26px; font-weight: 600; text-transform: uppercase; }
 .ih-av.pick > span[aria-hidden]:first-child { font-size: inherit; }
+.pe-loading { height: 36px; border-radius: var(--r); background: var(--sf2); }

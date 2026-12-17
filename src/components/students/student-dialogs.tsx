@@ -20,7 +20,8 @@ import { BackfillDialog, OpeningBalanceDialog, type DueWho } from "./dues-dialog
 import { useSave, type Months, type Who } from "./use-save";
 import { Menu } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
-import { PhotoEditor, type Picked } from "@/components/media/photo-editor";
+import type { Picked } from "@/components/media/photo-editor";
+import { PhotoEditor } from "@/components/media/lazy-editor";
 import { mediaForm } from "@/components/media/photo-dialog";
 import { uploadStudentPhoto } from "@/actions/media";
 
