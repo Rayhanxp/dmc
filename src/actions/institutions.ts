@@ -5,7 +5,8 @@ import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
-import { currentEmailMode, generateAuthLink, type LinkResult } from "@/lib/auth-link-server";
+import { generateAuthLink } from "@/lib/auth-link-server";
+import { createAdminAccount, createAdminError, linkError, logLink as logAuthLink } from "@/lib/admin-invite";
 import type { LinkType } from "@/lib/auth-links";
 import { adminTargetSchema, institutionSchema, institutionStatusSchema, inviteAdminSchema } from "@/lib/validators/institution";
 import { branded, type ActionResult, type Msg } from "@/i18n/msg";
@@ -68,18 +69,8 @@ export async function changeInstitutionStatus(input: { id: string; status: "acti
 /** Result of an admin-link action. `link` is shown once and never stored. */
 export type LinkActionResult = ActionResult & { link?: string; email?: string; kind?: LinkType; emailed?: boolean; values?: { fullName: string; email: string } };
 
-async function linkError(r: Extract<LinkResult, { ok: false }>): Promise<Msg> {
-  const t = branded(await getTranslations("admins"));
-  return r.reason === "site_url" ? t("siteUrlMissing") : r.reason === "email_exists" ? t("emailExists") : t("linkFailed");
-}
-
-/** Record that a link was made (audited) before it is shown. No audit row → the link is not shown. */
-async function logLink(userId: string, kind: LinkType): Promise<boolean> {
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("log_auth_link", { p_user: userId, p_kind: kind });
-  if (error) console.error("log_auth_link failed:", error.message);
-  return !error;
-}
+/** Audited before the link is shown (no audit row → no link). */
+const logLink = async (userId: string, kind: LinkType) => logAuthLink(await createClient(), userId, kind);
 
 /** Add an Institution Admin. Link mode: returns a one-time invite link. SMTP mode: Supabase emails it.
  *  On an error the typed name and email come back, so the form keeps them (React resets a form after its action). */
@@ -95,46 +86,24 @@ async function addAdminStep(_: LinkActionResult, fd: FormData): Promise<LinkActi
   if (!parsed.success) return { error: await zodMessage(parsed.error) };
   const { institutionId, fullName, email } = parsed.data;
   const admin = createAdminClient(); // service role: server only, after the role check above
-  const smtp = currentEmailMode() === "smtp";
-
-  let userId: string, link: string | undefined;
-  if (smtp) {
-    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: fullName } });
-    if (error || !data.user) {
-      if (error?.code === "email_exists") return { error: t("emailExists") };
-      console.error("inviteUserByEmail failed:", error?.code, error?.message);
-      return { error: t("emailFailed") };
-    }
-    userId = data.user.id;
-  } else {
-    const r = await generateAuthLink(admin, email, "invite", { full_name: fullName });
-    if (!r.ok) return { error: await linkError(r) };
-    userId = r.userId; link = r.url;
-  }
-
-  const { error: linkErr } = await admin.rpc("link_institution_admin", {
-    p_user: userId, p_full_name: fullName, p_institution: institutionId, p_actor: me.id,
-  });
-  if (linkErr) {
-    console.error("link_institution_admin failed:", linkErr.message);
-    const { error: delErr } = await admin.auth.admin.deleteUser(userId); // undo: no half-created account
-    if (delErr) console.error("cleanup deleteUser failed:", delErr.message);
-    return { error: t("addFailed") };
-  }
+  const r = await createAdminAccount(admin, { role: "institution_admin", institutionId, fullName, email, actorId: me.id });
+  if (!r.ok) return { error: await createAdminError(r) };
   revalidatePath(`/institutions/${institutionId}`);
-  if (smtp) return { ok: t("emailed", { email }), emailed: true, email };
-  if (!(await logLink(userId, "invite"))) return { error: t("auditFailed") };
-  return { ok: t("added", { email }), link, email, kind: "invite" };
+  revalidatePath("/admins");
+  if (r.emailed) return { ok: t("emailed", { email }), emailed: true, email };
+  if (!(await logLink(r.userId, "invite"))) return { error: t("auditFailed") };
+  return { ok: t("added", { email }), link: r.link, email, kind: "invite" };
 }
 
 /**
- * A fresh link for an existing Institution Admin. The previous link of the same kind stops working.
+ * A fresh link for an existing admin (Institution Admin, or since 6b another Super Admin; never oneself: one's own
+ * password is changed in Settings). The previous link of the same kind stops working.
  * - Password never chosen: an invite link, or — if the invite was already opened (email confirmed) — a recovery
  *   link; either way the admin ends up choosing a password.
  * - Password already set: a recovery (reset) link.
  */
 export async function newAdminLink(_: LinkActionResult, fd: FormData): Promise<LinkActionResult> {
-  await requireRole("super_admin");
+  const me = await requireRole("super_admin");
   const t = branded(await getTranslations("admins"));
   const parsed = adminTargetSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: await zodMessage(parsed.error) };
@@ -144,7 +113,7 @@ export async function newAdminLink(_: LinkActionResult, fd: FormData): Promise<L
   const { data: target, error: pErr } = await supabase.from("profiles")
     .select("role, is_active, password_set_at, institution_admins(institution_id)").eq("id", userId).maybeSingle();
   if (pErr) throw new Error(`profile lookup failed: ${pErr.message}`);
-  if (!target || target.role !== "institution_admin") return { error: t("notAnAdmin") };
+  if (!target || (target.role !== "institution_admin" && target.role !== "super_admin") || userId === me.id) return { error: t("notAnAdmin") };
   if (!target.is_active) return { error: t("inactiveAdmin") };
 
   const admin = createAdminClient();
@@ -157,5 +126,6 @@ export async function newAdminLink(_: LinkActionResult, fd: FormData): Promise<L
   if (!(await logLink(userId, kind))) return { error: t("auditFailed") };
   const inst = (target.institution_admins as unknown as { institution_id: string } | null)?.institution_id;
   if (inst) revalidatePath(`/institutions/${inst}`);
+  revalidatePath("/admins");
   return { ok: t("linkReady"), link: r.url, email: u.user.email, kind };
 }

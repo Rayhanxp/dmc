@@ -30,3 +30,23 @@ export const institutionStatusSchema = z.object({
   status: z.enum(["active", "inactive"]),
   reason: opt(z.string().trim().max(300, "validation.tooLong")),
 });
+
+/** Invite from Admin management (6b): an Institution Admin (needs an institution) or a Super Admin (needs the second
+ *  confirmation, because that person will see everything of every institution). */
+export const inviteAnyAdminSchema = z.object({
+  role: z.enum(["institution_admin", "super_admin"], { message: "validation.pickRole" }),
+  institutionId: z.string().uuid().optional().or(z.literal("")).transform((v) => v || undefined),
+  fullName: z.string().trim().min(2, "validation.fullName").max(100, "validation.tooLong"),
+  email: z.string().trim().toLowerCase().email("validation.email"),
+  confirmSuper: z.literal("1").optional(),
+}).superRefine((v, ctx) => {
+  if (v.role === "institution_admin" && !v.institutionId) ctx.addIssue({ code: "custom", path: ["institutionId"], message: "validation.pickInstitution" });
+  if (v.role === "super_admin" && v.confirmSuper !== "1") ctx.addIssue({ code: "custom", path: ["confirmSuper"], message: "validation.confirmSuper" });
+});
+
+/** Deactivate / reactivate an admin (set_admin_active). Reason optional, ≤ 200, kept on the profile and in the audit log. */
+export const adminActiveSchema = z.object({
+  userId: z.string().uuid("validation.invalid"),
+  active: z.boolean(),
+  reason: opt(z.string().trim().max(200, "validation.tooLong")),
+});

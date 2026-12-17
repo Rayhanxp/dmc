@@ -189,6 +189,35 @@ One SQL function per page. Budget from the 5.5 brief: 300 ms at 6,000 students. 
 - **No browser cache across signings:** signed URLs change every 15 minutes, so a full page load downloads the
   thumbnails again (a list page of 50: up to ~250 KB). Client-side navigations keep the layout (logo/avatar).
 
+### 6b additions (Super Admin: students, financial summary, income & expenses, admin management; migration 031)
+Same seed (10,000 students in 5 institutions, 8,000 expenses + 2,000 other incomes per institution), as the Super
+Admin, all institutions unless noted. Every 031 function is plpgsql, so these are call timings (median of 5).
+| Query | Budget | PGlite median | Postgres 16 median |
+|---|---|---|---|
+| Students, page 1 / one institution / search name / search phone (`sa_student_list`, 50 rows + count) | 50 ms | 22 / 18 / 12 / 12 ms | 16 / 13 / 8 / 9 ms |
+| Students, page 100 (offset 4,950, all institutions) | 50 ms | **52 ms** | 47 ms |
+| Students, with dues only | 300 ms (AGG) | 144 ms | 173 ms |
+| Students overview (`sa_student_overview`: counts, total dues, owing) | 300 ms (AGG) | 168 ms | 141 ms |
+| Financial summary, one month / one year with 12 months (`financial_summary`) | 300 ms (AGG) | 182 / **386 ms** | 169 / 283 ms |
+| Income & expenses, page 1 / page 20 / salary + head office / one institution (`sa_finance_entries`) | 50 ms | 4.6 / 5.5 / 2.0 / 1.9 ms | 3.4 / 4.3 / 1.8 / 1.7 ms |
+| Income & expenses cards (`sa_finance_totals`, all / salary) | 300 ms (AGG) | 1.8 / 1.7 ms | 1.5 / 1.5 ms |
+| Admin list / search (`admin_list`) | 50 ms | 0.9 / 0.3 ms | 0.8 / 0.2 ms |
+| Students CSV, all 10,500 (pages of 100) | 30 s | 5.8 s | 4.7 s |
+| Income & expenses CSV, one month, 4,145 rows (pages of 100) | 10 s | 0.32 s | 0.25 s |
+
+- **Two over budget on PGlite only (reported, not hidden):** the one-year financial summary (386 ms) and students
+  page 100 (52 ms). On Postgres 16 both are within budget but close (283 / 47 ms). PGlite (WASM) has been noisy
+  before (5.5). Breakdown of the one-year summary on Postgres: student dues ≈ 150 ms (the same computed balance as the
+  Students overview), period totals ≈ 50 ms, 12 months ≈ 50 ms. The deep page pays for the window count and the sort
+  of all 10,000 rows before the offset; page 1 is 16 ms. To watch with real data; the stored-balance trigger below
+  (250 ms on "with dues only" / the overview) still applies and is not reached (141–173 ms).
+- No sequential scan that discards most rows on any 6b query. New indexes: `students (status)`,
+  `finance_categories (code)`.
+- **Queries per page (B4):** `/students-all` = layout + 3 (list, overview, institutions) + 1 when an institution is
+  chosen (its classes) + 1 sign call when a row has a photo; `/financial-overview` = layout + 1;
+  `/income-expenses` = layout + 3 (entries, totals, institutions) + 1 when an institution is chosen (its categories);
+  `/admins` = layout + 2 (`admin_list`, institutions) + 1 sign call for profile pictures. All in one parallel wave.
+
 ### Decision (developer, after PR #20): no stored per-student balance for now
 Dues stay **computed from obligations** (one source of truth: due − confirmed payments − waivers). No `students.balance`
 column, no summary table: a stored copy can drift (void, waiver, concurrency) and the numbers above are within budget.

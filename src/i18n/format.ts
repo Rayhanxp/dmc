@@ -32,6 +32,11 @@ export function formatDateTime(d: Date | string | number, locale: Locale): strin
   return `${formatDate(x, locale)}${locale === "bn" ? " · " : ", "}${fmt(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(x)}`;
 }
 
+/** 14:20 (24-hour, Dhaka time) */
+export function formatTime(d: Date | string | number, locale: Locale): string {
+  return fmt(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(toDate(d));
+}
+
 /** "2026-01-01".."2026-12-14" → 1 Jan 2026 – 14 Dec 2026; a single day → that date. Dates are Dhaka calendar days. */
 export function formatRange(from: string, to: string, locale: Locale): string {
   const d = (s: string) => formatDate(`${s}T12:00:00+06:00`, locale);

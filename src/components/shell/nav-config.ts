@@ -12,14 +12,14 @@ export function superAdminNav(t: NavT, pending: number, home = "/overview"): { g
       { items: [
         { href: home, label: t("overview"), icon: "dashboard" },
         { href: "/institutions", label: t("institutions"), icon: "building" },
-        { href: "/students-all", label: t("students"), icon: "student", ready: false },
-        { href: "/financial-overview", label: t("financialOverview"), icon: "chart", ready: false },
+        { href: "/students-all", label: t("students"), icon: "student" },
+        { href: "/financial-overview", label: t("financialOverview"), icon: "chart" },
         { href: "/payments", label: t("paymentSubmissions"), icon: "send", badge: pending },
-        { href: "/income-expenses", label: t("incomeExpenses"), icon: "swap", ready: false },
+        { href: "/income-expenses", label: t("incomeExpenses"), icon: "swap" },
         { href: "/reports", label: t("reports"), icon: "report" },
       ] },
       { label: t("manage"), items: [
-        { href: "/admins", label: t("adminManagement"), icon: "users", ready: false },
+        { href: "/admins", label: t("adminManagement"), icon: "users" },
         { href: "/audit-logs", label: t("auditLog"), icon: "shield" },
         { href: "/settings", label: t("settings"), icon: "settings" },
       ] },

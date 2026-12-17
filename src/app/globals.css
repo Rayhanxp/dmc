@@ -1166,3 +1166,45 @@ tr.fe-voided > td, tr.fe-voided > th { background: var(--sf2); }
   .tabs::-webkit-scrollbar { display: none; }
   .tabs > a, .tabs > button { font-size: 14.5px; padding: 12px 10px; }
 }
+
+/* ── 6b: Super Admin pages (students, financial summary, income & expenses, admin management) ──────────────── */
+.sa-kpis3 .kp { flex-basis: 260px; }
+@media (max-width: 759px) { .row.kpis.sa-kpis3 > :last-child { grid-column: 1 / -1; } }
+.sa-filter select:disabled { opacity: .6; cursor: not-allowed; }
+.sa-filter .fl .hint { font-size: 12px; }
+/* financial summary */
+.fs-kpis .kp { flex-basis: 190px; }
+@media (min-width: 760px) { .fs-kpis .kv { font-size: 21px; } }
+@media (max-width: 759px) { .row.kpis.fs-kpis > :last-child { grid-column: 1 / -1; } }
+.fs-net { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.fs-net .ic { width: 14px; height: 14px; }
+.fs-mtot { display: none; }
+@media (max-width: 759px) {
+  .fs-mtot { display: grid; gap: 6px; margin: 0; padding: 12px 16px; border-top: 1px solid var(--bd); background: var(--sf2); }
+  .fs-mtot div { display: flex; justify-content: space-between; gap: 12px; } .fs-mtot dt { color: var(--mu); font-size: 13px; } .fs-mtot dd { margin: 0; font-weight: 600; }
+}
+.fs-chart { flex: none; margin-top: 16px; max-width: 100%; overflow: hidden; position: relative; }
+.fs-bars { display: flex; gap: 10px; align-items: flex-end; padding: 16px 18px 0; overflow-x: auto; }
+.fs-m { flex: 1 0 44px; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 44px; }
+.fs-grp { display: flex; align-items: flex-end; justify-content: center; gap: 3px; width: 100%; border-bottom: 1px solid var(--bd); }
+.fs-grp i { display: block; width: 40%; max-width: 18px; border-radius: 4px 4px 0 0; min-height: 1px; }
+.fs-x { font-size: 12px; color: var(--mu); white-space: nowrap; }
+.fs-v { font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+/* admin management */
+.am-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1200px) { .am-grid { grid-template-columns: minmax(0, 1fr) 330px; } .am-side { position: sticky; top: 76px; } }
+.am-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.am-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.am-search { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.am-search .fl.grow { flex: 1 1 240px; margin: 0; }
+.am-invite { scroll-margin-top: 80px; }
+.am-form { display: flex; flex-direction: column; gap: 14px; padding: 14px 18px 18px; }
+.am-form > .hint { margin: 0; }
+.am-acts { display: inline-flex; gap: 2px; flex-wrap: nowrap; justify-content: flex-end; align-items: center; }
+.am-acts .am-off { color: var(--er); }
+.am-reason { margin-top: 4px; max-width: 220px; }
+.am-m-acts { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.am-m-acts .am-acts { justify-content: flex-start; }
+.am-rules { padding: 16px 18px; border-color: var(--wn); background: var(--wns); }
+.am-rules .ch1 { display: flex; align-items: center; gap: 8px; color: var(--wn); }
+.am-rules ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: var(--tx); }

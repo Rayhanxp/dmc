@@ -174,7 +174,6 @@ export function ReportsView({ basePath, isSuper, p, data, failed, institutions, 
       { key: "a", header: t("col.approved"), cell: (r) => <Money v={r.approved} />, align: "right" },
       { key: "p", header: t("col.pending"), cell: (r) => <Money v={r.pending} />, align: "right" },
       { key: "v", header: t("col.available"), cell: (r) => <b><Money v={r.available} /></b>, align: "right" },
-      { key: "o", header: t("col.ownerNet"), cell: (r) => <Money v={r.owner_net} />, align: "right" },
     ];
     body = (
       <section className="cd clip">

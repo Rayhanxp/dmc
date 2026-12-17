@@ -82,7 +82,8 @@ export type PaymentRow = { id: string; receiptNo: string; paidAt: string; inst: 
 export type DuesRow = { id: string; inst: { name: string; name_bn: string | null; code: string }; studentCode: string; student: string;
   className: string | null; totalDue: string; totalPaid: string; outstanding: string; oldest: string | null };
 export type InstitutionRow = { id: string; name: string; name_bn: string | null; code: string; collections: string; other_income: string;
-  expenses: string; hq_expenses: string; approved: string; pending: string; available: string; owner_net: string };
+  expenses: string; hq_expenses: string; approved: string; pending: string; available: string };
+// 6b: no owner's net in this cross-institution view; it is shown only inside each institution's own page.
 
 export type ReportData =
   | { kind: "monthly"; months: MonthlyRow[]; total: MonthlyRow }
@@ -132,7 +133,7 @@ const toDues = (r: Record<string, unknown>): DuesRow => {
 async function institutions(sb: SupabaseClient): Promise<InstitutionRow[]> {
   // One row per institution (small table). PostgREST cannot embed through a view, so both are read and joined here.
   const [fin, inst] = await Promise.all([
-    sb.from("v_institution_financials").select("institution_id, collections, other_income, expenses, hq_expenses, approved_remittance, pending_remittance, available, owner_net"),
+    sb.from("v_institution_financials").select("institution_id, collections, other_income, expenses, hq_expenses, approved_remittance, pending_remittance, available"),
     sb.from("institutions").select("id, name, name_bn, code"),
   ]);
   const byId = new Map(must<{ id: string; name: string; name_bn: string | null; code: string }[]>(inst, "institutions").map((i) => [i.id, i]));
@@ -140,7 +141,7 @@ async function institutions(sb: SupabaseClient): Promise<InstitutionRow[]> {
     const i = byId.get(r.institution_id as string);
     return { id: r.institution_id as string, name: i?.name ?? "—", name_bn: i?.name_bn ?? null, code: i?.code ?? "",
       collections: money(r.collections), other_income: money(r.other_income), expenses: money(r.expenses), hq_expenses: money(r.hq_expenses),
-      approved: money(r.approved_remittance), pending: money(r.pending_remittance), available: money(r.available), owner_net: money(r.owner_net) };
+      approved: money(r.approved_remittance), pending: money(r.pending_remittance), available: money(r.available) };
   }).sort((a, b) => compareMoney(b.collections, a.collections) || a.code.localeCompare(b.code));
 }
 
@@ -222,6 +223,6 @@ export async function buildExport(sb: SupabaseClient, p: ReportParams, isSuper: 
       { key: "collections", label: t("col.collections"), type: "money" }, { key: "other_income", label: t("col.otherIncome"), type: "money" },
       { key: "expenses", label: t("col.expenses"), type: "money" }, { key: "hq_expenses", label: t("col.hqExpenses"), type: "money" },
       { key: "approved", label: t("col.approved"), type: "money" }, { key: "pending", label: t("col.pending"), type: "money" },
-      { key: "available", label: t("col.available"), type: "money" }, { key: "owner_net", label: t("col.ownerNet"), type: "money" }],
+      { key: "available", label: t("col.available"), type: "money" }],
     rows: rows.map((r) => ({ ...r, name: institutionName(r, locale) })) };
 }

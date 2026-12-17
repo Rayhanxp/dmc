@@ -455,5 +455,28 @@ const rev = (sid, ps) => `select reverse_remittance('${sid}', 'Money never reach
     JSON.stringify(res.map((r) => r.ok || r.err)));
 }
 
+// C20 (6b, 031): two Super Admins deactivate each other at the same moment → exactly one succeeds, one stays active.
+{
+  const X = id(), Y = id();
+  await admin.query(`insert into auth.users(id,email) values ('${X}','x'),('${Y}','y');
+    insert into profiles(id,full_name,role) values ('${X}','X','super_admin'),('${Y}','Y','super_admin');
+    update profiles set is_active = false where role = 'super_admin' and id not in ('${X}','${Y}');`);
+  let okRounds = 0;
+  for (let round = 0; round < 8; round++) {
+    await admin.query(`update profiles set is_active = true, status_reason = null where id in ('${X}','${Y}')`);
+    const cx = new pg.Client({ connectionString: url }), cy = new pg.Client({ connectionString: url });
+    await cx.connect(); await cy.connect();
+    for (const [c, u] of [[cx, X], [cy, Y]]) { await c.query(`set role authenticated`); await c.query(`select set_config('request.jwt.claim.sub', $1, false)`, [u]); }
+    const r = await Promise.allSettled([cx.query(`select set_admin_active('${Y}', false, 'race')`), cy.query(`select set_admin_active('${X}', false, 'race')`)]);
+    await cx.end(); await cy.end();
+    const won = r.filter((x) => x.status === "fulfilled").length;
+    const errs = r.filter((x) => x.status === "rejected").map((x) => x.reason.message);
+    const active = (await q(`select count(*)::int n from profiles where role='super_admin' and is_active`))[0].n;
+    if (won === 1 && active === 1 && errs.every((e) => /last_super_admin|forbidden/.test(e))) okRounds++;
+    else console.log(`C20 round ${round}: won=${won} active=${active} ${errs}`);
+  }
+  check("C20: two Super Admins deactivating each other at once → exactly one wins, one stays active (8 rounds)", okRounds === 8, `${okRounds}/8`);
+}
+
 await admin.end();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
