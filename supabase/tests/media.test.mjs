@@ -161,6 +161,30 @@ r = await as(A, `select clear_my_avatar() x`);
 check("A removes its picture", r.ok && JSON.stringify(r.rows[0].x.old) === JSON.stringify([a1, a1t]), errOf(r));
 check("a deactivated user cannot set a picture", /forbidden/.test(errOf(await as(OFF, `select set_my_avatar('${a1}', '${a1t}')`))));
 
+// ═════════ 033 (6d): CMS logo in platform/ ═════════
+{
+  const pl = `platform/${u()}.webp`;
+  let r = await put(A, pl);
+  check("033: an Institution Admin cannot add a platform/ file", !r.ok, errOf(r));
+  r = await put(OFF, `platform/${u()}.webp`);
+  check("033: an inactive admin cannot add a platform/ file", !r.ok, errOf(r));
+  r = await put(SA, `platform/${u()}/x.webp`);
+  check("033: a platform/ name with a sub-folder is refused", !r.ok, errOf(r));
+  r = await put(SA, `platform/${u()}-pdf.png`);
+  check("033: a platform/ PNG is refused (webp / jpg only)", !r.ok, errOf(r));
+  r = await put(SA, pl);
+  check("033: the Super Admin adds a platform/ file", r.ok, errOf(r));
+  check("033: the Super Admin reads it", await sees(SA, pl));
+  check("033: every active Institution Admin reads it (A and B)", (await sees(A, pl)) && (await sees(B, pl)));
+  check("033: an inactive admin cannot read it", !(await sees(OFF, pl)));
+  check("033: anon cannot read it", !(await sees(null, pl, "anon")));
+  check("033: an Institution Admin cannot delete it", (await del(A, pl)) === 0);
+  check("033: …and it is still there", await exists(pl));
+  const pl2 = `platform/${u()}.jpg`;
+  check("033: a second platform/ file (jpg)", (await put(SA, pl2)).ok);
+  check("033: the Super Admin deletes it", (await del(SA, pl2)) === 1);
+}
+
 // ═════════ helpers are not callable by clients ═════════
 check("_media_exists is not callable by clients", !(await as(A, `select _media_exists('${f1}')`)).ok);
 check("_media_audit is not callable by clients", !(await as(A, `select _media_audit('${IA}', 'x', 'y', 'z')`)).ok);

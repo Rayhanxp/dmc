@@ -114,7 +114,8 @@ catch (e) { check("anon: institution_view refused", /permission denied/.test(e.m
 // ═════════ 2. the Super Admin writes nothing of an institution ═════════
 const TABLES = ["institutions", "profiles", "institution_admins", "classes", "students", "fee_types", "fee_assignments", "fee_obligations",
   "receipt_counters", "payments", "payment_allocations", "other_incomes", "expenses", "remittance_submissions", "remittance_approvals",
-  "remittance_reversals", "class_fees", "student_class_history", "fee_waivers", "bulk_requests", "finance_categories", "audit_logs"];
+  "remittance_reversals", "class_fees", "student_class_history", "fee_waivers", "bulk_requests", "finance_categories", "audit_logs",
+  "platform_settings"]; // 033 (6d)
 const snapshot = async () => {
   const out = {};
   for (const t of TABLES) out[t] = (await db.query(`select md5(coalesce(string_agg(x::text, '|' order by x::text), '')) h from ${t} x`)).rows[0].h;
@@ -134,7 +135,12 @@ const SA_OWN = new Set(["create_institution", "set_institution_status", "review_
   // deactivate / reactivate an admin (audited, never oneself, never the last active Super Admin). Tested in
   // superadmin-pages.test.mjs. It changes no institution data (students, money). link_super_admin is service-role
   // only and is checked below to be NOT callable by `authenticated`.
-  "set_admin_active"]);
+  "set_admin_active",
+  // 033 (6d, approved plan docs/plans/phase-6d-profile-settings.md, reduced scope): the Super Admin's own name (any
+  // admin may rename only themselves), the CMS logo (platform_settings, Super Admin only) and an institution's info
+  // (name, address, phone, EIIN, board code, year — never code, status or logo; option (a): Super Admin only).
+  // None touches students, fees or money; proven in the 033 block at the end of this file and in profile-settings.test.mjs.
+  "set_my_name", "set_platform_logo", "clear_platform_logo", "update_institution_info"]);
 const SA_EXCEPTION = new Set(["record_expense"]); // allowed only with paid_by = 'headquarters' (section 2b)
 // Every other writing function, called as the Super Admin with real arguments of institution A.
 const R = () => crypto.randomUUID();
@@ -275,6 +281,51 @@ check("032: SA refused fee_overview (not an institution's admin)", !r.ok && /for
 r = await as(SA, `select * from class_charge_history(25, 0)`);
 check("032: SA refused class_charge_history", !r.ok && /forbidden/.test(r.err), errOf(r));
 check("032: …and nothing changed", JSON.stringify(before6c) === JSON.stringify(await snapshot()));
+
+// ═════════ 033 (6d): the Super Admin's new writes change ONLY profiles, audit_logs, platform_settings, institutions ═════════
+// Deliberate (approved plan docs/plans/phase-6d-profile-settings.md). Each new function is run as the Super Admin with real
+// arguments; then every other table must be byte-for-byte the same, and in institutions only the info columns may differ.
+{
+  const instRows = async () => (await db.query(`select id, code, status, logo_path, logo_pdf_path from institutions order by id`)).rows;
+  const before33 = await snapshot();
+  const instBefore = await instRows();
+  const plogo = `platform/${R()}.webp`;
+  await db.exec(`insert into storage.objects (bucket_id, name) values ('media', '${plogo}')`);
+  const objBefore = (await db.query(`select count(*)::int n from storage.objects`)).rows[0].n;
+  r = await as(SA, `select set_my_name('Owner Renamed')`);
+  check("033: SA set_my_name (own name)", r.ok, errOf(r));
+  r = await as(SA, `select set_platform_logo('${plogo}')`);
+  check("033: SA set_platform_logo", r.ok, errOf(r));
+  r = await as(SA, `select clear_platform_logo()`);
+  check("033: SA clear_platform_logo", r.ok, errOf(r));
+  r = await as(SA, `select set_platform_logo('${plogo}')`);
+  check("033: SA set_platform_logo again", r.ok, errOf(r));
+  r = await as(SA, `select update_institution_info('${IA}', 'Inst A Renamed', 'প্রতিষ্ঠান ক', 'Dhaka', '01712 345678', '123456', null, 2001)`);
+  check("033: SA update_institution_info (institution A)", r.ok, errOf(r));
+  const after33 = await snapshot();
+  const changed33 = TABLES.filter((t) => before33[t] !== after33[t]).sort();
+  check("033: ONLY audit_logs, institutions, platform_settings, profiles changed", JSON.stringify(changed33)
+    === JSON.stringify(["audit_logs", "institutions", "platform_settings", "profiles"]), changed33.join(", "));
+  check("033: institutions: code, status and logo unchanged on every row", JSON.stringify(await instRows()) === JSON.stringify(instBefore));
+  check("033: no file was added or removed by the functions", (await db.query(`select count(*)::int n from storage.objects`)).rows[0].n === objBefore);
+  const prof = (await db.query(`select id, full_name from profiles where full_name = 'Owner Renamed'`)).rows;
+  check("033: only the Super Admin's own profile was renamed", prof.length === 1 && prof[0].id === SA, JSON.stringify(prof));
+  // The money / institution-data writes are still refused after the new functions exist (same calls as section 2).
+  const before33b = await snapshot();
+  for (const f of ["record_payment", "void_payment", "waive_obligation", "update_student", "set_class_fees", "charge_class_fee", "record_income", "record_expense"]) {
+    r = await as(SA, CALLS[f]);
+    check(`033: SA still refused: ${f}`, !r.ok && !/syntax error|does not exist/.test(r.err), errOf(r));
+  }
+  check("033: …and nothing changed", JSON.stringify(before33b) === JSON.stringify(await snapshot()));
+  // An Institution Admin cannot use the Super Admin's new functions.
+  r = await as(A, `select update_institution_info('${IA}', 'Renamed by IA', null, 'Dhaka', null, null, null, null)`);
+  check("033: IA refused update_institution_info (own institution too)", !r.ok && /forbidden/.test(r.err), errOf(r));
+  r = await as(A, `select clear_platform_logo()`);
+  check("033: IA refused clear_platform_logo", !r.ok && /forbidden/.test(r.err), errOf(r));
+  r = await as(A, `select set_platform_logo('${plogo}')`);
+  check("033: IA refused set_platform_logo", !r.ok && /forbidden/.test(r.err), errOf(r));
+  check("033: …and nothing changed", JSON.stringify(before33b) === JSON.stringify(await snapshot()));
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
