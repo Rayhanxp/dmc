@@ -1,5 +1,5 @@
 // Unit tests for scripts/lib/env-guard.mjs (docs/STAGING.md): synthetic data can only go to the staging project.
-import { dbRef, describeEnv, parseEnv, PRODUCTION_REF, projectRef, stagingProblems } from "../scripts/lib/env-guard.mjs";
+import { dbRef, describeEnv, parseEnv, PRODUCTION_REF, projectRef, serviceKeyProblems, stagingProblems } from "../scripts/lib/env-guard.mjs";
 
 let failed = 0, passed = 0;
 const eq = (got, want, label) => { const g = JSON.stringify(got), w = JSON.stringify(want); if (g === w) passed++; else { failed++; console.log("FAIL", label, "got", g, "want", w); } };
@@ -27,5 +27,15 @@ const parsed = parseEnv(`# comment\nKOSH_ENV=staging\nA="quoted"\n  B = x \n#C=1
 eq([parsed.KOSH_ENV, parsed.A, parsed.B, parsed.C], ["staging", "quoted", "x", undefined], "parseEnv");
 eq(describeEnv({ NEXT_PUBLIC_SUPABASE_URL: `https://${PRODUCTION_REF}.supabase.co`, KOSH_ENV: "staging" }).kind, "production", "production URL is production whatever KOSH_ENV says");
 eq(describeEnv(good).kind, "staging", "staging env");
+// service-role key (demo seed): a JWT names its project; it must be staging, never production
+const jwt = (claims) => ["eyJhbGciOiJIUzI1NiJ9", Buffer.from(JSON.stringify(claims)).toString("base64url"), "sig"].join(".");
+eq(serviceKeyProblems({ ...good, SUPABASE_SERVICE_ROLE_KEY: jwt({ ref: STG, role: "service_role" }) }), [], "staging service key passes");
+ok(serviceKeyProblems({ ...good, SUPABASE_SERVICE_ROLE_KEY: jwt({ ref: PRODUCTION_REF, role: "service_role" }) }).some((p) => /PRODUCTION/.test(p)), "production service key refused");
+ok(serviceKeyProblems({ ...good, SUPABASE_SERVICE_ROLE_KEY: jwt({ ref: "zzzzzzzzzzzzzzzzzzzz", role: "service_role" }) }).length, "other project's key refused");
+ok(serviceKeyProblems({ ...good, SUPABASE_SERVICE_ROLE_KEY: jwt({ ref: STG, role: "anon" }) }).length, "anon key refused");
+ok(serviceKeyProblems({ ...good, SUPABASE_SERVICE_ROLE_KEY: "" }).length, "missing key refused");
+ok(serviceKeyProblems({ ...good, SUPABASE_SERVICE_ROLE_KEY: "nonsense" }).length, "garbage key refused");
+eq(serviceKeyProblems({ ...good, SUPABASE_SERVICE_ROLE_KEY: "sb_secret_abc" }), [], "new-style secret key relies on the URL guard");
+ok(!serviceKeyProblems({ ...good, SUPABASE_SERVICE_ROLE_KEY: jwt({ ref: PRODUCTION_REF, role: "service_role" }) }).join(" ").includes("sig"), "never echoes the key");
 console.log(`env-guard: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

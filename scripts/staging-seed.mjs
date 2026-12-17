@@ -11,12 +11,22 @@
 // Everything it creates is obviously fake: one institution "SYN-901", students "Synthetic Student N" with codes SYN-…,
 // guardian phones 0170000xxxx. It writes in one transaction; running it again adds nothing (the institution exists).
 // It never prints a key or a connection string.
+//
+// Client demo (docs/STAGING-DEMO.md), same four guards, then:
+//   npm run staging:seed -- --demo                     dry run: checks, prints the plan, writes nothing
+//   npm run staging:seed -- --demo --confirm           3 synthetic institutions + demo accounts + months of history
+//   npm run staging:seed -- --demo-password all        sets the demo accounts' password from $DEMO_PASSWORD (never printed)
+//   npm run staging:seed -- --demo-totals              read-only: the numbers the dashboards should show
 import { existsSync, readFileSync } from "node:fs";
 import pg from "pg";
-import { dbRef, MARKER_SQL, parseEnv, stagingProblems } from "./lib/env-guard.mjs";
+import { dbRef, MARKER_SQL, parseEnv, serviceKeyProblems, stagingProblems } from "./lib/env-guard.mjs";
 
 const args = process.argv.slice(2);
 const confirm = args.includes("--confirm");
+const demo = args.includes("--demo");
+const demoTotalsOnly = args.includes("--demo-totals");
+const pwArg = args.indexOf("--demo-password");
+const demoPassword = pwArg >= 0 ? (args[pwArg + 1] ?? "") : null;
 const nArg = args.indexOf("--students");
 const students = nArg >= 0 ? Number(args[nArg + 1]) : 600;
 if (!Number.isInteger(students) || students < 1 || students > 20000) { console.error("--students must be 1 … 20000"); process.exit(2); }
@@ -39,6 +49,12 @@ if (local) {
   if (problems.length) { console.error(`Refusing (nothing written):\n - ${problems.join("\n - ")}`); process.exit(1); }
   target = `staging project ${dbRef(env.STAGING_DATABASE_URL)}`;
 }
+const demoMode = demo || demoTotalsOnly || demoPassword !== null;
+// The demo also uses the service-role key (Auth accounts): it must belong to the same staging project.
+if (demoMode && !local) {
+  const keyProblems = serviceKeyProblems(env);
+  if (keyProblems.length) { console.error(`Refusing (nothing written):\n - ${keyProblems.join("\n - ")}`); process.exit(1); }
+}
 
 const db = new pg.Client({ connectionString: env.STAGING_DATABASE_URL, ssl: local ? false : { rejectUnauthorized: false } });
 await db.connect();
@@ -48,8 +64,14 @@ try {
     console.error(`Refusing (nothing written): ${target} has no staging marker. Run docs/staging/staging-marker.sql there first — in STAGING only.`);
     process.exit(1);
   }
-  const existing = (await db.query(`select id from institutions where code = 'SYN-901'`)).rows[0];
   console.log(`Target: ${target} (marker ok)`);
+  if (demoMode) {
+    const { runDemo } = await import("./lib/demo-run.mjs");
+    const code = await runDemo({ db, env, local, confirm, totalsOnly: demoTotalsOnly, password: demoPassword });
+    await db.end().catch(() => {});
+    process.exit(code);
+  }
+  const existing = (await db.query(`select id from institutions where code = 'SYN-901'`)).rows[0];
   if (existing) { console.log("SYN-901 already exists: nothing to do (synthetic data is added once)."); process.exit(0); }
   console.log(`Plan: 1 institution SYN-901, 7 classes (templates), 4 fee categories (templates), ${students} synthetic students
       (90% active, 5% inactive, 5% graduated), this month's fees for active students.`);
