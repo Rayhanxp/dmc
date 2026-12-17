@@ -5,14 +5,16 @@ import { PageHeader } from "@/components/ui/feedback";
 import { DataTable, ListRow } from "@/components/ui/table";
 import { formatBDTFixed, sumMoney } from "@/lib/money";
 import type { Locale } from "@/i18n/config";
-import type { ClassRow, FeeTypeRow, SchoolSettings } from "@/lib/school-data";
-import { className, feeName, feeOtherName } from "./class-name";
+import type { ClassRow, SchoolSettings } from "@/lib/school-data";
+import { className } from "./class-name";
 import { MediaCard } from "@/components/media/media-card";
-import { ClassButton, ClassFeesButton, FeeTemplateButton, FeeTypeButton, TemplateButton } from "./school-dialogs";
+import { ClassButton, TemplateButton } from "./school-dialogs";
+import { btnClass } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icons";
 
 /**
- * Institution Admin → Settings (design/IA-Settings.dc.html): fee categories and classes, the two parts that work in
- * PR 5.1. Expense categories (PR 5.4), receipt (PR 5.3) and My profile (Phase 6) are listed as "soon", not clickable.
+ * Institution Admin → Settings (design/IA-Settings.dc.html): classes (create, rename, archive). Fee categories and each
+ * class's default fees moved to Fee management (/fees, 6c); a small card and the class rows link there. Expense categories (PR 5.4), receipt (PR 5.3) and My profile (Phase 6) are listed as "soon", not clickable.
  * Security links to the existing page. Pure view: every number comes from the loader (counts and dues from SQL).
  */
 export function SchoolSettingsView({ data, locale, media }: { data: SchoolSettings; locale: Locale;
@@ -22,10 +24,8 @@ export function SchoolSettingsView({ data, locale, media }: { data: SchoolSettin
   const tm = useTranslations("media");
   const tf = useTranslations("school.fees");
   const tk = useTranslations("school.classes");
-  const assigned = new Set(data.assignedFeeTypes);
   const feeById = new Map(data.feeTypes.map((f) => [f.id, f]));
   const classes = [...data.classes].sort((a, b) => Number(a.archived) - Number(b.archived));
-  const billing = (f: FeeTypeRow) => (f.frequency === "monthly" ? tf("monthly") : tf("oneTime"));
   const status = (on: boolean) => (on ? <Chip tone="ok">{tf("active")}</Chip> : <Chip tone="nt">{tf("archived")}</Chip>);
   /** "2 fees · ৳ 3,500.00 monthly" — the monthly sum is exact (paisa), one-time fees are only counted. */
   const feeSummary = (c: ClassRow) => {
@@ -33,6 +33,9 @@ export function SchoolSettingsView({ data, locale, media }: { data: SchoolSettin
     const monthly = c.fees.filter((x) => feeById.get(x.feeTypeId)?.frequency === "monthly").map((x) => x.amount);
     return <span>{tk("feeCount", { n: c.fees.length })}{monthly.length > 0 && <> · <span className="num nw">{formatBDTFixed(sumMoney(monthly))}</span> {tk("perMonth")}</>}</span>;
   };
+  /** The class's default fees are edited on /fees (6c); the same dialog opens there. */
+  const feesLink = (r: ClassRow) => (r.archived ? null
+    : <Link href="/fees" className={btnClass({ size: "sm" })} aria-label={tk("feesAria", { name: className(r, locale) })}>{tk("fees")}</Link>);
   const soon = (label: string) => <span className="set-soon" aria-disabled="true">{label} <Chip tone="nt">{t("soon")}</Chip></span>;
 
   return (
@@ -40,7 +43,7 @@ export function SchoolSettingsView({ data, locale, media }: { data: SchoolSettin
       <PageHeader title={t("title")} sub={t("sub")} />
       <div className="set-grid">
         <nav className="set-nav" aria-label={t("sections")}>
-          <Link href="#fees">{t("feeCategories")}</Link>
+          <Link href="/fees?tab=categories">{t("feeCategories")}</Link>
           <Link href="#classes">{t("classes")}</Link>
           {soon(t("expenseCategories"))}
           {soon(t("receipts"))}
@@ -50,25 +53,12 @@ export function SchoolSettingsView({ data, locale, media }: { data: SchoolSettin
           <Link href="/account/security">{t("security")}</Link>
         </nav>
         <div className="set-body">
-          <section className="cd clip" id="fees" aria-labelledby="set-fees">
-            <div className="hd wrap">
-              <div><div className="ch1" id="set-fees">{tf("title")}</div><div className="sub">{tf("sub")}</div></div>
-              <div className="hd-actions"><FeeTemplateButton templates={data.feeTemplates} existing={data.feeTypes} /><FeeTypeButton /></div>
+          <section className="cd fm-moved" id="fees" aria-labelledby="set-fees">
+            <div className="fm-moved-in">
+              <Icon name="receipt" />
+              <div><div className="ch1" id="set-fees">{tf("title")}</div><div className="sub">{t("feesMoved")}</div></div>
             </div>
-            <DataTable caption={tf("title")} rows={data.feeTypes} rowKey={(r) => r.id}
-              state={data.feeTypes.length === 0 ? { kind: "empty", icon: "receipt", title: tf("empty"), hint: tf("emptyHint") } : undefined}
-              columns={[
-                { key: "n", header: tf("colName"), rowHeader: true, cell: (r) => {
-                  const other = feeOtherName(r, locale);
-                  return <div><b>{feeName(r, locale)}</b>{other && <div className="hint" lang={locale === "bn" ? "en" : "bn"}>{other}</div>}</div>;
-                } },
-                { key: "b", header: tf("colBilling"), cell: (r) => <>{billing(r)}{r.admissionOnly && <div><Chip tone="pr">{tf("admissionOnly")}</Chip></div>}</> },
-                { key: "d", header: tf("colDefault"), align: "right", cell: (r) => <span className="num nw">{formatBDTFixed(r.amount)}</span> },
-                { key: "s", header: tf("colStatus"), cell: (r) => status(r.active) },
-                { key: "a", header: <span className="sr-only">{tf("edit")}</span>, align: "right", width: "90px", cell: (r) => <FeeTypeButton row={r} assigned={assigned.has(r.id)} /> },
-              ]}
-              mobile={(r) => <ListRow title={feeName(r, locale)} meta={<>{billing(r)}{r.admissionOnly ? <> · {tf("admissionOnly")}</> : null} · <span className="num nw">{formatBDTFixed(r.amount)}</span> · {r.active ? tf("active") : tf("archived")}</>}
-                end={<FeeTypeButton row={r} assigned={assigned.has(r.id)} />} />} />
+            <Link href="/fees?tab=categories" className={btnClass({})}>{t("feesOpen")}<Icon name="arrowright" /></Link>
           </section>
 
           <section className="cd clip" id="classes" aria-labelledby="set-classes">
@@ -90,12 +80,12 @@ export function SchoolSettingsView({ data, locale, media }: { data: SchoolSettin
                 { key: "f", header: tk("colFees"), cell: feeSummary },
                 { key: "st", header: tf("colStatus"), cell: (r) => status(!r.archived) },
                 { key: "a", header: <span className="sr-only">{tk("edit")}</span>, align: "right", width: "150px",
-                  cell: (r) => <div className="row-actions"><ClassFeesButton row={r} feeTypes={data.feeTypes} /><ClassButton row={r} /></div> },
+                  cell: (r) => <div className="row-actions">{feesLink(r)}<ClassButton row={r} /></div> },
               ]}
               mobile={(r) => <ListRow title={className(r, locale)}
                 meta={<>{tk("studentsTitle", { a: r.activeStudents, n: r.totalStudents })} · <span className="num nw">{formatBDTFixed(r.outstanding)}</span> {tk("due")}
                   <br />{feeSummary(r)}{r.archived ? <> · {tf("archived")}</> : null}</>}
-                end={<div className="row-actions"><ClassFeesButton row={r} feeTypes={data.feeTypes} /><ClassButton row={r} /></div>} />} />
+                end={<div className="row-actions">{feesLink(r)}<ClassButton row={r} /></div>} />} />
             <p className="hint sec-note">{tk("note")}</p>
           </section>
           {media && <MediaCard kind="logo" name={media.instName} src={media.logo} />}

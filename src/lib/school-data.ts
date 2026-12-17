@@ -19,7 +19,6 @@ export type TemplateRow = { key: string; name: string; name_bn: string; level: s
 export type FeeTemplateRow = { key: string; name: string; name_bn: string; frequency: Frequency; admission_only: boolean };
 export type SchoolSettings = {
   feeTypes: FeeTypeRow[]; classes: ClassRow[]; templates: TemplateRow[]; feeTemplates: FeeTemplateRow[];
-  /** Categories some student has (billing locked). */ assignedFeeTypes: string[];
 };
 
 const money = (v: unknown) => sumMoney([v as string | number | null | undefined]);
@@ -30,14 +29,13 @@ function must<T>(r: { data: T | null; error: { message: string } | null }, what:
 }
 
 export async function loadSchoolSettings(sb: SupabaseClient): Promise<SchoolSettings> {
-  const [ft, cl, sum, tp, fs] = await Promise.all([
+  const [ft, cl, sum, tp] = await Promise.all([
     sb.from("fee_types").select("id, name, name_bn, frequency, default_amount, is_active, admission_only, template_key")
       .neq("frequency", "opening_balance").order("is_active", { ascending: false }).order("name").limit(200),
     sb.from("classes").select("id, name, name_bn, level, sort_order, archived_at, class_fees(fee_type_id, amount)")
       .order("sort_order").order("name").limit(300),
     sb.rpc("class_summary"),
     sb.rpc("school_templates"),
-    sb.rpc("fee_type_summary"),
   ]);
   type FT = { id: string; name: string; name_bn: string | null; frequency: Frequency; default_amount: string; is_active: boolean;
     admission_only: boolean; template_key: string | null };
@@ -59,6 +57,5 @@ export async function loadSchoolSettings(sb: SupabaseClient): Promise<SchoolSett
     }),
     templates: tpl?.classes ?? [],
     feeTemplates: tpl?.fees ?? [],
-    assignedFeeTypes: must<{ fee_type_id: string; students: number }[]>(fs, "fee_type_summary").filter((x) => x.students > 0).map((x) => x.fee_type_id),
   };
 }

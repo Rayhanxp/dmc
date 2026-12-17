@@ -1130,7 +1130,9 @@
       "receipts": "Receipts",
       "myProfile": "My profile",
       "security": "Security",
-      "soon": "Soon"
+      "soon": "Soon",
+      "feesMoved": "Fee categories and each class's default fees are now in Fee management.",
+      "feesOpen": "Open fee management"
     },
     "fees": {
       "title": "Fee categories",
@@ -1246,7 +1248,7 @@
       "feesSaved": "Default fees saved",
       "feeAmountAria": "Amount for {name}",
       "feesNoCategories": "Add a fee category first (Fee categories, above).",
-      "feesNote": "Changing these never changes what any student already owes. They apply when a student is admitted, changes class or is promoted.",
+      "feesNote": "Only new admissions and class changes use these amounts. Students already in this class keep their own fees: change one student's fee on their profile. Nothing already due ever changes.",
       "templateTitle": "Add classes from template",
       "templateSub": "Tick the standard classes your institution teaches. You can rename or archive them later.",
       "templateAdd": "{n, plural, =0 {Add} one {Add {n} class} other {Add {n} classes}}",
@@ -2656,5 +2658,68 @@
       "onTitle": "Reactivate {name}?",
       "onBody": "They can sign in again with their password."
     }
+  },
+  "feeMgmt": {
+    "title": "Fee management",
+    "sub": "Fee categories, each class's default fees and one-time charges, in one place.",
+    "kpiCategories": "Fee categories",
+    "kpiCategoriesSub": "{m} monthly · {o} one-time (active)",
+    "kpiMonthly": "Monthly fees this month",
+    "kpiMonthlySub": "{month} · active students' own amounts",
+    "kpiDifferent": "Different from class default",
+    "kpiDifferentSub": "Active students paying another monthly amount",
+    "tabsLabel": "Fee management sections",
+    "tab": {
+      "classes": "Fees by class",
+      "categories": "Fee categories",
+      "charges": "One-time charge"
+    },
+    "differentAria": "{count, plural, one {{count} student} other {{count} students}} in {name} pay a different amount: open the students list",
+    "differentN": "{count, plural, one {{count} student} other {{count} students}}",
+    "classRule": "A class's default fees are used only for new admissions and class changes. Changing them never changes the fees of students already in the class, and nothing already due ever changes. To change one student's fee, open their profile.",
+    "noClasses": "No classes yet",
+    "noClassesHint": "Add classes in Settings, then set their default fees here.",
+    "col": {
+      "class": "Class",
+      "perStudent": "Monthly / student",
+      "students": "Active students",
+      "monthTotal": "This month",
+      "different": "Different amount",
+      "classesUsing": "Classes",
+      "activeStudents": "Active students",
+      "date": "Date",
+      "category": "Category",
+      "month": "Month",
+      "each": "Each",
+      "total": "Total",
+      "by": "By"
+    },
+    "noFees": "No default fees",
+    "mobileSummary": "{count, plural, one {{count} active student} other {{count} active students}}",
+    "perMonth": "a month",
+    "studentsTitle": "{a} active students have it now · {n} students ever",
+    "mobileUse": "{count, plural, one {{count} class} other {{count} classes}} · {s} active students",
+    "templatesTitle": "Templates",
+    "templatesSub": "Standard categories you can add in one step (\"Add from template\" above). One already added is not added again.",
+    "templateAdded": "Added",
+    "templateNotAdded": "Not added",
+    "rulesTitle": "Rules",
+    "rules": {
+      "classDefault": "A class default applies only to new admissions and class changes; current students keep their own fees.",
+      "student": "A student's own monthly fee changes from next month, on their profile. Months already charged never change.",
+      "admission": "An admission-only fee is charged only at admission, never to a whole class.",
+      "oneTime": "A one-time fee can be charged to a class for this month or one of the next 11 months, never a past month. Charging the same month again skips students who already have it.",
+      "billing": "Monthly or one-time cannot change once any student has the category.",
+      "archive": "Archiving a category stops new use; students who have it keep it and nothing already due changes."
+    },
+    "section": "Section {s}",
+    "chargeTitle": "Charge a one-time fee to a class",
+    "chargeSub": "Exam or form fill-up fee for every active student of a class. Preview first; nothing is charged until you confirm.",
+    "recentTitle": "Recent charges",
+    "recentSub": "From the audit log, newest first. Amounts are as charged.",
+    "noCharges": "No class charges yet",
+    "noChargesHint": "Charges made with \"Charge a class\" appear here.",
+    "mobileStudents": "{count, plural, one {{count} student} other {{count} students}}",
+    "showing": "Showing {from}–{to} of {total}"
   }
 }

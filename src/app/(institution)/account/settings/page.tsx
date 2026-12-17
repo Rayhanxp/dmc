@@ -13,7 +13,8 @@ export async function generateMetadata() {
   return { title: `CMS · ${(await getTranslations("school.settings"))("title")}` };
 }
 
-// Queries: layout (institution) + 5 here in one parallel wave = 6 (rule 12), plus the cached session.
+// Queries: layout (institution) + 4 here in one parallel wave = 5 (rule 12), plus the cached session. (6c: fee categories
+// moved to /fees, so fee_type_summary is no longer read here.)
 // Logo + profile picture reuse the layout's institution row and signed URLs (React cache): 0 extra queries.
 // Every list is small and capped (fee categories ≤ 200, classes ≤ 300, templates 7); counts and dues come from SQL.
 export default async function Page() {

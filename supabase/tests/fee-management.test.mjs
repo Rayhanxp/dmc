@@ -85,6 +85,7 @@ check("KPI: students with a different amount = 1 (s2)", o.kpi.different === 1, J
 const cls = Object.fromEntries(o.classes.map((c) => [c.class_id, c]));
 check("classes: only the 2 not-archived classes", o.classes.length === 2 && cls[c9] && cls[c10] && !cls[cOld], JSON.stringify(o.classes));
 check("Class 9: 2 active, 1 different, 2200.00 a month", cls[c9]?.active_students === 2 && cls[c9]?.different === 1 && cls[c9]?.monthly_total === "2200.00", JSON.stringify(cls[c9]));
+check("sections: active students' sections only (A; s3 in B is inactive)", JSON.stringify(o.sections) === '["A"]', JSON.stringify(o.sections));
 check("Class 10: 1 active, 0 different, 1200.00", cls[c10]?.active_students === 1 && cls[c10]?.different === 0 && cls[c10]?.monthly_total === "1200.00", JSON.stringify(cls[c10]));
 let ft = Object.fromEntries(o.fee_types.map((f) => [f.fee_type_id, f]));
 check("fee types: all 5 of A listed (archived included for the table), no Previous balance", o.fee_types.length === 5 && ft[old], JSON.stringify(o.fee_types));

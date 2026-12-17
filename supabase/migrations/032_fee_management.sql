@@ -16,6 +16,7 @@
 --   classes[]           : per NOT archived class: active students, students with a different amount, monthly total
 --   fee_types[]         : per category (archived included, for the table): students ever assigned (same as
 --                         fee_type_summary, which decides whether billing may change) and active students with it now
+--   sections[]          : the active students' sections (≤ 100), for the one-time charge dialog — so /fees needs no extra query
 create or replace function fee_overview() returns jsonb
 language plpgsql stable security invoker set search_path = public as $$
 declare
@@ -66,7 +67,9 @@ begin
     'classes', coalesce((select jsonb_agg(jsonb_build_object('class_id', id, 'active_students', active_students,
                  'different', different, 'monthly_total', monthly_total::numeric(14,2)::text)) from cls), '[]'),
     'fee_types', coalesce((select jsonb_agg(jsonb_build_object('fee_type_id', id, 'students', students,
-                 'active_students', active_students)) from fts), '[]'))
+                 'active_students', active_students)) from fts), '[]'),
+    'sections', coalesce((select jsonb_agg(section order by section) from (select distinct s.section from students s
+                 where s.institution_id = v_inst and s.status = 'active' and s.section is not null limit 100) y), '[]'))
     into v;
   return v;
 end $$;
