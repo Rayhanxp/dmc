@@ -15,14 +15,14 @@ export const metadata = { title: "CMS · Student dues preview (dev)" };
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { v = "list" } = await searchParams;
   const locale = (await getLocale()) as Locale;
-  const p: DuesParams = { classId: null, section: null, status: "all", month: v === "month" ? "2026-11" : null, sort: "amount", page: 1 };
+  const p: DuesParams = { classId: null, status: "all", month: v === "month" ? "2026-11" : null, sort: "amount", page: 1 };
   const data = v === "empty" ? { rows: [], total: 0, totalDue: "0.00", oldest: null }
     : v === "month" ? { ...LIST, total: 96, totalDue: "141500.00", oldest: "2026-11-01", rows: LIST.rows.map((r) => ({ ...r, outstanding: "1500.00", dueItems: 1, oldestDue: "2026-11-01" })) } : LIST;
   const opening = v === "oclass" ? OPENING_CLASS : v === "ocsv" ? OPENING_CSV : v === "ook" ? OPENING_OK : null;
   return (
     <NavPathOverride path="/dues"><InstitutionShell {...institutionNav(await getTranslations("nav"))} institution={{ name: "Dhaka Management College", code: "DMC-001" }}
       user={{ name: "Kamal Hossain", role: "Institution Admin", email: "admin@example.com" }}>
-      {opening ? <OpeningBulk classes={CLASSES} sections={["A", "B"]} sample={opening} />
+      {opening ? <OpeningBulk classes={CLASSES} sample={opening} />
         : <DuesView data={data} p={p} opts={OPTS} locale={locale} basePath="/dev/ui/ia-dues" />}
     </InstitutionShell></NavPathOverride>
   );

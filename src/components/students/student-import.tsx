@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { formatStudentNo } from "@/lib/student-no";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -64,7 +65,10 @@ export function StudentImport({ classes, sample }: { classes: Cls[]; sample?: Im
     try {
       const r = await runImport({ rows, note, total: preview.total, pastOk, requestId });
       if (r.error) { setRes(r); if (r.stale) setPreview(null); return; }
-      if (r.ok) { toast.show({ tone: "ok", title: r.ok }); setRes({ ok: r.ok }); }
+      if (r.ok) {
+        const ids = r.done?.firstNo && r.done.lastNo ? ` ${t("idRange", { first: formatStudentNo(r.done.firstNo), last: formatStudentNo(r.done.lastNo) })}` : "";
+        toast.show({ tone: "ok", title: r.ok }); setRes({ ok: `${r.ok}${ids}` as ImportResult["ok"] });
+      }
       setPreview(null); setSure(false); setPastOk(false); setCsv("");
       router.refresh();
     } catch (e) { fail(e); } finally { setBusy(false); }
@@ -119,6 +123,7 @@ export function StudentImport({ classes, sample }: { classes: Cls[]; sample?: Im
             <input type="file" accept=".csv,text/csv,text/plain" className="sr-only" onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ""; }} /></label>
           {headerProblem && <Notice tone="er">{t("missingColumns", { cols: parsed.missing.map((m) => t(`field.${m}`)).join(", ") })}</Notice>}
           {parsed.unknown.length > 0 && !headerProblem && <p className="hint">{t("unknownColumns", { cols: parsed.unknown.join(", ") })}</p>}
+          {parsed.ignored.length > 0 && <Notice tone="wn">{t("ignoredColumns", { cols: parsed.ignored.join(", ") })}</Notice>}
         </div>
         <div className="ob-foot">
           <span className="hint">{tooMany ? t("tooMany", { n: rows.length, max: MAX_ROWS }) : t("rowsReady", { count: rows.length })}</span>
@@ -131,6 +136,7 @@ export function StudentImport({ classes, sample }: { classes: Cls[]; sample?: Im
           <div className="hd"><h2 className="ch1">{t("step2")}</h2>
             <span className="hint">{t("summary", { new: preview.new, existing: preview.existing, errors: preview.errors })}</span></div>
           {preview.errors > 0 && <div className="pad-x"><Notice tone="er">{t("fixFirst", { count: preview.errors })}</Notice></div>}
+          {preview.unkeyed > 0 && <div className="pad-x"><Notice tone="wn">{t("unkeyed", { count: preview.unkeyed })}</Notice></div>}
           <div className="ob-scroll">
             <table className="t ob-tbl si-tbl">
               <caption className="sr-only">{t("previewCaption")}</caption>
@@ -142,9 +148,11 @@ export function StudentImport({ classes, sample }: { classes: Cls[]; sample?: Im
                   <tr key={r.line} className={r.error ? "is-err" : r.existing ? "is-off" : ""}>
                     <td className="num hint ob-line">{r.line}</td>
                     <th scope="row">{r.name ? <b>{r.name}</b> : <span className="hint">—</span>}
-                      <div className="hint num">{r.existing ? t("alreadyThere") : r.code ?? t("autoCode")}{r.phone ? ` · ${r.phone}` : ""}</div></th>
-                    <td>{r.classId ? className({ name: r.className ?? "", name_bn: r.classNameBn }, locale) : <span className="hint">—</span>}
-                      <div className="hint num">{[r.section, r.roll ? t("roll", { r: r.roll }) : null].filter(Boolean).join(" · ")}</div></td>
+                      <div className="hint">{[r.existing ? t("alreadyThere") : null, r.fatherName ? t("fatherShort", { name: r.fatherName }) : null,
+                        r.code ? t("oldNoShort", { n: r.code }) : null].filter(Boolean).join(" · ")}</div>
+                      {(r.studentPhone || r.phone) && <div className="hint num">{[r.studentPhone, r.phone].filter(Boolean).join(" · ")}</div>}
+                      {r.unkeyed && !r.error && !r.existing && <div className="hint wn-t">{t("unkeyedRow")}</div>}</th>
+                    <td>{r.classId ? className({ name: r.className ?? "", name_bn: r.classNameBn }, locale) : <span className="hint">—</span>}</td>
                     <td className="num nw">{month(r.feeStart)}{r.pastMonths > 0 && !r.existing && !r.error && <div className="hint">{t("pastBadge", { count: r.pastMonths })}</div>}</td>
                     <td className="ta-r num nw ob-amt">{r.perMonth && r.perMonth !== "0.00" ? formatBDTFixed(r.perMonth) : "—"}</td>
                     <td className="ta-r num nw">{r.previousBalance ? formatBDTFixed(r.previousBalance) : "—"}</td>

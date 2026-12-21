@@ -33,7 +33,7 @@ export async function GET(req: Request) {
   const d: ReceiptData = {
     institution: { name: "Sample Business Management College", address: "Station Road, Valuka, Mymensingh (2nd floor)", phone: "01700-000000", eiin: "000000" },
     receiptNo: "SMP-000-2026-000123", dateText: "16 Dec 2026, 10:30",
-    student: { name: "নুসরাত জাহান ক্ষমা", code: "2026-0012", className: "11 (HSC BMT)", section: "A", roll: "12", status: grad ? "Graduated student" : null },
+    student: { name: "নুসরাত জাহান ক্ষমা", code: "01-26-0012", className: "11 (HSC BMT)", status: grad ? "Graduated student" : null },
     lines: many
       ? months.map((m) => ({ label: "Monthly Tuition Fee", period: `${m} 2026`, amount: "1500.00", part: false }))
       : [{ label: "Monthly Tuition Fee", period: "Oct 2026", amount: "800.00", part: false },

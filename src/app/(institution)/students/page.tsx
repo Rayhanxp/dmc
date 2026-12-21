@@ -14,7 +14,7 @@ export async function generateMetadata() {
 }
 
 // Queries: layout (institution) + 4 here in one parallel wave = 5 (rule 12): one page of students with total and dues
-// (student_list), status counts + sections (student_filters), open classes with default fees, active fee categories.
+// (student_list), status counts (student_filters), open classes with default fees, active fee categories.
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await requireRole("institution_admin");
   const p = readListParams(await searchParams);

@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import type { Locale } from "@/i18n/config";
 import { formatDate, formatMonth, institutionName } from "@/i18n/format";
 import { compareMoney, sumMoney } from "@/lib/money";
+import { formatStudentNo } from "@/lib/student-no";
 
 // Reports (Phase 4c). Every total comes from SQL (migration 017), every list is one page from the database
 // (performance rules B1/B2). Exports read 1000 rows at a time up to EXPORT_MAX and say so when they stop.
@@ -100,7 +101,7 @@ export async function monthly(sb: SupabaseClient, from: string, to: string, inst
   return { months: rows.filter((r) => r.month), total };
 }
 
-const PAY_SELECT = "id, receipt_no, paid_at, amount, method, status, institutions(name, name_bn, code), students(student_code, full_name)";
+const PAY_SELECT = "id, receipt_no, paid_at, amount, method, status, institutions(name, name_bn, code), students(student_no, full_name)";
 function paymentsQuery(sb: SupabaseClient, p: ReportParams, count: boolean) {
   let q = sb.from("payments").select(PAY_SELECT, count ? { count: "exact" } : undefined)
     .gte("paid_at", dhakaStart(p.from)).lt("paid_at", dhakaStart(addMonths(p.to, 1)));
@@ -109,13 +110,13 @@ function paymentsQuery(sb: SupabaseClient, p: ReportParams, count: boolean) {
 }
 const toPayment = (r: Record<string, unknown>): PaymentRow => {
   const i = (r.institutions ?? {}) as { name?: string; name_bn?: string | null; code?: string };
-  const s = (r.students ?? {}) as { student_code?: string; full_name?: string };
+  const s = (r.students ?? {}) as { student_no?: string; full_name?: string };
   return { id: r.id as string, receiptNo: (r.receipt_no as string) ?? "", paidAt: r.paid_at as string,
-    inst: { name: i.name ?? "", name_bn: i.name_bn ?? null, code: i.code ?? "" }, studentCode: s.student_code ?? "", student: s.full_name ?? "",
+    inst: { name: i.name ?? "", name_bn: i.name_bn ?? null, code: i.code ?? "" }, studentCode: formatStudentNo(s.student_no), student: s.full_name ?? "",
     method: r.method as string, amount: money(r.amount), status: r.status === "voided" ? "voided" : "confirmed" };
 };
 
-const DUES_SELECT = "student_id, outstanding, total_due, total_paid, oldest_unpaid_month, institutions:institution_id(name, name_bn, code), students:student_id(student_code, full_name, classes(name))";
+const DUES_SELECT = "student_id, outstanding, total_due, total_paid, oldest_unpaid_month, institutions:institution_id(name, name_bn, code), students:student_id(student_no, full_name, classes(name))";
 function duesQuery(sb: SupabaseClient, p: ReportParams, count: boolean) {
   let q = sb.from("v_student_dues").select(DUES_SELECT, count ? { count: "exact" } : undefined).gt("outstanding", 0);
   if (p.inst) q = q.eq("institution_id", p.inst);
@@ -123,9 +124,9 @@ function duesQuery(sb: SupabaseClient, p: ReportParams, count: boolean) {
 }
 const toDues = (r: Record<string, unknown>): DuesRow => {
   const i = (r.institutions ?? {}) as { name?: string; name_bn?: string | null; code?: string };
-  const s = (r.students ?? {}) as { student_code?: string; full_name?: string; classes?: { name?: string } | null };
+  const s = (r.students ?? {}) as { student_no?: string; full_name?: string; classes?: { name?: string } | null };
   return { id: r.student_id as string, inst: { name: i.name ?? "", name_bn: i.name_bn ?? null, code: i.code ?? "" },
-    studentCode: s.student_code ?? "", student: s.full_name ?? "", className: s.classes?.name ?? null,
+    studentCode: formatStudentNo(s.student_no), student: s.full_name ?? "", className: s.classes?.name ?? null,
     totalDue: money(r.total_due), totalPaid: money(r.total_paid), outstanding: money(r.outstanding),
     oldest: r.oldest_unpaid_month ? String(r.oldest_unpaid_month).slice(0, 7) : null };
 };

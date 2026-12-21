@@ -19,7 +19,7 @@ import { STUDENT_STATUSES } from "@/lib/validators/students";
 // filter. Actions: collect (per row), CSV export of every matching row, many previous balances at once.
 
 type Cls = { id: string; name: string; name_bn: string | null };
-export type DuesOptions = { classes: Cls[]; sections: string[]; /** "YYYY-MM", newest first */ months: string[] };
+export type DuesOptions = { classes: Cls[]; /** "YYYY-MM", newest first */ months: string[] };
 
 export function DuesView({ data, p, opts, locale, basePath = "/dues" }: {
   data: DuesList; p: DuesParams; opts: DuesOptions; locale: Locale; basePath?: string;
@@ -29,8 +29,7 @@ export function DuesView({ data, p, opts, locale, basePath = "/dues" }: {
   const byId = new Map(opts.classes.map((c) => [c.id, c]));
   const cls = (r: DuesRow) => {
     const c = r.classId ? byId.get(r.classId) : undefined;
-    return [c ? className(c, locale) : r.classId ? t("archivedClass") : null, r.section ? t("section", { s: r.section }) : null,
-      r.roll ? t("roll", { r: r.roll }) : null].filter(Boolean).join(" · ") || null;
+    return c ? className(c, locale) : r.classId ? t("archivedClass") : null;
   };
   const month = (d: string | null) => (d ? formatMonth(d.slice(0, 7), locale) : "—");
   const params = duesQuery(p);
@@ -64,12 +63,6 @@ export function DuesView({ data, p, opts, locale, basePath = "/dues" }: {
           <select className="in" name="class" defaultValue={p.classId ?? ""}>
             <option value="">{t("allClasses")}</option>
             {opts.classes.map((c) => <option key={c.id} value={c.id}>{className(c, locale)}</option>)}
-          </select>
-        </label>
-        <label className="fl"><span className="flb">{t("sectionLabel")}</span>
-          <select className="in" name="section" defaultValue={p.section ?? ""}>
-            <option value="">{t("allSections")}</option>
-            {opts.sections.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
         <label className="fl"><span className="flb">{t("status")}</span>
@@ -108,8 +101,8 @@ export function DuesView({ data, p, opts, locale, basePath = "/dues" }: {
               <div className="st-who"><Avatar name={r.name} /><div><Link href={`/students/${r.id}`} className="lnk"><b>{r.name}</b></Link> {chip(r)}
                 <div className="hint num">{r.code}</div></div></div>) },
             { key: "c", header: t("colClass"), cell: (r) => cls(r) ?? <span className="hint">—</span> },
-            { key: "g", header: t("colGuardian"), cell: (r) => (r.guardianName || r.guardianPhone
-              ? <div>{r.guardianName}{r.guardianPhone && <div className="hint num">{r.guardianPhone}</div>}</div> : <span className="hint">—</span>) },
+            { key: "g", header: t("colFamily"), cell: (r) => (r.fatherName || r.studentPhone || r.guardianPhone
+              ? <div>{r.fatherName}{(r.studentPhone || r.guardianPhone) && <div className="hint num">{r.studentPhone ?? r.guardianPhone}</div>}</div> : <span className="hint">—</span>) },
             { key: "o", header: t("colOldest"), cell: (r) => <div><span className="nw">{month(r.oldestDue)}</span><div className="hint nw">{t("items", { count: r.dueItems })}</div></div> },
             { key: "l", header: t("colLastPayment"), cell: (r) => (r.lastPaidAt ? <span className="nw">{formatDate(r.lastPaidAt, locale)}</span> : <span className="hint">{t("never")}</span>) },
             { key: "d", header: p.month ? t("colDueMonth") : t("colDue"), align: "right", cell: (r) => <span className="num nw due">{formatBDTFixed(r.outstanding)}</span> },
@@ -118,7 +111,7 @@ export function DuesView({ data, p, opts, locale, basePath = "/dues" }: {
           ]}
           mobile={(r) => (
             <Link href={collect(r)} className="li-link" aria-label={t("collectFrom", { name: r.name })}>
-              <ListRow lead={<Avatar name={r.name} size="lg" />} title={<>{r.name} {chip(r)}</>} meta={cls(r) ?? r.code}
+              <ListRow lead={<Avatar name={r.name} size="lg" />} title={<>{r.name} {chip(r)}</>} meta={[r.code, cls(r)].filter(Boolean).join(" · ")}
                 end={<><span className="num nw due">{formatBDTFixed(r.outstanding)}</span><div className="hint nw">{t("oldestShort", { month: month(r.oldestDue) })}</div></>} />
             </Link>
           )} />

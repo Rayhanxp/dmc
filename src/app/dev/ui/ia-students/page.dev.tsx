@@ -13,8 +13,8 @@ export const metadata = { title: "CMS · Students preview (dev)" };
 // ?v=dues: "With dues only". ?v=none: a new institution (no students). ?v=nomatch: a search with no result. ?v=charge: "Charge a class" opens with a sample preview.
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const v = (await searchParams).v;
-  const p: ListParams = { q: v === "nomatch" ? "zzz" : null, classId: null, section: null, status: "active", duesOnly: v === "dues", page: 1 };
-  const data = v === "none" ? { ...LIST, rows: [], total: 0, counts: { active: 0, inactive: 0, graduated: 0 }, sections: [] }
+  const p: ListParams = { q: v === "nomatch" ? "zzz" : null, classId: null, status: "active", duesOnly: v === "dues", page: 1 };
+  const data = v === "none" ? { ...LIST, rows: [], total: 0, counts: { active: 0, inactive: 0, graduated: 0 } }
     : v === "nomatch" ? { ...LIST, rows: [], total: 0 }
     : v === "dues" ? { ...LIST, rows: LIST.rows.filter((r) => r.outstanding !== "0.00"), total: 41 } : LIST;
   return (

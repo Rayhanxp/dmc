@@ -6,7 +6,9 @@ const opt = (s: z.ZodString) => s.optional().or(z.literal("")).transform((v) => 
 /** Institution profile. Code is set once (immutable in the DB). Name, code and address are required. */
 export const institutionSchema = z.object({
   name: z.string().trim().min(3, "validation.nameMin").max(120, "validation.tooLong"),
-  code: z.string().trim().toUpperCase().regex(/^[A-Z]{2,5}-\d{3}$/, "validation.institutionCode"),
+  code: z.string().trim().toUpperCase().regex(/^[A-Z]{2,5}-\d{3}$/, "validation.institutionCode")
+    // 035: the number becomes the first two digits of every student ID (01–99).
+    .refine((c) => { const n = Number(c.slice(-3)); return n >= 1 && n <= 99; }, "validation.institutionCodeNumber"),
   address: z.string().trim().min(3, "validation.addressRequired").max(200, "validation.tooLong"),
   nameBn: opt(z.string().trim().max(120, "validation.tooLong")),
   phone: opt(z.string().trim().regex(/^\+?[0-9][0-9 -]{5,19}$/, "validation.phone")),

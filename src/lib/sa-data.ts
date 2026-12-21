@@ -1,4 +1,5 @@
 import "server-only";
+import { formatStudentNo } from "@/lib/student-no";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sumMoney } from "@/lib/money";
 import { signMedia } from "@/lib/media/sign";
@@ -24,8 +25,8 @@ const institutionOptions = (sb: SupabaseClient) =>
 
 // ───────── 1. Students ─────────
 export type SaStudentRow = {
-  id: string; institutionId: string; institution: { name: string; name_bn: string | null; code: string }; code: string; name: string;
-  className: string | null; classNameBn: string | null; section: string | null; roll: number | null; status: StudentStatus;
+  id: string; institutionId: string; institution: { name: string; name_bn: string | null; code: string }; /** formatted student ID (035) */ code: string; name: string;
+  className: string | null; classNameBn: string | null; status: StudentStatus;
   outstanding: string; lastPaidAt: string | null; photo: string | null;
 };
 export type SaStudents = {
@@ -47,7 +48,7 @@ export async function loadSaStudents(sb: SupabaseClient, p: SaStudentParams): Pr
     p.inst ? sb.from("classes").select("id, name, name_bn").eq("institution_id", p.inst).order("sort_order").order("name").limit(300) : null,
   ]);
   type R = { id: string; institution_id: string; institution_name: string; institution_name_bn: string | null; institution_code: string;
-    student_code: string; full_name: string; class_name: string | null; class_name_bn: string | null; section: string | null; roll: number | null;
+    student_no: string; full_name: string; class_name: string | null; class_name_bn: string | null;
     status: StudentStatus; outstanding: string; last_paid_at: string | null; photo_thumb_path: string | null; total: number | string };
   const rows = must<R[]>(list, "sa_student_list");
   const urls = await signMedia(sb, rows.map((r) => r.photo_thumb_path));
@@ -55,7 +56,7 @@ export async function loadSaStudents(sb: SupabaseClient, p: SaStudentParams): Pr
   return {
     rows: rows.map((r) => ({ id: r.id, institutionId: r.institution_id,
       institution: { name: r.institution_name, name_bn: r.institution_name_bn, code: r.institution_code },
-      code: r.student_code, name: r.full_name, className: r.class_name, classNameBn: r.class_name_bn, section: r.section, roll: r.roll,
+      code: formatStudentNo(r.student_no), name: r.full_name, className: r.class_name, classNameBn: r.class_name_bn,
       status: r.status, outstanding: money(r.outstanding), lastPaidAt: r.last_paid_at,
       photo: r.photo_thumb_path ? urls[r.photo_thumb_path] ?? null : null })),
     total: Number(rows[0]?.total ?? 0),

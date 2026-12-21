@@ -12,15 +12,18 @@ const BD_PHONE = /^(\+?88)?01[3-9]\d{8}$/;
 export const STUDENT_STATUSES = ["active", "inactive", "graduated"] as const;
 export type StudentStatus = (typeof STUDENT_STATUSES)[number];
 
+const phone = z.string().trim().transform((v) => v.replace(/[\s\-()]/g, ""))
+  .refine((v) => v === "" || BD_PHONE.test(v), "validation.phone").optional().transform((v) => (v ? v : undefined));
+
+// 035 (6e): the Student ID is automatic and never typed; `code` is the optional old number. Section, roll and guardian
+// name are no longer asked for (their old values stay in the database).
 const profile = {
-  code: z.string().trim().min(1, "validation.studentCode").max(30, "validation.studentCode"),
+  code: opt(z.string().trim().max(30, "validation.studentCode")),
   name: z.string().trim().min(2, "validation.studentName").max(100, "validation.studentName"),
-  section: opt(z.string().trim().max(20, "validation.section")),
-  roll: z.string().trim().regex(/^\d{0,5}$/, "validation.roll").optional()
-    .transform((v) => (v ? Number(v) : undefined)).refine((v) => v === undefined || (v >= 1 && v <= 99999), "validation.roll"),
-  guardianName: opt(z.string().trim().max(100, "validation.tooLong")),
-  guardianPhone: z.string().trim().transform((v) => v.replace(/[\s\-()]/g, ""))
-    .refine((v) => v === "" || BD_PHONE.test(v), "validation.phone").optional().transform((v) => (v ? v : undefined)),
+  fatherName: opt(z.string().trim().max(100, "validation.tooLong")),
+  motherName: opt(z.string().trim().max(100, "validation.tooLong")),
+  studentPhone: phone,
+  guardianPhone: phone,
   address: opt(z.string().trim().max(200, "validation.tooLong")),
   admittedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "validation.date"),
 };

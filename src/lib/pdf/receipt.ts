@@ -13,7 +13,7 @@ export type ReceiptLine = { label: string; period: string; amount: string; part:
 export type ReceiptData = {
   institution: { name: string; address?: string | null; phone?: string | null; eiin?: string | null };
   receiptNo: string; dateText: string;
-  student: { name: string; code: string; className: string | null; section: string | null; roll: string | null;
+  student: { name: string; /** formatted student ID (035) */ code: string; className: string | null;
     /** English status label, only when the student was not active at payment time (5.3b) */ status?: string | null };
   lines: ReceiptLine[];
   total: string; method: string; reference: string | null;
@@ -81,8 +81,7 @@ function copy(page: PDFPage, t: PdfText, wm: PDFFont, d: ReceiptData, b: Box, co
   const kv = (k: string, v: string, x: number, yy: number, bold = false) => {
     txt(k, x, yy, 8, { color: MUTE }); txt(fit(v, 9, colW - 74, bold), x + 74, yy, 9, { bold });
   };
-  const classLine = [d.student.className && (/^class\b/i.test(d.student.className) ? d.student.className : `Class ${d.student.className}`), d.student.section && `Section ${d.student.section}`, d.student.roll && `Roll ${d.student.roll}`]
-    .filter(Boolean).join("  ·  ") || "—";
+  const classLine = (d.student.className && (/^class\b/i.test(d.student.className) ? d.student.className : `Class ${d.student.className}`)) || "—";
   kv("Received from", d.student.name, L, y, true);
   kv("Student ID", d.student.code, L, y - 13);
   kv("Class", classLine, L, y - 26);

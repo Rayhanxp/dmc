@@ -9,6 +9,7 @@ import {
 } from "@/lib/validators/students";
 import { branded, type ActionResult, type Msg } from "@/i18n/msg";
 import { zodFieldMessages, zodMessage } from "@/i18n/zod";
+import { formatStudentNo } from "@/lib/student-no";
 
 // Students. Every write is one audited SECURITY DEFINER function (migration 020); the institution and every month
 // (when fees start or stop) are decided inside SQL from the session and the Dhaka date — never from the client.
@@ -29,10 +30,10 @@ async function dbError(error: { code?: string; message: string }, op: string): P
     [/duplicate_student_code/, "code", "duplicateCode"],
     [/student_code_required|invalid_student_code/, "code", "code"],
     [/name_required|invalid_name/, "name", "name"],
+    [/invalid_student_phone/, "studentPhone", "phone"],
     [/invalid_phone/, "guardianPhone", "phone"],
-    [/invalid_section/, "section", "section"],
-    [/invalid_roll/, "roll", "roll"],
-    [/invalid_guardian_name/, "guardianName", "tooLong"],
+    [/invalid_father_name/, "fatherName", "tooLong"],
+    [/invalid_mother_name/, "motherName", "tooLong"],
     [/invalid_address/, "address", "tooLong"],
     [/invalid_admitted_on/, "admittedOn", "admittedOn"],
     [/admission_after_fees/, "admittedOn", "admissionAfterFees"],
@@ -50,6 +51,8 @@ async function dbError(error: { code?: string; message: string }, op: string): P
   if (/student_not_active/.test(m)) return { error: t("notActive") };
   if (/already_charged/.test(m)) return { error: t("alreadyCharged") };
   if (/backfill_changed/.test(m)) return { error: t("backfillChanged") };
+  if (/student_no_exhausted/.test(m)) return { error: t("idExhausted") };
+  if (/institution_number_unavailable/.test(m)) return { error: t("idUnavailable") };
   if (/admission_only/.test(m)) return { error: t("admissionOnly") };
   if (/opening_exists/.test(m)) return { error: t("openingExists") };
   if (/system_fee_name_taken/.test(m)) return { error: t("systemFeeNameTaken") };
@@ -67,20 +70,8 @@ async function parse<S extends z.ZodTypeAny>(schema: S, input: unknown): Promise
   return { fail: { error: Object.keys(fields).length ? branded(await getTranslations("students.errors"))("fix") : await zodMessage(p.error), fields } };
 }
 
-/** Another active student of the same class and section already has this roll: saved, but say so (plan S2). */
-async function rollWarning(sb: Awaited<ReturnType<typeof createClient>>, inst: string, id: string, roll?: number): Promise<Msg | undefined> {
-  if (!roll) return undefined;
-  const { data: me } = await sb.from("students").select("class_id, section").eq("id", id).maybeSingle();
-  if (!me?.class_id) return undefined;
-  let q = sb.from("students").select("id", { count: "exact", head: true })
-    .eq("institution_id", inst).eq("class_id", me.class_id).eq("roll", roll).eq("status", "active").neq("id", id);
-  q = me.section ? q.eq("section", me.section) : q.is("section", null);
-  const { count } = await q;
-  return count ? branded(await getTranslations("students.dialog"))("rollTaken", { roll }) : undefined;
-}
-
 export type NewStudentInput = {
-  code: string; name: string; classId?: string; section?: string; roll?: string; guardianName?: string; guardianPhone?: string;
+  code?: string; name: string; classId?: string; fatherName?: string; motherName?: string; studentPhone?: string; guardianPhone?: string;
   address?: string; admittedOn: string; feesFrom: string; backfillTotal?: string; existing?: boolean; fees: { feeTypeId: string; amount: string }[];
 };
 
@@ -110,40 +101,43 @@ export async function previewAdmission(input: NewStudentInput): Promise<StudentR
 }
 
 export async function createStudent(input: NewStudentInput): Promise<StudentResult> {
-  const me = await requireRole("institution_admin");
+  await requireRole("institution_admin");
   const p = await parse(newStudentSchema, input);
   if ("fail" in p) return p.fail;
   const d = p.data;
   const sb = await createClient();
   const { data, error } = await sb.rpc("create_student", {
-    p_code: d.code, p_name: d.name, p_class: d.classId ?? null, p_section: d.section ?? null, p_roll: d.roll ?? null,
-    p_guardian_name: d.guardianName ?? null, p_guardian_phone: d.guardianPhone ?? null, p_address: d.address ?? null,
-    p_admitted_on: d.admittedOn, p_fees: feeJson(d.fees), p_fees_from: `${d.feesFrom}-01`, p_backfill_total: d.backfillTotal ?? null,
-    p_existing: !!d.existing,
+    p_code: d.code ?? null, p_name: d.name, p_class: d.classId ?? null, p_guardian_phone: d.guardianPhone ?? null,
+    p_address: d.address ?? null, p_admitted_on: d.admittedOn, p_fees: feeJson(d.fees), p_fees_from: `${d.feesFrom}-01`,
+    p_backfill_total: d.backfillTotal ?? null, p_existing: !!d.existing,
+    p_father_name: d.fatherName ?? null, p_mother_name: d.motherName ?? null, p_student_phone: d.studentPhone ?? null,
   });
   if (error) return dbError(error, "create_student");
   const id = String(data);
   refresh(id);
+  // The new ID (given by the database) goes into the success message, so the admin can write it down at once.
+  const { data: row } = await sb.from("students").select("student_no").eq("id", id).maybeSingle();
   const t = branded(await getTranslations("students.dialog"));
-  return { ok: t("created", { name: d.name }), id, warn: await rollWarning(sb, me.institutionId!, id, d.roll) };
+  return { ok: row?.student_no ? t("createdWithId", { name: d.name, id: formatStudentNo(row.student_no) }) : t("created", { name: d.name }), id };
 }
 
 export type EditStudentInput = Omit<NewStudentInput, "classId" | "feesFrom" | "fees" | "backfillTotal" | "existing"> & { id: string };
 
 export async function updateStudent(input: EditStudentInput): Promise<StudentResult> {
-  const me = await requireRole("institution_admin");
+  await requireRole("institution_admin");
   const p = await parse(editStudentSchema, input);
   if ("fail" in p) return p.fail;
   const d = p.data;
   const sb = await createClient();
   const { error } = await sb.rpc("update_student", {
-    p_id: d.id, p_code: d.code, p_name: d.name, p_section: d.section ?? null, p_roll: d.roll ?? null,
-    p_guardian_name: d.guardianName ?? null, p_guardian_phone: d.guardianPhone ?? null, p_address: d.address ?? null, p_admitted_on: d.admittedOn,
+    p_id: d.id, p_code: d.code ?? null, p_name: d.name, p_father_name: d.fatherName ?? null, p_mother_name: d.motherName ?? null,
+    p_student_phone: d.studentPhone ?? null, p_guardian_phone: d.guardianPhone ?? null, p_address: d.address ?? null,
+    p_admitted_on: d.admittedOn,
   });
   if (error) return dbError(error, "update_student");
   refresh(d.id);
   const t = branded(await getTranslations("students.dialog"));
-  return { ok: t("saved", { name: d.name }), warn: await rollWarning(sb, me.institutionId!, d.id, d.roll) };
+  return { ok: t("saved", { name: d.name }) };
 }
 
 export async function setStudentStatus(input: { id: string; status: string; reason?: string }): Promise<StudentResult> {

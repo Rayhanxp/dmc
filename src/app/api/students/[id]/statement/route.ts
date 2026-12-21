@@ -4,13 +4,14 @@ import { getSessionProfile } from "@/lib/auth";
 import { buildStatementPdf } from "@/lib/pdf/statement";
 import { RECEIPT_METHOD } from "@/lib/pdf/receipt";
 import { receiptDateTime, receiptPeriod } from "@/lib/receipts";
+import { formatStudentNo } from "@/lib/student-no";
 
 export const runtime = "nodejs";
 
 type Row = {
   institution: { name: string; address: string | null; phone: string | null; eiin: string | null };
-  student: { code: string; name: string; status: string; class_name: string | null; section: string | null; roll: number | null;
-    admitted_on: string | null; guardian_name: string | null; guardian_phone: string | null };
+  student: { student_no: string; name: string; status: string; class_name: string | null;
+    admitted_on: string | null; guardian_phone: string | null; father_name: string | null; student_phone: string | null };
   totals: { due: string; paid: string; waived: string; outstanding: string };
   charges: { period: string; name: string; frequency: string; due: string; paid: string; waived: string; outstanding: string }[];
   charges_more: boolean;
@@ -35,10 +36,10 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const r = data as Row;
   const pdf = await buildStatementPdf({
     institution: r.institution,
-    student: { name: r.student.name, code: r.student.code, className: r.student.class_name, section: r.student.section,
-      roll: r.student.roll === null ? null : String(r.student.roll), status: STATUS[r.student.status] ?? r.student.status,
+    student: { name: r.student.name, code: formatStudentNo(r.student.student_no), className: r.student.class_name, status: STATUS[r.student.status] ?? r.student.status,
       admittedOn: r.student.admitted_on ? day(r.student.admitted_on) : null,
-      guardian: [r.student.guardian_name, r.student.guardian_phone].filter(Boolean).join(" · ") || null },
+      father: r.student.father_name,
+      phone: [r.student.student_phone, r.student.guardian_phone].filter(Boolean).join(" · ") || null },
     totals: r.totals,
     charges: r.charges.map((c) => ({ period: receiptPeriod(c), label: c.name, due: c.due, paid: c.paid, waived: c.waived, outstanding: c.outstanding })),
     chargesMore: r.charges_more,
@@ -48,7 +49,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     dateText: day(r.today), printedAt: receiptDateTime(new Date()),
   });
   return new NextResponse(Buffer.from(pdf), {
-    headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="statement-${r.student.code}.pdf"`,
+    headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="statement-${r.student.student_no}.pdf"`,
       "Cache-Control": "private, no-store" },
   });
 }

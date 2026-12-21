@@ -35,8 +35,7 @@ export function SaStudentsView({ data, p, locale }: { data: SaStudents; p: SaStu
   const pageCount = Math.max(1, Math.ceil(data.total / SA_STUDENT_PAGE));
   const from = data.total ? (p.page - 1) * SA_STUDENT_PAGE + 1 : 0, to = Math.min(data.total, p.page * SA_STUDENT_PAGE);
   const profile = (r: SaStudentRow) => `/institutions/${r.institutionId}/students/${r.id}`;
-  const cls = (r: SaStudentRow) => [r.className ? className({ name: r.className, name_bn: r.classNameBn }, locale) : null,
-    r.section ? t("section", { s: r.section }) : null].filter(Boolean).join(" · ") || null;
+  const cls = (r: SaStudentRow) => (r.className ? className({ name: r.className, name_bn: r.classNameBn }, locale) : null);
   const owes = (r: SaStudentRow) => compareMoney(r.outstanding, 0) > 0;
   const due = (r: SaStudentRow) => (owes(r) ? <span className="num nw due">{formatBDTFixed(r.outstanding)}</span> : <span className="hint ok-t nw">{t("paidUp")}</span>);
   const exportQ = new URLSearchParams(saStudentQuery(p, { page: undefined, status: p.status }));
@@ -101,7 +100,7 @@ export function SaStudentsView({ data, p, locale }: { data: SaStudents; p: SaStu
           mobile={(r) => (
             <Link href={profile(r)} className="li-link" aria-label={t("viewAria", { name: r.name })}>
               <ListRow lead={<Avatar name={r.name} size="lg" src={r.photo} />} title={r.name}
-                meta={<>{r.institution.code} · {cls(r) ?? r.code}{p.status === "all" && <> · {ts(r.status)}</>}</>} end={due(r)} />
+                meta={<>{r.institution.code} · {[r.code, cls(r)].filter(Boolean).join(" · ")}{p.status === "all" && <> · {ts(r.status)}</>}</>} end={due(r)} />
             </Link>
           )} />
         <div className="fe-foot">
