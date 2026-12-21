@@ -63,10 +63,10 @@ Head-office expense এখানে নেই, কারণ Available-এও ন
   - Default হলো `paid_on`-এর মাস।
   - আগের মাস বেছে নেওয়া যায়, ভবিষ্যতের মাস নয় (≤ `paid_on`-এর মাস)।
   - দুই মাসের টাকা পাঠাতে হলে দুটো আলাদা remittance জমা দিতে হবে।
-- নতুন remittance-এ tag আবশ্যক, SQL-এও এটা check হয়।
+- নতুন remittance-এ tag আবশ্যক (form ও Zod)। SQL নিশ্চিত করে যে tag কখনো খালি থাকে না: না পাঠালে `paid_on`-এর মাস বসে।
 - পুরোনো যেসব remittance-এ `period` নেই, সেগুলো **`paid_on`-এর মাস** ধরা হবে। `paid_on` না থাকলে জমার দিনের মাস (Dhaka)।
   - এটা একটা generated column `for_month`, তাই ledger row-এর কোনো মান বদলায় না।
-- জমা দেওয়ার পরে tag আর বদলানো যায় না (trigger)। ভুল tag হলে reverse করে আবার জমা দিতে হবে।
+- জমা দেওয়ার পরে tag আর বদলানো যায় না। এটা আগে থেকেই `entry_guard` (027) আটকায়, নতুন trigger লাগে না। ভুল tag হলে reverse করে আবার জমা দিতে হবে।
 - **Tag বাধ্যতামূলক সীমা নয়।** একমাত্র hard limit আগের মতোই Available − Pending।
   - Tag-এর পরিমাণ সেই মাসের বাকির চেয়ে বেশি হলে submit form-এ আর SA review-এ **সতর্কতা** দেখায়, কিন্তু আটকায় না।
 - SA review panel-এ tag দেখাবে ("ডিসেম্বরের জন্য / for December")।
@@ -131,11 +131,11 @@ Head-office expense এখানে নেই, কারণ Available-এও ন
 ## 4. Migration `036_settlement.sql` (এক ফাইল, একা চালাতে হবে না)
 
 **Write function বদলায় একটাই: `submit_remittance`** (signature একই, শুধু IA চালাতে পারে, টাকার কোনো নতুন নিয়ম নেই):
-- `p_period` এখন আবশ্যক (`period_required`)।
+- প্রতিটি নতুন remittance-এ মাস **সব সময় জমা থাকে**। Form-এ এটা আবশ্যক। কোনো API caller মাস না পাঠালে SQL `paid_on`-এর মাস বসায় (`paid_on` না থাকলে চলতি মাস), যেটা form-এর default-ও। তাই পুরোনো caller-রা ভাঙে না, আর কোনো নতুন row মাস ছাড়া থাকে না।
 - মাসের প্রথম দিন হতে হবে, এবং ≤ `paid_on`-এর মাস (`paid_on` না থাকলে ≤ চলতি মাস); না হলে `invalid_period`।
 - Cap (Available − Pending), idempotency আর duplicate reference-এর check যেমন ছিল তেমনই থাকে।
 
-নতুন guard trigger `remittance_period_immutable`: `period` বদলানো যায় না (`period is immutable`)।
+`period` আগে থেকেই immutable (027-এর `entry_guard`), তাই নতুন trigger লাগে না।
 নতুন column `for_month date generated always as (coalesce(period, paid_on-এর মাস, জমার মাস)) stored` আর index `(institution_id, for_month)`।
 `sa-readonly.test.mjs` বদলাবে না: SA আগেও `submit_remittance` চালাতে পারত না, এখনও পারে না। এই test আবার চালিয়ে নিশ্চিত করা হবে।
 
@@ -157,7 +157,6 @@ drop function if exists remittance_history(uuid, date, text, int, int);
 drop function if exists settlement_month(date);
 drop function if exists settlement_statement(uuid, date, date);
 drop index if exists remittance_approvals_inst_at_idx;
-drop trigger if exists remittance_period_immutable on remittance_submissions; drop function if exists _remittance_period_guard();
 drop index if exists remittance_inst_for_month_idx; alter table remittance_submissions drop column if exists for_month;
 -- submit_remittance: 018b-র সংজ্ঞা আবার চালাতে হবে (bundle-এ আছে)
 ```
@@ -188,7 +187,7 @@ drop index if exists remittance_inst_for_month_idx; alter table remittance_submi
 - Σ বাকি = ০ + ১৫,০০০ = ১৫,০০০ = Available = জানুয়ারির closing ✔
 
 Submit-এর test:
-- tag না দিলে `period_required`;
+- tag না দিলে `paid_on`-এর মাস জমা হয় (null কখনো নয়);
 - `paid_on`-এর মাসের পরের মাস দিলে `invalid_period`;
 - আগের মাস দিলে চলে;
 - বাকির চেয়ে বেশি পাঠালেও চলে (শুধু cap আটকায়);
