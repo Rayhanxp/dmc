@@ -11,7 +11,7 @@ export const DEMO_OWNER = { email: "demo.owner@example.com", name: "Demo Owner" 
 
 export const DEMO_INSTITUTIONS = [
   {
-    code: "PDC-901", name: "Padma Demo College", name_bn: "পদ্মা ডেমো কলেজ", address: "Synthetic address 1, Demo Road, Dhaka",
+    code: "PDC-091", name: "Padma Demo College", name_bn: "পদ্মা ডেমো কলেজ", address: "Synthetic address 1, Demo Road, Dhaka",
     admin: { email: "demo.padma@example.com", name: "Demo Admin (Padma)" },
     admission: 3000, exam: 800,
     classes: [{ key: "hsc_bmt_11", tuition: 1500 }, { key: "hsc_bmt_12", tuition: 1600 }, { key: "degree_ba", tuition: 1200 }],
@@ -24,7 +24,7 @@ export const DEMO_INSTITUTIONS = [
     exampleExtras: true, // the waiver, the voided payment and the one-time exam charge live here
   },
   {
-    code: "MDP-902", name: "Meghna Demo Polytechnic", name_bn: "মেঘনা ডেমো পলিটেকনিক", address: "Synthetic address 2, Demo Road, Narayanganj",
+    code: "MDP-092", name: "Meghna Demo Polytechnic", name_bn: "মেঘনা ডেমো পলিটেকনিক", address: "Synthetic address 2, Demo Road, Narayanganj",
     admin: { email: "demo.meghna@example.com", name: "Demo Admin (Meghna)" },
     admission: 2500, exam: 0,
     classes: [{ key: "ssc_voc_9", tuition: 900 }, { key: "ssc_voc_10", tuition: 1000 }, { key: "hsc_bmt_11", tuition: 1400 }],
@@ -34,7 +34,7 @@ export const DEMO_INSTITUTIONS = [
     remittances: [[4, 20000, "approved"], [3, 20000, "reversed"], [2, 22000, "approved"], [1, 18000, "approved"]],
   },
   {
-    code: "KDC-903", name: "Karnaphuli Demo School & College", name_bn: "কর্ণফুলী ডেমো স্কুল অ্যান্ড কলেজ",
+    code: "KDC-093", name: "Karnaphuli Demo School & College", name_bn: "কর্ণফুলী ডেমো স্কুল অ্যান্ড কলেজ",
     address: "Synthetic address 3, Demo Road, Chattogram",
     admin: { email: "demo.karnaphuli@example.com", name: "Demo Admin (Karnaphuli)" },
     admission: 4000, exam: 0,
@@ -68,8 +68,9 @@ export function studentsFor(inst) {
     // Admission: most at the start of the 6-month window; two joined last month, two three months ago.
     const monthsBack = k === inst.students - 1 || k === inst.students - 2 ? 1 : k === 5 || k === 11 ? 3 : 5;
     out.push({
+      // 035: the student ID is automatic; `code` is the optional old number (marks the row as demo data).
       k, code: `${prefix}-D${String(k + 1).padStart(3, "0")}`, name: `${first} ${last}`,
-      guardian: `${gFirst} ${last}`, classIdx, section: k % 2 === 0 ? "A" : "B", roll: Math.floor(k / inst.classes.length) + 1,
+      father: `${gFirst} ${last}`, classIdx,
       monthsBack,
       // Previous balance (before this system) for two students per institution.
       opening: k === 3 ? 2500 + inst.seed * 500 : k === 9 ? 1800 : 0,

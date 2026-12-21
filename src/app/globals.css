@@ -709,7 +709,7 @@ ol.hist .hint { font-size: 12px; }
 .sp-id { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .sp-name { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .sp-name h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
-.sp-code { font-size: 13.5px; }
+.sp-code { font-size: 13.5px; white-space: normal; overflow-wrap: anywhere; }
 .sp-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13px; color: var(--mu); }
 .sp-actions { align-items: center; }
 /* due banner */

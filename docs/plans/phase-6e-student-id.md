@@ -1,6 +1,7 @@
 # Phase 6e — Student ID, student fields, class cards (plan)
 
 **Status: অনুমোদিত (developer, Q1–Q4 পরামর্শ অনুযায়ী: IMP-নম্বর রাখা; key = class + নাম + বাবার নাম, না থাকলে + ফোন; সীমা ৯৯ প্রতিষ্ঠান × ৯৯৯৯/বছর মেনে নেওয়া; staging demo code 09x + reset)।**
+**বাস্তবায়ন: সম্পন্ন (6e-1 migration 035 + tests, 6e-2 UI, 6e-3 perf/docs/screenshots); PR-এ review-র অপেক্ষায়, merge হয়নি।**
 Branch: `main` থেকে (6d, logo fix 034 ও demo সব merged; `main` = `7a24a54`)। পরের খালি migration নম্বর: **035**।
 
 ## 0. Inventory (আজ কোথায় কী আছে)

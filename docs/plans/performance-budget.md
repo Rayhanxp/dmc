@@ -261,6 +261,36 @@ writes as the Super Admin; RLS on. Median of 5 calls; each timed write changes a
   reports. A clean local Postgres 16 run was 89/89 within budget (45.7 ms and 263 ms). A Postgres run made while
   the PGlite run was using the same CPU showed 68 ms and 303 ms; not counted.
 
+### 6e additions (student ID, old number, father/mother/phone, no section/roll; migration 035)
+Same seed (10,000 students in 5 institutions, 100,000 payments), now with an 8-digit `student_no` on every student,
+`father_name` on all and `student_phone` on every third. Reads as an Institution Admin, RLS on, median of 5 calls.
+PGlite = in-memory WASM; Postgres 16 = a clean local throwaway database (nothing else running).
+
+| Query | Budget | PGlite median | Postgres 16 median |
+|---|---|---|---|
+| Students list, page 1 (active) | 50 ms | 21.6 ms | 19.3 ms |
+| Students list, one class (replaces "class + section") | 50 ms | 15.5 ms | 13.8 ms |
+| Search: old number `2026-0251` | 50 ms | 13.6 ms | 11.2 ms |
+| Search: student ID `01-26-2778` (new trigram index on `student_no`) | 50 ms | 11.4 ms | 9.0 ms |
+| Search: student phone `733720` (new trigram index on `student_phone`) | 50 ms | 10.5 ms | 8.4 ms |
+| Bulk previous balance: preview, 500 rows (`_opening_rows`) | 50 ms | 33.2 ms | 21.4 ms |
+| Bulk previous balance: confirm, 500 rows | 2000 ms | 200 ms | 140 ms |
+| Import: preview, 500 rows | 2000 ms | 606 ms | 418 ms |
+| Import: confirm, 500 students (500 IDs assigned in file order) | 2000 ms | 1390 ms | 1274 ms |
+
+- **Regression found and fixed before the PR:** the first version of `_opening_rows` chose the lookup column with a
+  `CASE` inside `WHERE` (8 digits → `student_no`, else old number). The planner could not use either index:
+  preview took **267 ms** (budget 50 ms; 23 ms before 6e). It is now two `UNION ALL` branches, each with a plain
+  indexed equality, at **33 ms** PGlite / 21 ms Postgres.
+- **Fewer queries:** `/dues` 4 → 3 and `/dues/opening` 3 → 2 (the `student_sections` call is gone with sections).
+- **ID assignment:** one row-locked upsert on `student_no_counters` per new student, inside the same transaction; the
+  concurrency test C21 (30 single admissions racing a 40-row import, one institution/year) gave 70 distinct,
+  gap-free serials in file order, no deadlock, on real Postgres 16 (all 68 concurrency checks pass).
+- **First Load JS** (all ≤ 170 kB): /students 144 kB, /students/[id] 144, /students/import 134, /collect 147,
+  /dues 144, /dues/opening 132, /institutions/[id] 151; shared 103 kB.
+- Result: Postgres 16 **91/91** within budget. PGlite 90/91: the only item over is the pre-existing 6b one-year
+  financial summary (381 ms / 300 ms; 285 ms on Postgres), as reported in the 6b, 6c and 6d sections; not caused by 6e.
+
 ### Decision (developer, after PR #20): no stored per-student balance for now
 Dues stay **computed from obligations** (one source of truth: due − confirmed payments − waivers). No `students.balance`
 column, no summary table: a stored copy can drift (void, waiver, concurrency) and the numbers above are within budget.

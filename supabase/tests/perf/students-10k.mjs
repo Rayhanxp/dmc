@@ -50,7 +50,7 @@ for (const f of readdirSync(dir).sort()) await exec(readFileSync(dir + f, "utf8"
 await exec(`create or replace function _today() returns date language sql stable as $$ select date '2026-12-15' $$`);
 
 // ── synthetic data (deterministic) ──
-// 5 institutions: one big (6,000 students) and four with 1,000 each = 10,000. 12 classes each, sections A–C, 90% active.
+// 5 institutions: one big (6,000 students) and four with 1,000 each = 10,000. 12 classes each, 90% active; student IDs from the 035 trigger.
 // Per student: monthly tuition Jan–Dec 2026 + one admission fee = 13 obligations (130,000), and 10 payments
 // (100,000), each paying one tuition month in full (one allocation each); 2% of payments voided.
 const t0 = performance.now();
@@ -74,14 +74,14 @@ create temp table seed_s as
          case when i.code = 'PRF-001' then 6000 else 1000 end as size
     from institutions i, generate_series(1, 6000) n
    where n <= case when i.code = 'PRF-001' then 6000 else 1000 end;
-insert into students(id, institution_id, student_code, full_name, guardian_name, guardian_phone, class_id, section, roll, status, admitted_on)
+insert into students(id, institution_id, student_code, full_name, father_name, guardian_phone, student_phone, class_id, status, admitted_on)
   select s.id, s.inst, '2026-' || lpad(s.n::text, 5, '0'),
          (array['Rahim','Karim','Nusrat','Sadia','Tanvir','Imran','Farhana','Mehedi','Sumaiya','Arif','Jannat','Rakib','Tania','Hasan','Mitu'])[1 + (s.n * 7) % 15]
            || ' ' || (array['Uddin','Ahmed','Islam','Hossain','Akter','Rahman','Khan','Chowdhury','Sarkar','Begum','Mia','Talukder'])[1 + (s.n * 11) % 12]
            || ' ' || s.n,
-         'Guardian ' || s.n, '017' || lpad(((s.n * 7919 + ascii(right(s.code, 1)) * 13) % 100000000)::text, 8, '0'),
+         'Father ' || s.n, '017' || lpad(((s.n * 7919 + ascii(right(s.code, 1)) * 13) % 100000000)::text, 8, '0'),
+         case when s.n % 3 = 0 then '018' || lpad(((s.n * 104729 + ascii(right(s.code, 1)) * 17) % 100000000)::text, 8, '0') end,
          (select c.id from classes c where c.institution_id = s.inst and c.sort_order = 10 * (1 + s.n % 12)),
-         (array['A','B','C'])[1 + (s.n / 12) % 3], 1 + s.n / 36,
          (case when s.n % 20 = 0 then 'inactive' when s.n % 20 = 1 then 'graduated' else 'active' end)::student_status,
          date '2026-01-01'
     from seed_s s;
@@ -141,7 +141,7 @@ const counts = (await query(`select (select count(*) from students) s, (select c
 // ── the queries, as the Institution Admin of the big institution ──
 const A = "00000000-0000-4000-a000-000000000001", INST = "00000000-0000-4000-b000-000000000001";
 await exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${A}', false);`);
-const pick = (await query(`select id, class_id, guardian_phone from students where institution_id = $1 and status = 'active' order by student_code limit 1 offset 2500`, [INST])).rows[0];
+const pick = (await query(`select id, class_id, guardian_phone, student_no from students where institution_id = $1 and status = 'active' order by student_code limit 1 offset 2500`, [INST])).rows[0];
 
 /** Function body with its parameters as $n → a prepared statement, so EXPLAIN shows the real plan (SQL functions
  *  with SET search_path are not inlined, so EXPLAIN of the call shows only "Function Scan"). */
@@ -209,9 +209,15 @@ async function sl(cls, sec, st, q, lim, off, dues = false) {
 await measure("Students list, page 1 (active)", `select * from student_list(null, null, 'active', null, 50, 0, '${INST}')`, ...(await sl(null, null, "active", null, 50, 0)));
 await measure("Students list, page 51 (offset 2500)", `select * from student_list(null, null, 'active', null, 50, 2500, '${INST}')`, ...(await sl(null, null, "active", null, 50, 2500)));
 await measure("Students list, all statuses", `select * from student_list(null, null, null, null, 50, 0, '${INST}')`, ...(await sl(null, null, null, null, 50, 0)));
-await measure("Students list, class + section", `select * from student_list('${pick.class_id}', 'B', 'active', null, 50, 0, '${INST}')`, ...(await sl(pick.class_id, "B", "active", null, 50, 0)));
+await measure("Students list, one class", `select * from student_list('${pick.class_id}', null, 'active', null, 50, 0, '${INST}')`, ...(await sl(pick.class_id, null, "active", null, 50, 0)));
 await measure("Search: name 'nusrat'", `select * from student_list(null, null, 'active', 'nusrat', 50, 0, '${INST}')`, ...(await sl(null, null, "active", "nusrat", 50, 0)));
-await measure("Search: code '2026-0251'", `select * from student_list(null, null, null, '2026-0251', 50, 0, '${INST}')`, ...(await sl(null, null, null, "2026-0251", 50, 0)));
+await measure("Search: old number '2026-0251'", `select * from student_list(null, null, null, '2026-0251', 50, 0, '${INST}')`, ...(await sl(null, null, null, "2026-0251", 50, 0)));
+{ // 035: the student ID as shown (II-YY-SSSS), and the last digits of a student's own phone.
+  const id = `${pick.student_no.slice(0, 2)}-${pick.student_no.slice(2, 4)}-${pick.student_no.slice(4)}`;
+  await measure(`Search: student ID '${id}'`, `select * from student_list(null, null, null, '${id}', 50, 0, '${INST}')`, ...(await sl(null, null, null, id, 50, 0)));
+  const sp = (await query(`select student_phone from students where institution_id = $1 and student_phone is not null order by student_no limit 1 offset 100`, [INST])).rows[0].student_phone;
+  await measure(`Search: student phone '${sp.slice(-6)}'`, `select * from student_list(null, null, null, '${sp.slice(-6)}', 50, 0, '${INST}')`, ...(await sl(null, null, null, sp.slice(-6), 50, 0)));
+}
 await measure(`Search: phone '${pick.guardian_phone.slice(-6)}'`, `select * from student_list(null, null, null, '${pick.guardian_phone.slice(-6)}', 50, 0, '${INST}')`, ...(await sl(null, null, null, pick.guardian_phone.slice(-6), 50, 0)));
 await measure("Search: no match 'zzzz'", `select * from student_list(null, null, null, 'zzzz', 50, 0, '${INST}')`, ...(await sl(null, null, null, "zzzz", 50, 0)));
 // 022b: "With dues only" (any status) and the overview (counts, sections, class cards, total due) that replaced student_filters.
@@ -299,10 +305,10 @@ await measure("Statement (charges + payments)", `select student_statement('${pic
   const ems = performance.now() - e0, erows = (typeof ex === "string" ? JSON.parse(ex) : ex).rows.length;
   results.push({ name: `Dues CSV: all ${erows} owing (one call)`, budget: 5000, median: ems, exe: ems, scans: ["(whole export, timed once)"], ok: ems <= 5000 });
 
-  const codes = (await query(`select student_code from students s where institution_id = $1
+  const codes = (await query(`select student_no from students s where institution_id = $1
      and not exists (select 1 from fee_obligations o join fee_assignments fa on fa.id = o.assignment_id
        join fee_types f on f.id = fa.fee_type_id and f.frequency = 'opening_balance' where o.student_id = s.id)
-     order by student_code limit 500`, [INST])).rows.map((r) => r.student_code);
+     order by student_no limit 500`, [INST])).rows.map((r) => r.student_no);
   const rowsJson = JSON.stringify(codes.map((c, i) => ({ code: c, amount: String(500 + i), note: i % 3 ? null : "old ledger" }))).replace(/'/g, "''");
   const ocall = `select preview_opening_balances('${rowsJson}'::jsonb) p`;
   const op = (await query(ocall)).rows[0].p, oprev = typeof op === "string" ? JSON.parse(op) : op;
@@ -361,7 +367,7 @@ await measure("SA: read-only profile", `select student_profile('${pick.id}')`, "
 {
   const cls = (await query(`select name from classes where institution_id = $1 order by sort_order`, [INST])).rows.map((r) => r.name);
   const rows = Array.from({ length: 500 }, (_, i) => ({
-    name: `Import Kid ${i + 1}`, class: cls[i % cls.length], section: i % 2 ? "B" : "A", roll: String(900 + i),
+    name: `Import Kid ${i + 1}`, class: cls[i % cls.length], father_name: `Import Father ${i + 1}`,
     phone: `0171${String(1000000 + i).slice(-7)}`, admitted_on: "2025-01-10", fee_start: i % 4 === 0 ? "2026-09" : "2026-12",
     ...(i % 5 === 0 ? { monthly_fee: "1000" } : {}), ...(i % 3 === 0 ? { previous_balance: String(300 + i) } : {}),
   }));
