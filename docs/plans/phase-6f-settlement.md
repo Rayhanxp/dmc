@@ -1,0 +1,151 @@
+# Phase 6f — মালিকের মাসিক হিসাব (owner's monthly settlement statement) (plan)
+
+**Status: খসড়া — developer-এর অনুমোদনের অপেক্ষায়। অনুমোদনের আগে কোনো code বা migration নয়।**
+Branch: `main` (`84bee38`, 6e merged) থেকে। পরের খালি migration নম্বর: **036**।
+
+## 0. Inventory (আজ কী আছে)
+
+| বিষয় | কোথায় | এখনকার অবস্থা |
+|---|---|---|
+| Remittance table | `remittance_submissions` (005, 011, 018a/b) | `amount`, `status` (pending / approved / rejected / reversed), `submitted_at`, `reviewed_at`, `ps_no` (PS-0001…), **`method`** (cash/bkash/nagad/bank/other), **`paid_on`**, **`reference`** (3–60 অক্ষর, duplicate আটকানো), **`period`** (মাস-tag, column আছে কিন্তু 5.4 থেকে UI `null` পাঠায়), `note` |
+| Approval | `remittance_approvals` (005) | প্রতি submission-এ একটা, `approved_at`; insert-only ledger |
+| Reversal | `remittance_reversals` (018b) | `reversed_at`, কারণ ≥ 10 অক্ষর; submission-এর status `reversed` হয়ে যায়, approval row থাকে |
+| Available | `_financials` / `v_institution_financials` (027) | Available = collections + other income − institution-paid expenses − approved remittance (সব সময়ের, এখনকার status অনুযায়ী) |
+| Cap | `submit_remittance` (018b), `review_remittance` (016) | submit-এর সময় amount ≤ Available − Pending; approve-এর সময় আবার check হয়। Head-office expense Available-এ ধরা হয় না |
+| Method/reference | `remitSchema` + submit form | **method আবশ্যক, `paid_on` আবশ্যক, reference ঐচ্ছিক।** এগুলো আগে থেকেই আছে (011) |
+| Financial summary (SA) | `financial_summary` (031), `/financial-overview` | বেছে নেওয়া সময়ের জন্য প্রতিষ্ঠানভিত্তিক collections / expenses / HQ / received; "cash" = আজকের Available। শুরুর (opening) বা শেষের (closing) হিসাব নেই |
+| SA institution page | `/institutions/[id]`, tab: summary · classes · students · payments · expenses | `institution_view` (026)-এ ১২ মাসের KPI আছে, কিন্তু মাসভিত্তিক ব্যালান্স নেই |
+| Payments (SA) | `/payments`, `remittance-data.ts` | Tabs (pending … all), প্রতিষ্ঠান filter, `period` filter (মাস-tag দিয়ে, যা এখন সব সময় null, তাই কার্যত কাজ করে না), PS/reference search, ২৫ করে page, CSV (`/api/export/payments`) |
+| IA history | `/submissions` (submit-view) | নিজের submission-এর ইতিহাস, পাশে "period" column (খালি দেখায় "—") |
+| Reports | `/reports`, `/statements` (017 `report_monthly`) | মাসভিত্তিক collections / expenses; remittance বা ব্যালান্স নেই |
+| Index | 004/015/017 | `payments (institution_id, paid_at)`, `expenses`/`other_incomes (institution_id, date)` আছে। **`remittance_approvals (institution_id, approved_at)` নেই** → 036-এ যোগ হবে |
+
+মূল কথা: হিসাবের সব কাঁচা data আগে থেকেই আছে। যা নেই সেটা হলো **মাসে মাসে মিলিয়ে দেখানো**: শুরুর ব্যালান্স, আয়, খরচ, পাঠানো টাকা আর শেষের ব্যালান্স।
+
+## 1. বিকল্প
+
+| | কী | সুবিধা | ঝুঁকি / খরচ |
+|---|---|---|---|
+| **A** (পরামর্শ) | Calendar মাসের statement, **শুধু পড়ার জন্য**, টাকার কোনো নতুন নিয়ম নেই | Available-এর সংজ্ঞার সঙ্গে হুবহু মেলে (invariant)। Write নেই, তাই sa-readonly-তে কোনো বদল নেই। একটাই migration, শুধু read function আর index | মাস-tag থাকে না। "এই টাকা কোন মাসের আয় থেকে পাঠানো" এই প্রশ্নের উত্তর দেয় না, শুধু কখন পাঠানো হয়েছে সেটা দেখায় |
+| B | প্রতিটি remittance একটা মাসের আয়ের সঙ্গে বাঁধা, প্রতি মাসের "বাকি" আলাদা | মালিক মাস ধরে বকেয়া দেখতে পান | নতুন টাকার নিয়ম লাগবে। মাসের বাকির চেয়ে বেশি পাঠানো যাবে না, পরের মাসে carry হবে কি না, তাও ঠিক করতে হবে। পুরোনো remittance-গুলোর মাস কে বসাবে? (`period` সব null)। Void বা reversal হলে মাসের বাকি আবার হিসাব করতে হবে। Cap-এর দুটো নিয়ম (Available − Pending এবং মাসের বাকি) পরস্পরের সঙ্গে না মিললে দুটো সংখ্যা দুই রকম সত্য বলবে। `submit_remittance`/`review_remittance` বদলাতে হবে, ফলে concurrency test ও sa-readonly আবার করতে হবে |
+| C | এখন A। পরে ঐচ্ছিক, শুধু তথ্যের জন্য মাস-tag | A-এর মতোই নিরাপদ। `period` column আগে থেকেই আছে, তাই পরে শুধু form-এ একটা ঐচ্ছিক dropdown লাগবে (migration লাগবে না) | Tag হিসাব বদলায় না। মালিক এটাকে "বাঁধা" ভাবলে ভুল বুঝতে পারেন, তাই label হবে "কোন মাসের জন্য (তথ্য)" |
+
+**পরামর্শ: A এখন। C পরে, যদি client চায়।** B-তে Remittance cap-এর সিদ্ধান্ত (CLAUDE.md "Open decisions") বদলাতে হয়, তাই বেছে নিলে আলাদা phase লাগবে।
+
+## 2. হিসাব (A): সংজ্ঞা
+
+প্রতিষ্ঠান × মাস (Asia/Dhaka), সব টাকা `numeric`, যোগফল SQL-এ:
+
+| ঘর | সংজ্ঞা |
+|---|---|
+| শুরুর ব্যালান্স (opening) | আগের মাসের closing। প্রথম মাসে, তার আগের সব কিছুর যোগফল |
+| আদায় (collections) | `payments.status='confirmed'`, `paid_at` এই মাসে (Dhaka) |
+| অন্য আয় | `other_incomes.status='confirmed'`, `income_date` এই মাসে |
+| প্রতিষ্ঠানের খরচ | `expenses.status='confirmed' and paid_by='institution'`, `expense_date` এই মাসে |
+| নিট (net) | আদায় + অন্য আয় − প্রতিষ্ঠানের খরচ |
+| মালিককে পাঠানো | `remittance_approvals.approved_at` এই মাসে **এবং** submission-এর `status='approved'` (reversed হলে বাদ) |
+| শেষের ব্যালান্স (closing) = প্রতিষ্ঠানের হাতে | opening + net − পাঠানো |
+| Pending (শুধু তথ্য) | চলতি মাসের সারিতে: এখন pending মোট, আর "পাঠানো যায়" = closing − pending |
+
+**Invariant (test-এ থাকবে):** সবচেয়ে নতুন মাসের closing = `v_institution_financials.available`, প্রতিটি প্রতিষ্ঠানে, পয়সা পর্যন্ত মিলবে।
+Head-office expense এখানে নেই, কারণ Available-এও নেই। এটা `/financial-overview`-এর সংজ্ঞার সঙ্গে মেলে (approval-এর তারিখ ধরে, reversed বাদ)।
+
+**Q1, পুরোনো মাস কি বদলায়?** A-তে হিসাব হয় এখনকার status দিয়ে। তাই মার্চে approve হওয়া টাকা মে মাসে reverse হলে, অথবা জানুয়ারির payment মার্চে void হলে, জানুয়ারি বা মার্চের সংখ্যা পরে বদলে যায়। এভাবে Available, Financial summary আর Reports, তিনটির সঙ্গেই মেলে।
+- বিকল্প: "যেমন লেখা হয়েছিল তেমনই থাকবে"। Void বা reversal তার নিজের মাসে বিয়োগ হিসেবে দেখাবে, ফলে পুরোনো মাস কখনো বদলাবে না। তবে তখন মাসের আয় অন্য পাতার সংখ্যা থেকে আলাদা হবে।
+- **পরামর্শ: এখনকার status ধরে হিসাব (অন্য পাতার সঙ্গে মিলবে)।** কোনো মাসের সংখ্যা পরে বদলালে সেই মাসে একটা "পরে সংশোধিত" চিহ্ন দেখাবে (ওই মাসে void বা reversal-এর সংখ্যা দেখিয়ে)। Reversal ইতিহাসে আলাদা লাইনে থাকবে।
+
+## 3. পাতা
+
+1. **SA → প্রতিষ্ঠান → নতুন tab "মাসিক হিসাব / Settlement"** (`?tab=settlement&year=2026`)
+   - ১২টা মাসের সারি, প্রতিটিতে §২-এর ঘরগুলো। উপরে বছরের যোগফল।
+   - চলতি মাস হাইলাইট থাকবে, সঙ্গে pending আর "পাঠানো যায়"।
+   - নিচে remittance-এর ইতিহাস (৪ নম্বর)।
+   - CSV export আর ছাপার উপযোগী layout। PDF এই phase-এ নয়।
+   - Query: layout + header (`institution_view`) + `settlement_statement` + এক পাতা ইতিহাস = **৪টা**।
+2. **SA → নতুন পাতা "মাসিক হিসাব" (`/settlement?month=2026-12`)**, সব প্রতিষ্ঠান একসঙ্গে
+   - প্রতিষ্ঠান অনুযায়ী সারি: শুরুর ব্যালান্স, আয়, খরচ, পাঠানো, প্রতিষ্ঠানের হাতে, pending। নিচে মোট।
+   - **Owner's net আর head-office expense দেখাবে না।**
+   - সারিতে click করলে সেই প্রতিষ্ঠানের Settlement tab খোলে। CSV export আছে।
+   - Query: layout + ১টা।
+   - Sidebar-এ "টাকা" group-এ নতুন item।
+3. **IA → `/statements`-এর পাশে "মাসিক হিসাব"** (`/settlement`)
+   - SA-এর tab-এর মতো **একই component, একই function**, তবে শুধু নিজের প্রতিষ্ঠান আর শুধু পড়া যায়। RLS নিশ্চিত করে।
+   - Query: layout + ২টা।
+4. **Remittance-এর ইতিহাস** (দুই জায়গাতেই)
+   - Column: PS নম্বর, জমার তারিখ, method, reference, পরিমাণ, অবস্থা, approve-এর তারিখ, reverse-এর তারিখ ও কারণ।
+   - Filter: প্রতিষ্ঠান (শুধু SA), মাস (approve-এর মাস, না থাকলে জমার মাস), অবস্থা।
+   - Server-side pagination, ২৫ করে, সর্বোচ্চ ১০০। CSV export থাকবে।
+   - Reversed সারিও দেখাবে, কিন্তু হিসাবে ধরা হবে না।
+   - SA `/payments`-এর কাজ যেমন আছে তেমনই থাকবে। সেখানের অকার্যকর `period` filter-কে "approve-এর মাস" দিয়ে বদলানো হবে।
+
+সব লেখা bn/en (`t()`), টাকা দেখাবে `formatBDT`, তারিখ `src/i18n/format.ts` দিয়ে। Mobile ৩৯০-এ টেবিল পাশে scroll হবে, প্রথম column স্থির থাকবে।
+
+## 4. Migration `036_settlement.sql` (শুধু পড়া + index, এক ফাইল, একা চালাতে হবে না)
+
+- `create index remittance_approvals_inst_at_idx on remittance_approvals (institution_id, approved_at)`
+- `expenses (institution_id, expense_date)` আর `other_incomes (institution_id, income_date)`-এর index আগে থেকেই আছে (017), তাই নতুন লাগবে না।
+- `settlement_statement(p_inst uuid, p_from date, p_to date) returns jsonb`: **security invoker**, তাই RLS নিজেই IA-কে তার প্রতিষ্ঠানে আটকে রাখে।
+  - সর্বোচ্চ ৩৬ মাস।
+  - Opening হিসাব হয় `p_from`-এর আগের এক aggregate থেকে, তারপর মাসে মাসে window sum।
+  - চলতি মাস থাকলে সঙ্গে pending।
+- `settlement_month(p_month date) returns jsonb`: SA only (`_require_super_admin`), security invoker।
+- `remittance_history(p_inst uuid, p_month date, p_status text, p_limit int, p_offset int) returns jsonb`: সারি, মোট সংখ্যা আর যোগফল একসঙ্গে, security invoker।
+- সব function-এ `revoke … from public, anon` আর `grant execute … to authenticated`।
+- **কোনো table, write বা টাকার নিয়ম বদলায় না।** তাই `sa-readonly.test.mjs` বদলাবে না। নতুন function-গুলো যে কিছু লেখে না, সেটা আলাদা test দেখবে।
+
+**Rollback** (036-এর শেষে comment হিসেবে, data-য় হাত দেয় না):
+```sql
+drop function if exists remittance_history(uuid, date, text, int, int);
+drop function if exists settlement_month(date);
+drop function if exists settlement_statement(uuid, date, date);
+drop index if exists remittance_approvals_inst_at_idx;
+```
+
+## 5. Test (PGlite, `supabase/tests/settlement.test.mjs`), হাতে হিসাব করা সংখ্যা
+
+প্রতিষ্ঠান X, ২০২৬ সাল (সব তারিখ Dhaka সময়ে):
+
+| মাস | ঘটনা |
+|---|---|
+| জানু | আদায় ১০,০০০; অন্য আয় ২,০০০; প্রতিষ্ঠানের খরচ ৩,০০০; HQ খরচ ১,০০০ (ধরা হবে না); remittance ৫,০০০ (২০ জানু approve) |
+| ফেব্রু | আদায় ৮,০০০, এর মধ্যে ১টা payment `2026-01-31T20:00Z` = Dhaka-য় ১ ফেব্রু; ৫০০-এর একটা payment void (ধরা হবে না); খরচ ২,৫০০; remittance ৬,০০০ জমা ২৮ ফেব্রু, approve ২ মার্চ |
+| মার্চ | অন্য আয় ১,৫০০; ৬,০০০ approve (মার্চে ধরা হবে); ২,০০০ approve ১০ মার্চ, reverse ১৫ মার্চ (ধরা হবে না, ইতিহাসে দেখাবে); ১,০০০ pending |
+
+প্রত্যাশিত ফল:
+- **জানু:** opening ০ · নিট ৯,০০০ · পাঠানো ৫,০০০ · **closing ৪,০০০**
+- **ফেব্রু:** opening ৪,০০০ · নিট ৫,৫০০ · পাঠানো ০ · **closing ৯,৫০০**
+- **মার্চ:** opening ৯,৫০০ · নিট ১,৫০০ · পাঠানো ৬,০০০ · **closing ৫,০০০** · pending ১,০০০ · পাঠানো যায় ৪,০০০
+- **Invariant:** Available = (১০,০০০ + ৮,০০০ + ২,০০০ + ১,৫০০) − (৩,০০০ + ২,৫০০) − (৫,০০০ + ৬,০০০) = **৫,০০০** = মার্চের closing ✔
+
+আর যা test হবে:
+- `p_from` = ফেব্রু দিলে opening ৪,০০০ (আগের মাসগুলোর যোগ)।
+- প্রতিষ্ঠান Y-এর data X-এ ঢোকে না।
+- IA অন্য প্রতিষ্ঠান চাইলে খালি পায়। IA `settlement_month` চাইলে refused।
+- ইতিহাস: reversed সারি থাকে; মাস ও অবস্থা filter, page আর মোট ঠিক থাকে।
+- ৩৬ মাসের বেশি চাইলে `invalid_range`।
+- ৩টা প্রতিষ্ঠানে random ২০০টা ঘটনা, তারপর invariant সব প্রতিষ্ঠানে।
+- ফলাফল numeric string-এ, float নয়।
+
+## 6. Load target (`students-10k.mjs`-এ যোগ: ১০,০০০ শিক্ষার্থী, ১,০০,০০০ payment)
+
+| Query | Budget |
+|---|---|
+| `settlement_statement`, এক প্রতিষ্ঠান, ১২ মাস | 300 ms (aggregate) |
+| `settlement_month`, সব প্রতিষ্ঠান | 300 ms |
+| `remittance_history`, page ১, ২৫টা | 50 ms |
+
+পাতা ≤ ৬ query। First Load JS ≤ 170 kB (নতুন route-এ chart থাকবে না, শুধু টেবিল)।
+
+## 7. ধাপ (অনুমোদনের পরে)
+1. **6f-1:** migration 036, PGlite test, bundle (`-5`-এর শেষে)।
+2. **6f-2:** UI (SA tab, SA `/settlement`, IA `/settlement`, ইতিহাস, CSV), i18n, dev preview।
+3. **6f-3:** perf, screenshot (bn/en × light/dark × 1440/390), docs, check, তারপর PR (merge নয়)।
+
+## 8. আপনার সিদ্ধান্ত লাগবে
+- **Q1:** পুরোনো মাস কি বদলায়? (§২) পরামর্শ: এখনকার status ধরে হিসাব, সঙ্গে "পরে সংশোধিত" চিহ্ন।
+- **Q2:** A / B / C? পরামর্শ: A এখন, C পরে চাইলে।
+- **Q3: Method ও reference:** এগুলো **আগে থেকেই আছে** (011)। Method আবশ্যক, reference ঐচ্ছিক, `paid_on` আবশ্যক। নতুন কিছু রাখতে হবে না।
+  - প্রশ্ন শুধু: ইতিহাসে আর CSV-তে এগুলো দেখাব কি না। পরামর্শ: হ্যাঁ, দেখাব।
+  - Method ঐচ্ছিক করে দেওয়ার পক্ষে: জমা দিতে এক ঘর কম লাগে। বিপক্ষে: মালিকের মেলানো কঠিন হয়, আর এর জন্য নতুন migration লাগে।
+  - তাই পরামর্শ: **যেমন আছে তেমনই রাখা।**
+- **Q4:** IA-তেও "মাসিক হিসাব" দেখাবে কি না। পরামর্শ: হ্যাঁ, আপনার প্রস্তাব অনুযায়ী, শুধু পড়া যাবে।
