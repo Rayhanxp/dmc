@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { formatStudentNo } from "@/lib/student-no";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -27,7 +28,7 @@ const TONE: Record<StudentStatus, "ok" | "nt" | "pr"> = { active: "ok", inactive
 /** Dev previews only. */
 export type OpeningSample = { mode: "class" | "csv"; students?: OpeningCandidate[]; amounts?: Record<string, string>; csv?: string; note?: string; preview?: OpeningPreview };
 
-export function OpeningBulk({ classes, sections, sample }: { classes: Cls[]; sections: string[]; sample?: OpeningSample }) {
+export function OpeningBulk({ classes, sample }: { classes: Cls[]; sample?: OpeningSample }) {
   const t = useTranslations("dues.opening");
   const te = useTranslations("dues.opening.rowError");
   const ts = useTranslations("students.status");
@@ -36,7 +37,7 @@ export function OpeningBulk({ classes, sections, sample }: { classes: Cls[]; sec
   const toast = useToast();
   const router = useRouter();
   const [mode, setMode] = useState<"class" | "csv">(sample?.mode ?? "class");
-  const [cls, setCls] = useState({ classId: "", section: "" });
+  const [cls, setCls] = useState({ classId: "" });
   const [students, setStudents] = useState<OpeningCandidate[] | null>(sample?.students ?? null);
   const [amounts, setAmounts] = useState<Record<string, { amount: string; note: string }>>(
     Object.fromEntries(Object.entries(sample?.amounts ?? {}).map(([k, v]) => [k, { amount: v, note: "" }])));
@@ -55,7 +56,7 @@ export function OpeningBulk({ classes, sections, sample }: { classes: Cls[]; sec
     if (!cls.classId) return;
     setBusy(true); drop(); setStudents(null);
     try {
-      const r = await loadOpeningCandidates({ classId: cls.classId, section: cls.section || undefined });
+      const r = await loadOpeningCandidates({ classId: cls.classId });
       if (r.error) setRes(r); else { setStudents(r.students ?? []); setAmounts({}); }
     } catch (e) { fail(e); } finally { setBusy(false); }
   }
@@ -112,15 +113,9 @@ export function OpeningBulk({ classes, sections, sample }: { classes: Cls[]; sec
           <div className="pad stack16">
             <form className="rp-form ob-pick" onSubmit={(e) => { e.preventDefault(); void loadClass(); }}>
               <Field label={t("class")} required>
-                <Select value={cls.classId} onChange={(e) => setCls({ ...cls, classId: e.target.value })} disabled={busy}>
+                <Select value={cls.classId} onChange={(e) => setCls({ classId: e.target.value })} disabled={busy}>
                   <option value="">{t("pickClass")}</option>
                   {classes.map((c) => <option key={c.id} value={c.id}>{className(c, locale)}</option>)}
-                </Select>
-              </Field>
-              <Field label={t("section")} optional>
-                <Select value={cls.section} onChange={(e) => setCls({ ...cls, section: e.target.value })} disabled={busy}>
-                  <option value="">{t("allSections")}</option>
-                  {sections.map((s) => <option key={s} value={s}>{s}</option>)}
                 </Select>
               </Field>
               <Button type="submit" loading={busy && !students} disabled={!cls.classId}>{t("load")}</Button>
@@ -134,7 +129,7 @@ export function OpeningBulk({ classes, sections, sample }: { classes: Cls[]; sec
                     {students.map((s) => (
                       <tr key={s.id} className={s.hasOpening ? "is-off" : ""}>
                         <th scope="row"><b>{s.name}</b> {s.status !== "active" && <Chip tone={TONE[s.status]}>{ts(s.status)}</Chip>}
-                          <div className="hint num">{[s.code, s.section, s.roll ? t("roll", { r: s.roll }) : null].filter(Boolean).join(" · ")}</div></th>
+                          <div className="hint num">{formatStudentNo(s.code)}</div></th>
                         {s.hasOpening ? <td colSpan={2}><span className="hint">{t("hasOpening")}</span></td> : <>
                           <td><MoneyInput value={amounts[s.id]?.amount ?? ""} maxLength={11} aria-label={t("amountFor", { name: s.name })} disabled={busy}
                             onChange={(e) => { setAmounts({ ...amounts, [s.id]: { amount: e.target.value, note: amounts[s.id]?.note ?? "" } }); drop(); }} /></td>

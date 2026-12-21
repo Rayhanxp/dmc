@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { MAX_ROWS } from "@/lib/student-import-csv";
 
-// Existing-students import (migration 028). Messages are i18n keys (src/i18n/zod.ts). Rows are only size-checked
+// Existing-students import (migration 028; 035). Messages are i18n keys (src/i18n/zod.ts). Rows are only size-checked
 // here: SQL checks every rule and flags each row (preview), then checks them all again on confirm.
 
 const cell = (max: number) => z.string().max(max).optional();
 export const importRowSchema = z.object({
-  name: z.string().max(200).default(""), class: z.string().max(120).default(""), section: cell(60), roll: z.string().max(20).default(""),
-  phone: cell(40), admitted_on: cell(40), fee_start: z.string().max(40).default(""), monthly_fee: cell(30), previous_balance: cell(30),
+  name: z.string().max(200).default(""), class: z.string().max(120).default(""), father_name: cell(200), mother_name: cell(200),
+  student_phone: cell(40), phone: cell(40), admitted_on: cell(40), fee_start: z.string().max(40).default(""), monthly_fee: cell(30), previous_balance: cell(30),
   code: cell(60),
 });
 export const importRowsSchema = z.array(importRowSchema).min(1, "validation.pickOne").max(MAX_ROWS, "validation.tooManyRows");

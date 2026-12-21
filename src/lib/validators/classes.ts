@@ -36,7 +36,6 @@ export const feeTemplateSchema = z.object({
 /** Charge a one-time fee to a whole class (021 charge_class_fee). `amount` empty = the class / category default. */
 export const chargeClassSchema = z.object({
   classId: z.string().uuid("validation.pickClass"),
-  section: opt(z.string().trim().max(20, "validation.tooLong")),
   feeTypeId: z.string().uuid("validation.pickCategory"),
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "validation.invalid"),
   amount: z.union([z.literal(""), z.undefined(), moneyText]).transform((v) => (v ? v : undefined)),

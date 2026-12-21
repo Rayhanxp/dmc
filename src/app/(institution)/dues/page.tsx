@@ -15,24 +15,21 @@ export async function generateMetadata() {
 /** How far back the month filter goes. Older months are still in the list without a filter. */
 const MONTHS_BACK = 36;
 
-// Queries: layout (institution) + 3 here in one parallel wave = 4 (rule 12): one page of students who owe with the
-// count, total and oldest month for the whole filter (dues_list), class names, sections in use.
+// Queries: layout (institution) + 2 here in one parallel wave = 3 (rule 12): one page of students who owe with the
+// count, total and oldest month for the whole filter (dues_list), class names. (6e: no section filter.)
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await requireRole("institution_admin");
   const p = readDuesParams(await searchParams);
   const sb = await createClient();
-  const [data, classes, sections, locale] = await Promise.all([
+  const [data, classes, locale] = await Promise.all([
     loadDues(sb, me.institutionId!, p),
     sb.from("classes").select("id, name, name_bn").is("archived_at", null).order("sort_order").order("name").limit(300),
-    sb.rpc("student_sections", { p_inst: me.institutionId }),
     getLocale(),
   ]);
-  for (const [r, what] of [[classes, "classes"], [sections, "student_sections"]] as const) {
-    if (r.error) throw new Error(`${what}: ${r.error.message}`);
-  }
+  if (classes.error) throw new Error(`classes: ${classes.error.message}`);
   const now = dhakaMonth();
   const opts: DuesOptions = {
-    classes: classes.data ?? [], sections: (sections.data ?? []) as string[],
+    classes: classes.data ?? [],
     months: Array.from({ length: MONTHS_BACK }, (_, i) => addMonths(now, -i)),
   };
   return <DuesView data={data} p={p} opts={opts} locale={locale as Locale} />;

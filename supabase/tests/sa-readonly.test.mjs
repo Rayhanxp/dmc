@@ -115,7 +115,8 @@ catch (e) { check("anon: institution_view refused", /permission denied/.test(e.m
 const TABLES = ["institutions", "profiles", "institution_admins", "classes", "students", "fee_types", "fee_assignments", "fee_obligations",
   "receipt_counters", "payments", "payment_allocations", "other_incomes", "expenses", "remittance_submissions", "remittance_approvals",
   "remittance_reversals", "class_fees", "student_class_history", "fee_waivers", "bulk_requests", "finance_categories", "audit_logs",
-  "platform_settings"]; // 033 (6d)
+  "platform_settings", // 033 (6d)
+  "student_no_counters"]; // 035 (6e): the ID serials — the Super Admin's refused admissions must not move them
 const snapshot = async () => {
   const out = {};
   for (const t of TABLES) out[t] = (await db.query(`select md5(coalesce(string_agg(x::text, '|' order by x::text), '')) h from ${t} x`)).rows[0].h;
@@ -150,7 +151,7 @@ const CALLS = {
   waive_obligation: `select waive_obligation((select id from fee_obligations where student_id = '${s1}' and period = '2026-05-01'), 'Super Admin tries to waive')`,
   add_opening_balance: `select add_opening_balance('${s1}', 1000, 'Super Admin tries')`,
   add_opening_balances: `select add_opening_balances('[{"code":"S-2","amount":"100"}]'::jsonb, 'Super Admin tries', 100, '${R()}')`,
-  import_students: `select import_students('[{"name":"SA Kid","class":"Class 10","roll":"90","fee_start":"2026-05"}]'::jsonb, 'Super Admin tries', 0, true, '${R()}')`,
+  import_students: `select import_students('[{"name":"SA Kid","class":"Class 10","father_name":"SA Father","fee_start":"2026-05"}]'::jsonb, 'Super Admin tries', 0, true, '${R()}')`,
   backfill_fee: `select backfill_fee('${s2}', '${tuition}', date '2026-01-01', 3000)`,
   change_student_class: `select change_student_class('${s1}', '${c11}', 'Super Admin tries')`,
   charge_class_fee: `select charge_class_fee('${c10}', null, '${exam}', date '2026-05-01', null, true)`,
@@ -164,7 +165,7 @@ const CALLS = {
   add_classes_from_template: `select add_classes_from_template(array['class_6'])`,
   add_fee_types_from_template: `select add_fee_types_from_template('[{"key":"tuition","amount":"100"}]'::jsonb)`,
   create_student: `select create_student('SA-1', 'By SA', '${c10}')`,
-  update_student: `select update_student('${s1}', 'S-1', 'Renamed by SA', 'A', 1, null, null, null, date '2026-01-10')`,
+  update_student: `select update_student('${s1}', 'S-1', 'Renamed by SA', null, null, null, null, null, date '2026-01-10')`,
   set_student_fee: `select set_student_fee('${s1}', '${tuition}', 10, date '2026-06-01')`,
   set_student_status: `select set_student_status('${s1}', 'inactive', 'Super Admin tries')`,
   generate_my_obligations: `select generate_my_obligations()`,
@@ -325,6 +326,24 @@ check("032: …and nothing changed", JSON.stringify(before6c) === JSON.stringify
   r = await as(A, `select set_platform_logo('${plogo}')`);
   check("033: IA refused set_platform_logo", !r.ok && /forbidden/.test(r.err), errOf(r));
   check("033: …and nothing changed", JSON.stringify(before33b) === JSON.stringify(await snapshot()));
+}
+
+// ═════════ 035 (6e, approved plan docs/plans/phase-6e-student-id.md): Student ID ═════════
+// No new Super Admin write. The ID is given by a trigger through a helper nobody can call; the counter table has no grant.
+{
+  const before35 = await snapshot();
+  r = await as(SA, `select create_student(null, 'SA Kid', '${c10}', p_father_name => 'SA Father', p_student_phone => '01812345678')`);
+  check("035: SA refused: create_student with the new fields", !r.ok && /forbidden/.test(r.err), errOf(r));
+  r = await as(SA, `select update_student('${s1}', null, 'Renamed by SA', 'F', 'M', null, null, null, date '2026-01-10')`);
+  check("035: SA refused: update_student (new shape)", !r.ok && /forbidden|not_found/.test(r.err), errOf(r));
+  r = await as(SA, `select * from student_no_counters`);
+  check("035: SA cannot read the ID counters", !r.ok && /permission denied/.test(r.err), errOf(r));
+  check("035: the ID helper and the trigger functions are not callable by signed-in users",
+    (await db.query(`select has_function_privilege('authenticated', '_next_student_no(uuid, date)', 'execute') a,
+                            has_function_privilege('authenticated', '_student_no_guard()', 'execute') b,
+                            has_function_privilege('authenticated', '_institution_id_no()', 'execute') c`)).rows
+      .every((x) => !x.a && !x.b && !x.c));
+  check("035: …and nothing changed (counters included)", JSON.stringify(before35) === JSON.stringify(await snapshot()));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -1,6 +1,7 @@
 import "server-only";
 import { RECEIPT_METHOD, type ReceiptData } from "@/lib/pdf/receipt";
 import type { StudentStatus } from "@/lib/validators/students";
+import { formatStudentNo } from "@/lib/student-no";
 
 // receipt_data (migration 023) → what the voucher prints. One RPC; RLS-equivalent check inside SQL.
 // Money stays decimal text from SQL to the PDF (never a float). Dates in Asia/Dhaka, English (receipts are English).
@@ -10,7 +11,7 @@ export type ReceiptRow = {
   paid_at: string; status: "confirmed" | "voided"; void_reason: string | null; voided_at: string | null; voided_by: string | null;
   received_by: string | null; dues_before: string | null; dues_after: string | null;
   institution: { name: string; name_bn: string | null; code: string; address: string | null; phone: string | null; eiin: string | null };
-  student: { id: string; code: string; name: string; class_name: string | null; section: string | null; roll: number | null;
+  student: { id: string; student_no: string; name: string; class_name: string | null;
     /** at payment time (024; older payments: today's) */ status: StudentStatus; status_now: StudentStatus };
   lines: { name: string; name_bn: string | null; frequency: string; period: string; amount: string; settled: boolean }[];
 };
@@ -32,8 +33,7 @@ export function toReceiptPdfData(r: ReceiptRow, now = new Date()): ReceiptData {
     institution: { name: r.institution.name, address: r.institution.address, phone: r.institution.phone, eiin: r.institution.eiin },
     receiptNo: r.receipt_no,
     dateText: receiptDateTime(r.paid_at),
-    student: { name: r.student.name, code: r.student.code, className: r.student.class_name, section: r.student.section,
-      roll: r.student.roll === null ? null : String(r.student.roll), status: RECEIPT_STATUS[r.student.status] ?? null },
+    student: { name: r.student.name, code: formatStudentNo(r.student.student_no), className: r.student.class_name, status: RECEIPT_STATUS[r.student.status] ?? null },
     lines: r.lines.map((l) => ({ label: l.name, period: receiptPeriod(l), amount: l.amount, part: !l.settled })),
     total: r.amount,
     method: RECEIPT_METHOD[r.method] ?? r.method,

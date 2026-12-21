@@ -49,8 +49,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const sp = await searchParams;
   const sample = sp.v === "sample";
   const tab: InstTab = (INST_TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab as InstTab : "summary";
-  const p: ListParams = { q: null, classId: null, section: null, status: "active", duesOnly: false, page: 1 };
-  const empty = { ...LIST, rows: [], total: 0, counts: { active: 0, inactive: 0, graduated: 0 }, sections: [], classCards: [], totalDue: "0.00", studentsWithDue: 0 };
+  const p: ListParams = { q: null, classId: null, status: "active", duesOnly: false, page: 1 };
+  const empty = { ...LIST, rows: [], total: 0, counts: { active: 0, inactive: 0, graduated: 0 }, classCards: [], totalDue: "0.00", studentsWithDue: 0 };
   const body: InstTabData = tab === "classes" ? { tab, classes: sample ? LIST.classCards : [], totalDue: sample ? LIST.totalDue : "0.00",
       studentsWithDue: sample ? LIST.studentsWithDue : 0, active: sample ? LIST.counts.active : 0 }
     : tab === "students" ? { tab, p, data: sample ? { ...LIST, feeTypes: [] } : empty }

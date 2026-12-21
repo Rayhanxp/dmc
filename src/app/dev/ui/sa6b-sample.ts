@@ -11,8 +11,8 @@ const CLASSES: [string, string][] = [["HSC BMT 11", "এইচএসসি ব�
 export function sampleStudents(empty = false): SaStudents {
   const rows = empty ? [] : NAMES.map((n, i) => ({
     id: `s${i}`, institutionId: I[i % 5].id, institution: { name: I[i % 5].name, name_bn: I[i % 5].name_bn, code: I[i % 5].code },
-    code: `${I[i % 5].code.slice(0, 3)}-26-${String(140 + i * 7).padStart(4, "0")}`, name: n, className: CLASSES[i % 4][0], classNameBn: CLASSES[i % 4][1],
-    section: i % 3 === 0 ? "A" : null, roll: 10 + i, status: "active" as const,
+    code: `${String((i % 5) + 1).padStart(2, "0")}-26-${String(140 + i * 7).padStart(4, "0")}`, name: n, className: CLASSES[i % 4][0], classNameBn: CLASSES[i % 4][1],
+    status: "active" as const,
     outstanding: ["4500.00", "0.00", "12000.00", "0.00", "2500.50", "18000.00", "0.00", "750.00"][i],
     lastPaidAt: i === 5 ? null : `2026-12-${String(15 - i).padStart(2, "0")}T05:00:00Z`, photo: null,
   }));

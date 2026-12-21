@@ -99,11 +99,11 @@ check("…and changes no obligation", (await ledgerHash()) === before);
 
 
 // ───────── backfill for an existing student ─────────
-r = await as(A, "authenticated", `select update_student('${s2}', 'S-2', 'Tanvir Hasan', 'A', 15, null, null, null, date '2026-02-03')`);
+r = await as(A, "authenticated", `select update_student('${s2}', 'S-2', 'Tanvir Hasan', null, null, null, null, null, date '2026-02-03')`);
 check("admission date moved earlier", r.ok, errOf(r));
-r = await as(A, "authenticated", `select update_student('${s1}', 'S-1', 'Samia Akter', 'A', 14, null, null, null, date '2026-03-01')`);
+r = await as(A, "authenticated", `select update_student('${s1}', 'S-1', 'Samia Akter', null, null, null, null, null, date '2026-03-01')`);
 check("admission date cannot move after a month already charged", !r.ok && /admission_after_fees/.test(r.err), errOf(r));
-r = await as(A, "authenticated", `select update_student('${s1}', 'S-1', 'Samia Akter', 'A', 14, null, null, null, date '2020-01-01')`);
+r = await as(A, "authenticated", `select update_student('${s1}', 'S-1', 'Samia Akter', null, null, null, null, null, date '2020-01-01')`);
 check("…nor older than 5 years", !r.ok && /invalid_admitted_on/.test(r.err), errOf(r));
 
 const tuitionBefore = await ledgerHash(`student_id = '${s2}'`);
@@ -143,7 +143,7 @@ void tuitionBefore;
 // Admission fee for a student admitted in an earlier month (developer decision A.2): not refused, backfill instead.
 r = await as(A, "authenticated", `select create_student('S-3', 'Nusrat Jahan', '${c10}', 'B', 7, p_fees => '[{"fee_type_id":"${tuition}","amount":"1500"}]') id`);
 const s3 = r.rows?.[0]?.id;
-await val(A, `select update_student('${s3}', 'S-3', 'Nusrat Jahan', 'B', 7, null, null, null, date '2026-03-05')`);
+await val(A, `select update_student('${s3}', 'S-3', 'Nusrat Jahan', null, null, null, null, null, date '2026-03-05')`);
 r = await as(A, "authenticated", `select set_student_fee('${s3}', '${admission}', 5000, date '2026-05-01')`);
 check("admission fee by hand: refused when admitted in an earlier month", !r.ok && /admission_only/.test(r.err), errOf(r));
 r = await as(A, "authenticated", `select preview_backfill('${s3}', '${admission}', date '2026-04-01')`);

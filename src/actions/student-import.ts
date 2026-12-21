@@ -8,25 +8,26 @@ import { importConfirmSchema, importRowsSchema } from "@/lib/validators/student-
 import { branded, type ActionResult, type Msg } from "@/i18n/msg";
 import { zodFieldMessages, zodMessage } from "@/i18n/zod";
 
-// Existing-students import (migration 028): a preview (reads only, one error code per row) and a confirm that repeats
+// Existing-students import (migration 028; 035: student IDs automatic, keyed by class + name + father / phone): a preview (reads only, one error code per row) and a confirm that repeats
 // the preview's total, the past-months tick and one request id (= the import batch id). SQL refuses a confirm whose
 // total changed (preview_changed) and returns the stored result for a repeated request id, so a retry never imports
 // twice; rows whose student is already there are skipped, so uploading the same file again creates nothing.
 
 export type ImportResult = ActionResult & { fields?: Record<string, Msg>; stale?: boolean };
 export type ImportRowError =
-  | "name_required" | "invalid_name" | "class_required" | "unknown_class" | "ambiguous_class" | "invalid_section" | "roll_required"
-  | "invalid_roll" | "invalid_phone" | "invalid_student_code" | "fee_start_required" | "invalid_month" | "invalid_admitted_on"
+  | "name_required" | "invalid_name" | "class_required" | "unknown_class" | "ambiguous_class" | "invalid_father_name"
+  | "invalid_mother_name" | "invalid_student_phone" | "invalid_phone" | "invalid_student_code" | "fee_start_required" | "invalid_month" | "invalid_admitted_on"
   | "before_admission" | "invalid_amount" | "no_monthly_fee" | "monthly_fee_ambiguous" | "invalid_balance" | "duplicate_row"
   | "duplicate_code_in_file" | "duplicate_student_code";
 export type ImportPreviewRow = {
   line: number; code: string | null; name: string | null; classId: string | null; className: string | null; classNameBn: string | null;
-  section: string | null; roll: number | null; phone: string | null; admittedOn: string | null; feeStart: string | null;
+  fatherName: string | null; motherName: string | null; studentPhone: string | null; phone: string | null;
+  /** no father's name and no phone: cannot be matched to a student already there (035) */ unkeyed: boolean; admittedOn: string | null; feeStart: string | null;
   monthlyFee: string | null; perMonth: string | null; previousBalance: string | null; existing: boolean; monthsNow: number; charges: string;
   pastMonths: number; pastTotal: string; error: ImportRowError | null;
 };
 export type ImportPreview = {
-  rows: ImportPreviewRow[]; count: number; new: number; existing: number; errors: number; charges: string; opening: string; total: string;
+  rows: ImportPreviewRow[]; count: number; new: number; existing: number; errors: number; unkeyed: number; charges: string; opening: string; total: string;
   pastRows: number; pastTotal: string; pastFrom: string | null; pastTo: string | null; thisMonth: string;
 };
 type RowIn = z.input<typeof importRowsSchema>[number];
@@ -60,24 +61,25 @@ export async function previewImport(input: { rows: RowIn[] }): Promise<ImportRes
   const { data, error } = await (await createClient()).rpc("preview_student_import", { p_rows: p.data });
   if (error) return dbError(error, "preview_student_import");
   type R = { rows: { line: number; code: string | null; name: string | null; class_id: string | null; class_name: string | null; class_name_bn: string | null;
-      section: string | null; roll: number | null; phone: string | null; admitted_on: string | null; fee_start: string | null; monthly_fee: string | null;
+      father_name: string | null; mother_name: string | null; student_phone: string | null; phone: string | null; unkeyed: boolean; admitted_on: string | null; fee_start: string | null; monthly_fee: string | null;
       per_month: string | null; previous_balance: string | null; existing: boolean; months_now: number; charges: string; past_months: number;
       past_total: string; error: ImportRowError | null }[];
-    count: number; new: number; existing: number; errors: number; charges: string; opening: string; total: string; past_rows: number;
+    count: number; new: number; existing: number; errors: number; unkeyed: number; charges: string; opening: string; total: string; past_rows: number;
     past_total: string; past_from: string | null; past_to: string | null; this_month: string };
   const r = data as R;
   return { preview: {
     rows: (r.rows ?? []).map((x) => ({ line: Number(x.line), code: x.code, name: x.name, classId: x.class_id, className: x.class_name,
-      classNameBn: x.class_name_bn, section: x.section, roll: x.roll, phone: x.phone, admittedOn: x.admitted_on, feeStart: x.fee_start,
+      classNameBn: x.class_name_bn, fatherName: x.father_name, motherName: x.mother_name, studentPhone: x.student_phone, phone: x.phone,
+      unkeyed: !!x.unkeyed, admittedOn: x.admitted_on, feeStart: x.fee_start,
       monthlyFee: x.monthly_fee, perMonth: x.per_month, previousBalance: x.previous_balance, existing: !!x.existing, monthsNow: Number(x.months_now),
       charges: x.charges, pastMonths: Number(x.past_months), pastTotal: x.past_total, error: x.error })),
-    count: Number(r.count), new: Number(r.new), existing: Number(r.existing), errors: Number(r.errors), charges: r.charges, opening: r.opening,
+    count: Number(r.count), new: Number(r.new), existing: Number(r.existing), errors: Number(r.errors), unkeyed: Number(r.unkeyed ?? 0), charges: r.charges, opening: r.opening,
     total: r.total, pastRows: Number(r.past_rows), pastTotal: r.past_total, pastFrom: r.past_from, pastTo: r.past_to, thisMonth: r.this_month,
   } };
 }
 
 export async function runImport(input: { rows: RowIn[]; note: string; total: string; pastOk: boolean; requestId: string }):
-  Promise<ImportResult & { done?: { created: number; skipped: number } }> {
+  Promise<ImportResult & { done?: { created: number; skipped: number; firstNo: string | null; lastNo: string | null } }> {
   await requireRole("institution_admin");
   const p = await parse(importConfirmSchema, input);
   if ("fail" in p) return p.fail;
@@ -86,7 +88,8 @@ export async function runImport(input: { rows: RowIn[]; note: string; total: str
   });
   if (error) return dbError(error, "import_students");
   for (const path of ["/students", "/dues", "/collect", "/audit", "/dashboard"]) revalidatePath(path);
-  const r = data as { created: number; skipped: number };
+  const r = data as { created: number; skipped: number; first_no?: string | null; last_no?: string | null };
   const t = branded(await getTranslations("students.import"));
-  return { ok: t("done", { created: Number(r.created), skipped: Number(r.skipped) }), done: { created: Number(r.created), skipped: Number(r.skipped) } };
+  return { ok: t("done", { created: Number(r.created), skipped: Number(r.skipped) }),
+    done: { created: Number(r.created), skipped: Number(r.skipped), firstNo: r.first_no ?? null, lastNo: r.last_no ?? null } };
 }

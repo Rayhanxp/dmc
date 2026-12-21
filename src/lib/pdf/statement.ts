@@ -9,8 +9,8 @@ import { formatBDTFixed } from "../money.ts";
 
 export type StatementData = {
   institution: { name: string; address?: string | null; phone?: string | null; eiin?: string | null };
-  student: { name: string; code: string; className: string | null; section: string | null; roll: string | null; status: string;
-    admittedOn: string | null; guardian: string | null };
+  student: { name: string; /** formatted student ID (035) */ code: string; className: string | null; status: string;
+    admittedOn: string | null; father: string | null; /** student and guardian phones */ phone: string | null };
   totals: { due: string; paid: string; waived: string; outstanding: string };
   charges: { period: string; label: string; due: string; paid: string; waived: string; outstanding: string }[];
   chargesMore: boolean;
@@ -61,14 +61,14 @@ export async function buildStatementPdf(d: StatementData): Promise<Uint8Array> {
   y -= 6; hr(y, 0.8, INK); y -= 18;
 
   // ── Student
-  const cls = [d.student.className && (/^class\b/i.test(d.student.className) ? d.student.className : `Class ${d.student.className}`),
-    d.student.section && `Section ${d.student.section}`, d.student.roll && `Roll ${d.student.roll}`].filter(Boolean).join("  ·  ") || "—";
+  const cls = (d.student.className && (/^class\b/i.test(d.student.className) ? d.student.className : `Class ${d.student.className}`)) || "—";
   const kv = (k: string, v: string, x: number, yy: number, w: number, bold = false) => { txt(k, x, yy, 8, { color: MUTE }); txt(fit(v, 9.5, w - 80, bold), x + 80, yy, 9.5, { bold }); };
   const half = (R - L) / 2;
   kv("Student", d.student.name, L, y, half, true); kv("Student ID", d.student.code, L + half, y, half); y -= 14;
   kv("Class", cls, L, y, R - L); y -= 14;
   kv("Status", d.student.status, L, y, half); kv("Admitted", d.student.admittedOn ?? "—", L + half, y, half); y -= 14;
-  if (d.student.guardian) { kv("Guardian", d.student.guardian, L, y, R - L); y -= 14; }
+  if (d.student.father) { kv("Father", d.student.father, L, y, R - L); y -= 14; }
+  if (d.student.phone) { kv("Phone", d.student.phone, L, y, R - L); y -= 14; }
   y -= 8;
 
   // ── Summary

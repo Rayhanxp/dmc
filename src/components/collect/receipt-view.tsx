@@ -11,6 +11,7 @@ import { formatBDTFixed } from "@/lib/money";
 import type { ReceiptRow } from "@/lib/receipts";
 import { VoidButton } from "./void-dialog";
 import { STATUS_TONE } from "@/components/students/students-view";
+import { formatStudentNo } from "@/lib/student-no";
 
 /**
  * One payment (`/collect/[id]`): the receipt on screen, Download PDF / Print (the A4 voucher, Student + Office copy),
@@ -55,7 +56,7 @@ export function ReceiptView({ r, justSaved, locale }: { r: ReceiptRow; justSaved
           <div className="co-rh">
             <div><div className="hint">{tc("receivedFrom")}</div><b>{s.name}</b>
               {s.status !== "active" && <> <Chip tone={STATUS_TONE[s.status]}>{ts(s.status)}</Chip></>}
-              <div className="hint num">{[s.code, s.class_name, s.section ? tc("section", { s: s.section }) : null, s.roll ? tc("roll", { r: s.roll }) : null].filter(Boolean).join(" · ")}</div></div>
+              <div className="hint num">{[formatStudentNo(s.student_no), s.class_name].filter(Boolean).join(" · ")}</div></div>
             <div className="ta-r"><div className="hint">{tc("methodLabel")}</div><b>{method(r.method)}</b>{r.reference && <div className="hint num">{r.reference}</div>}</div>
           </div>
           <table className="t co-rtbl">

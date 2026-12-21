@@ -39,8 +39,7 @@ function StudentMode({ data, inst, day, locale, p }: { data: CollectOptions; ins
   const t = useTranslations("collect");
   const ts = useTranslations("students.status");
   const s = data.student;
-  const cls = [s.className ? className({ name: s.className, name_bn: s.classNameBn }, locale) : null, s.section ? t("section", { s: s.section }) : null,
-    s.roll ? t("roll", { r: s.roll }) : null].filter(Boolean).join(" · ");
+  const cls = s.className ? className({ name: s.className, name_bn: s.classNameBn }, locale) : null;
   const backQ = new URLSearchParams(Object.entries({ q: p.q ?? undefined, status: p.status === "active" ? undefined : p.status })
     .filter((e): e is [string, string] => !!e[1]));
   const back = backQ.size ? `/collect?${backQ}` : "/collect";
@@ -90,7 +89,7 @@ function SearchMode({ rows, total, classes, missing, p, locale }: Extract<Collec
   const byId = new Map(classes.map((c) => [c.id, c]));
   const cls = (r: SearchRow) => {
     const c = r.classId ? byId.get(r.classId) : undefined;
-    return [c ? className(c, locale) : null, r.section ? t("section", { s: r.section }) : null, r.roll ? t("roll", { r: r.roll }) : null].filter(Boolean).join(" · ");
+    return c ? className(c, locale) : "";
   };
   const keep = { q: p.q ?? undefined, status: p.status === "active" ? undefined : p.status };
   const keepQ = new URLSearchParams(Object.entries(keep).filter((e): e is [string, string] => !!e[1]));
@@ -132,7 +131,7 @@ function SearchMode({ rows, total, classes, missing, p, locale }: Extract<Collec
           ]}
           mobile={(r) => (
             <Link href={href(r)} className="li-link">
-              <ListRow lead={<Avatar name={r.name} size="lg" src={r.photo} />} title={<>{r.name} {chip(r)}</>} meta={cls(r) || r.code}
+              <ListRow lead={<Avatar name={r.name} size="lg" src={r.photo} />} title={<>{r.name} {chip(r)}</>} meta={[r.code, cls(r)].filter(Boolean).join(" · ")}
                 end={<><span className="num nw due">{formatBDTFixed(r.outstanding)}</span><div className="hint nw">{oldest(r)}</div></>} />
             </Link>
           )} />

@@ -38,6 +38,8 @@ export async function createInstitution(_: InstitutionFormResult, fd: FormData):
         : /board_code/.test(error.message) ? ["boardCollegeCode", t("boardCodeTaken")] : ["code", t("codeTaken")];
       return { error: t("fixFields"), fields: { [field]: msg }, values: echo(fd) };
     }
+    // 035: the code's number (001–099) is the first part of every student ID, so two institutions never share it.
+    if (/institution_number_unavailable/.test(error.message)) return { error: t("fixFields"), fields: { code: t("codeNumberTaken") }, values: echo(fd) };
     console.error("create_institution failed:", error.code, error.message);
     return { error: t("createFailed"), values: echo(fd) };
   }

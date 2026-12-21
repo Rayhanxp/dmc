@@ -32,7 +32,7 @@ export function FeesView({ data, p, locale, months }: { data: FeesData; p: FeesP
   const href = (over: Partial<FeesParams>) => `${BASE}${feesQuery(p, { page: 1, ...over })}`;
   const activeTypes = data.feeTypes.filter((f) => f.active);
   const chargeFees: FeeOption[] = activeTypes.map((f) => ({ id: f.id, name: f.name, nameBn: f.nameBn, frequency: f.frequency, amount: f.amount, admissionOnly: f.admissionOnly }));
-  const chargeButton = <ChargeClassButton classes={data.classes} feeTypes={chargeFees} sections={data.sections} months={months} />;
+  const chargeButton = <ChargeClassButton classes={data.classes} feeTypes={chargeFees} months={months} />;
 
   return (
     <>

@@ -1,4 +1,5 @@
 import "server-only";
+import { formatStudentNo } from "@/lib/student-no";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sumMoney } from "@/lib/money";
 
@@ -9,10 +10,10 @@ const money = (v: unknown) => sumMoney([v as string | number | null | undefined]
 const count = (v: unknown) => Number(v ?? 0);
 
 export type DashClass = { id: string; name: string; name_bn: string | null; active: number; owing: number; due: string };
-export type DashTop = { id: string; code: string; name: string; class: string | null; class_bn: string | null; section: string | null;
+export type DashTop = { id: string; /** formatted student ID (035) */ code: string; name: string; class: string | null; class_bn: string | null;
   status: string; oldest: string | null; due: string };
 export type DashPayment = { id: string; receipt: string; paidAt: string; amount: string; method: string; studentId: string;
-  name: string; code: string; class: string | null; section: string | null };
+  name: string; /** formatted student ID (035) */ code: string; class: string | null };
 export type DashExpense = { id: string; date: string; amount: string; categoryCode: string | null; categoryName: string | null;
   note: string | null; paidBy: "institution" | "headquarters"; recorder: string | null };
 export type DashRemittance = { id: string; psNo: string | null; amount: string; status: "pending" | "approved" | "rejected" | "reversed";
@@ -50,10 +51,10 @@ export function toDashboard(r: Raw): DashboardData {
     dues: { total: money(d.total), students: count(d.students), noClass: money(d.no_class) },
     classes: (r.classes ?? []).map((x) => ({ id: String(x.id), name: String(x.name), name_bn: s(x.name_bn), active: count(x.active),
       owing: count(x.owing), due: money(x.due) })),
-    top: (r.top ?? []).map((x) => ({ id: String(x.id), code: String(x.code), name: String(x.name), class: s(x.class), class_bn: s(x.class_bn),
-      section: s(x.section), status: String(x.status), oldest: s(x.oldest), due: money(x.due) })),
+    top: (r.top ?? []).map((x) => ({ id: String(x.id), code: formatStudentNo(String(x.student_no ?? "")), name: String(x.name), class: s(x.class),
+      class_bn: s(x.class_bn), status: String(x.status), oldest: s(x.oldest), due: money(x.due) })),
     payments: (r.payments ?? []).map((x) => ({ id: String(x.id), receipt: String(x.receipt), paidAt: String(x.paid_at), amount: money(x.amount),
-      method: String(x.method), studentId: String(x.student_id), name: String(x.name), code: String(x.code), class: s(x.class), section: s(x.section) })),
+      method: String(x.method), studentId: String(x.student_id), name: String(x.name), code: formatStudentNo(String(x.student_no ?? "")), class: s(x.class) })),
     expenses: (r.expenses ?? []).map((x) => ({ id: String(x.id), date: String(x.date), amount: money(x.amount), categoryCode: s(x.category_code),
       categoryName: s(x.category_name), note: s(x.note), paidBy: x.paid_by === "headquarters" ? "headquarters" : "institution", recorder: s(x.recorder) })),
     remittances: (r.remittances ?? []).map((x) => ({ id: String(x.id), psNo: s(x.ps_no), amount: money(x.amount),

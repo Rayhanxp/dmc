@@ -127,7 +127,7 @@ function TopDues({ d, locale }: { d: DashboardData; locale: Locale }) {
         <ul className="dash-list">
           {d.top.map((s) => {
             const cls = s.class ? className({ name: s.class, name_bn: s.class_bn }, locale) : null;
-            const meta = [cls && (s.section ? `${cls} · ${s.section}` : cls), s.oldest && t("oldest", { month: formatMonth(s.oldest, locale) })]
+            const meta = [cls, s.oldest && t("oldest", { month: formatMonth(s.oldest, locale) })]
               .filter(Boolean).join(" · ");
             return (
               <li key={s.id}>
@@ -154,7 +154,7 @@ function RecentPayments({ d, locale }: { d: DashboardData; locale: Locale }) {
       {d.payments.length === 0 ? <p className="empty">{t("empty")}</p> : (
         <ul className="dash-list">
           {d.payments.map((p) => {
-            const cls = p.class ? (p.section ? `${p.class} · ${p.section}` : p.class) : null;
+            const cls = p.class;
             return (
               <li key={p.id}>
                 <Link href={`/students/${p.studentId}`} className="li dash-li">

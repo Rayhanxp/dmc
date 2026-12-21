@@ -709,7 +709,7 @@ ol.hist .hint { font-size: 12px; }
 .sp-id { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .sp-name { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .sp-name h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
-.sp-code { font-size: 13.5px; }
+.sp-code { font-size: 13.5px; white-space: normal; overflow-wrap: anywhere; }
 .sp-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13px; color: var(--mu); }
 .sp-actions { align-items: center; }
 /* due banner */
@@ -757,9 +757,13 @@ ol.mg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10
 .st-classes .lb { margin: 0 0 8px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--mu); }
 .st-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
 .st-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; color: inherit; text-decoration: none; min-width: 0; }
-.st-card b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-card b { font-size: 13.5px; line-height: 1.35; overflow-wrap: anywhere; }   /* 6e: the full class name, wrapped */
+.st-card-badge { margin-top: 4px; }
+.st-card-badge .chip { max-width: 100%; }
 .st-card:hover { border-color: var(--pr); }
 .st-card.on { border-color: var(--pr); background: var(--prs); }
+.st-card.on b { color: var(--pr); }
+.st-card:focus-visible { outline: 2px solid var(--pr); outline-offset: 2px; }
 .st-who { display: flex; align-items: center; gap: 10px; }
 .st-dues { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; align-self: flex-end; height: 38px; }
 .st-dues input { width: 16px; height: 16px; accent-color: var(--pr); }
@@ -784,8 +788,8 @@ ol.mg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10
   .mo .mh span, .mo .ms { display: none; }
   .mo .ma { font-size: 12.5px; }
   .sp-side { min-width: 0; }
-  .st-cards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
-  .st-card { flex: 0 0 150px; scroll-snap-align: start; }
+  .st-cards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .st-card { flex: 0 0 168px; scroll-snap-align: start; }
   .st-dues { height: auto; }
 }
 

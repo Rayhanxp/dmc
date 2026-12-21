@@ -25,16 +25,16 @@ export const CLASSES: ClassOption[] = [
 const row = (r: Omit<StudentRow, "dueItems" | "oldestDue" | "lastPaidAt" | "photo" | "thumbPath"> & Partial<StudentRow>): StudentRow =>
   ({ dueItems: 0, oldestDue: null, lastPaidAt: null, photo: null, thumbPath: null, ...r });
 const ROWS: StudentRow[] = [
-  row({ id: "00000000-0000-4000-8000-000000000001", photo: samplePic(200), code: "2026-0012", name: "Nusrat Jahan", classId: "c1", section: "A", roll: 12, guardianName: "Abdul Karim", guardianPhone: "01712345678", status: "active", outstanding: "7300.00", dueItems: 4, oldestDue: "2026-10-01", lastPaidAt: "2026-11-14T06:10:00Z" }),
-  row({ id: "00000000-0000-4000-8000-000000000002", code: "2026-0013", name: "মোঃ রাকিবুল হাসান", classId: "c1", section: "A", roll: 13, guardianName: "মোঃ সেলিম", guardianPhone: "01811223344", status: "active", outstanding: "0.00", lastPaidAt: "2026-12-02T05:00:00Z" }),
-  row({ id: "00000000-0000-4000-8000-000000000003", photo: samplePic(30), code: "2026-0021", name: "Tanvir Ahmed", classId: "c1", section: "B", roll: 4, guardianName: null, guardianPhone: "01999887766", status: "active", outstanding: "1500.00", dueItems: 1, oldestDue: "2026-12-01", lastPaidAt: "2026-11-03T05:00:00Z" }),
-  row({ id: "00000000-0000-4000-8000-000000000004", photo: samplePic(320), code: "2025-0107", name: "Sadia Islam", classId: "c2", section: "A", roll: 7, guardianName: "Rokeya Begum", guardianPhone: null, status: "active", outstanding: "13050.50", dueItems: 9, oldestDue: "2026-04-01", lastPaidAt: "2026-03-10T05:00:00Z" }),
-  row({ id: "00000000-0000-4000-8000-000000000005", code: "2025-0110", name: "ফারহানা আক্তার", classId: "c2", section: null, roll: null, guardianName: "আব্দুল লতিফ", guardianPhone: "01555000111", status: "active", outstanding: "0.00" }),
-  row({ id: "00000000-0000-4000-8000-000000000006", code: "2025-0144", name: "Imran Hossain", classId: "c2", section: "B", roll: 31, guardianName: "Jalal Uddin", guardianPhone: "01612121212", status: "active", outstanding: "2600.00", dueItems: 2, oldestDue: "2026-11-01", lastPaidAt: "2026-10-28T05:00:00Z" }),
+  row({ id: "00000000-0000-4000-8000-000000000001", photo: samplePic(200), studentNo: "01260012", code: "R-012", name: "Nusrat Jahan", classId: "c1", fatherName: "Abdul Karim", studentPhone: "01811000222", guardianPhone: "01712345678", status: "active", outstanding: "7300.00", dueItems: 4, oldestDue: "2026-10-01", lastPaidAt: "2026-11-14T06:10:00Z" }),
+  row({ id: "00000000-0000-4000-8000-000000000002", studentNo: "01260013", code: null, name: "মোঃ রাকিবুল হাসান", classId: "c1", fatherName: "মোঃ সেলিম", studentPhone: null, guardianPhone: "01811223344", status: "active", outstanding: "0.00", lastPaidAt: "2026-12-02T05:00:00Z" }),
+  row({ id: "00000000-0000-4000-8000-000000000003", photo: samplePic(30), studentNo: "01260021", code: "R-021", name: "Tanvir Ahmed", classId: "c1", fatherName: null, studentPhone: null, guardianPhone: "01999887766", status: "active", outstanding: "1500.00", dueItems: 1, oldestDue: "2026-12-01", lastPaidAt: "2026-11-03T05:00:00Z" }),
+  row({ id: "00000000-0000-4000-8000-000000000004", photo: samplePic(320), studentNo: "01250107", code: "R-107", name: "Sadia Islam", classId: "c2", fatherName: "Rafiqul Islam", studentPhone: "01733445566", guardianPhone: null, status: "active", outstanding: "13050.50", dueItems: 9, oldestDue: "2026-04-01", lastPaidAt: "2026-03-10T05:00:00Z" }),
+  row({ id: "00000000-0000-4000-8000-000000000005", studentNo: "01250110", code: null, name: "ফারহানা আক্তার", classId: "c2", fatherName: "আব্দুল লতিফ", studentPhone: null, guardianPhone: "01555000111", status: "active", outstanding: "0.00" }),
+  row({ id: "00000000-0000-4000-8000-000000000006", studentNo: "01250144", code: "R-144", name: "Imran Hossain", classId: "c2", fatherName: "Jalal Uddin", studentPhone: null, guardianPhone: "01612121212", status: "active", outstanding: "2600.00", dueItems: 2, oldestDue: "2026-11-01", lastPaidAt: "2026-10-28T05:00:00Z" }),
 ];
 
 export const LIST: StudentList = {
-  rows: ROWS, total: 160, counts: { active: 160, inactive: 9, graduated: 74 }, sections: ["A", "B"], classes: CLASSES, feeTypes: FEES,
+  rows: ROWS, total: 160, counts: { active: 160, inactive: 9, graduated: 74 }, classes: CLASSES, feeTypes: FEES,
   classCards: [
     { id: "c1", name: "Class 11 (HSC BMT)", name_bn: "একাদশ শ্রেণি (এইচএসসি বিএমটি)", active: 86, due: "102000.00" },
     { id: "c2", name: "Class 12 (HSC BMT)", name_bn: "দ্বাদশ শ্রেণি (এইচএসসি বিএমটি)", active: 74, due: "48650.50" },
@@ -56,8 +56,8 @@ const TUITION: DueRow[] = ["01", "02", "03", "04", "05", "06", "07", "08", "09",
 });
 export const PROFILE: StudentProfile = {
   student: {
-    id: ID, code: "2026-0012", name: "Nusrat Jahan", classId: "c1", className: "Class 11 (HSC BMT)", classNameBn: "একাদশ শ্রেণি (এইচএসসি বিএমটি)",
-    section: "A", roll: 12, guardianName: "Abdul Karim", guardianPhone: "01712345678", address: "House 12, Road 4, Mirpur 10, Dhaka",
+    id: ID, studentNo: "01260012", code: "R-012", name: "Nusrat Jahan", classId: "c1", className: "Class 11 (HSC BMT)", classNameBn: "একাদশ শ্রেণি (এইচএসসি বিএমটি)",
+    fatherName: "Abdul Karim", motherName: "Rokeya Begum", studentPhone: "01811000222", guardianName: null, guardianPhone: "01712345678", address: "House 12, Road 4, Mirpur 10, Dhaka",
     admittedOn: "2026-01-12", status: "active", statusReason: null, statusChangedAt: null, admittedThisMonth: false, admissionMonth: "2026-01-01", photoPath: null,
   },
   assignments: [
@@ -116,6 +116,6 @@ export const BACKFILL: BackfillPreview = {
 
 /** "Charge a class" preview: Exam Fee for Class 12, January (numbers invented). */
 export const CHARGE: ChargeSample = {
-  classId: "c2", section: "", feeTypeId: "f3", month: "2027-01", amount: "1500.00",
+  classId: "c2", feeTypeId: "f3", month: "2027-01", amount: "1500.00",
   preview: { students: 74, already: 3, cancelled: 1, new: 70, amount: "1500.00", total: "105000.00", month: "2027-01-01", created: 0 },
 };

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { formatStudentNo } from "@/lib/student-no";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth";
@@ -8,7 +9,7 @@ import { dhakaToday } from "@/lib/period";
 
 export const runtime = "nodejs";
 
-// Student dues → CSV, with the same filters and order as /dues (class, section, status, month, sort). Same rules as the
+// Student dues → CSV, with the same filters and order as /dues (class, status, month, sort). Same rules as the
 // students export: built on the server, headers in the user's language, money as plain decimals, UTF-8 with BOM,
 // formula-safe cells, and a last line saying so if the file was cut. Unlike the students export it is ONE database call
 // (dues_export, ≤ 20,000 rows as one jsonb value): every dues_list page recomputes the institution's balances, so
@@ -35,7 +36,10 @@ export async function GET(req: Request) {
   const { data: classes, error: ce } = await sb.from("classes").select("id, name").eq("institution_id", scope.inst).limit(500);
   if (ce) { console.error("dues export classes failed:", ce.message); return new NextResponse("Error", { status: 500 }); }
   const className = new Map((classes ?? []).map((c) => [c.id as string, c.name as string]));
-  const head = ["code", "name", "class", "section", "roll", "status", "guardian", "phone", "due", "dueItems", "oldestDue", "lastPayment"] as const;
+  // 6e: no section / roll. Phones only for the Institution Admin: the Super Admin's file never carries a phone number.
+  const phones = me?.role === "institution_admin";
+  const head = ["code", "oldNo", "name", "class", "father", ...(phones ? ["studentPhone", "phone"] as const : []), "status",
+    "due", "dueItems", "oldestDue", "lastPayment"] as const;
 
   const enc = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -46,8 +50,8 @@ export async function GET(req: Request) {
         if (error) throw new Error(error.message);
         const res = (data ?? { rows: [], more: false }) as { rows: RawDues[]; more: boolean };
         for (let i = 0; i < res.rows.length; i += CHUNK) {
-          const lines = res.rows.slice(i, i + CHUNK).map((r) => [r.student_code, r.full_name, r.class_id ? className.get(r.class_id) ?? "" : "", r.section, r.roll,
-            ts(r.status), r.guardian_name, r.guardian_phone, r.outstanding, r.due_items, r.oldest_due?.slice(0, 7) ?? "",
+          const lines = res.rows.slice(i, i + CHUNK).map((r) => [formatStudentNo(r.student_no), r.student_code, r.full_name,
+            r.class_id ? className.get(r.class_id) ?? "" : "", r.father_name, ...(phones ? [r.student_phone, r.guardian_phone] : []), ts(r.status), r.outstanding, r.due_items, r.oldest_due?.slice(0, 7) ?? "",
             r.last_paid_at ? dhakaDay(r.last_paid_at) : ""].map(cell).join(","));
           ctrl.enqueue(enc.encode(lines.join("\r\n") + "\r\n"));
         }

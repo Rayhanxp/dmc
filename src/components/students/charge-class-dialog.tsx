@@ -17,16 +17,16 @@ import type { ClassOption, FeeOption } from "@/lib/students-data";
 import type { Months } from "./student-dialogs";
 
 /**
- * Charge a one-time fee (exam, form fill-up …) to every ACTIVE student of a class, optionally one section.
+ * Charge a one-time fee (exam, form fill-up …) to every ACTIVE student of a class.
  * Two steps: Preview (SQL counts the students and the total, writes nothing) → Confirm (SQL charges; idempotent per
  * student / category / month, audited). Admission-only and monthly categories are not offered (SQL refuses them too).
  * Months: this month … +11 (a past month is never touched).
  */
 /** Dev previews only (`/dev/ui/ia-students?v=charge`): open with these values and this preview already shown. */
-export type ChargeSample = { classId: string; section: string; feeTypeId: string; month: string; amount: string; preview: ChargePreview };
+export type ChargeSample = { classId: string; feeTypeId: string; month: string; amount: string; preview: ChargePreview };
 
-export function ChargeClassButton({ classes, feeTypes, sections, months, defaultClass, sample }: {
-  classes: ClassOption[]; feeTypes: FeeOption[]; sections: string[]; months: Months; defaultClass?: string; sample?: ChargeSample;
+export function ChargeClassButton({ classes, feeTypes, months, defaultClass, sample }: {
+  classes: ClassOption[]; feeTypes: FeeOption[]; months: Months; defaultClass?: string; sample?: ChargeSample;
 }) {
   const t = useTranslations("students.charge");
   const tc = useTranslations("common");
@@ -38,7 +38,7 @@ export function ChargeClassButton({ classes, feeTypes, sections, months, default
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<ChargeResult>({});
   const [preview, setPreview] = useState<ChargePreview | null>(null);
-  const [v, setV] = useState({ classId: "", section: "", feeTypeId: "", month: months.this.slice(0, 7), amount: "" });
+  const [v, setV] = useState({ classId: "", feeTypeId: "", month: months.this.slice(0, 7), amount: "" });
   const monthOptions = Array.from({ length: 12 }, (_, i) => {
     const [y, m] = months.this.split("-").map(Number);
     const d = new Date(Date.UTC(y, m - 1 + i, 1));
@@ -55,14 +55,14 @@ export function ChargeClassButton({ classes, feeTypes, sections, months, default
   };
   const show = () => {
     const cls = defaultClass && classes.some((c) => c.id === defaultClass) ? defaultClass : "";
-    setV(sample ? { classId: sample.classId, section: sample.section, feeTypeId: sample.feeTypeId, month: sample.month, amount: sample.amount }
-      : { classId: cls, section: "", feeTypeId: "", month: months.this.slice(0, 7), amount: "" });
+    setV(sample ? { classId: sample.classId, feeTypeId: sample.feeTypeId, month: sample.month, amount: sample.amount }
+      : { classId: cls, feeTypeId: "", month: months.this.slice(0, 7), amount: "" });
     setPreview(sample?.preview ?? null); setRes({}); setOpen(true);
   };
   const call = async (confirm: boolean) => {
     setBusy(true); setRes({});
     try {
-      const r = await chargeClassFee({ ...v, section: v.section || undefined, confirm });
+      const r = await chargeClassFee({ ...v, confirm });
       if (r.error) { setRes(r); return; }
       if (!confirm) { setPreview(r.preview ?? null); return; }
       if (r.ok) toast.show({ tone: "ok", title: r.ok });
@@ -92,20 +92,12 @@ export function ChargeClassButton({ classes, feeTypes, sections, months, default
         <form id={formId} noValidate onSubmit={(e) => { e.preventDefault(); void call(false); }} className="stack16">
           {res.error && <Notice tone="er">{res.error}</Notice>}
           {options.length === 0 && <Notice tone="wn">{t("noCategories")}</Notice>}
-          <div className="frow">
-            <Field label={t("class")} required error={f.classId}>
-              <Select value={v.classId} onChange={(e) => set({ classId: e.target.value })}>
-                <option value="">{t("pickClass")}</option>
-                {classes.map((c) => <option key={c.id} value={c.id}>{className(c, locale)}</option>)}
-              </Select>
-            </Field>
-            <Field label={t("section")} optional error={f.section}>
-              <Select value={v.section} onChange={(e) => set({ section: e.target.value })}>
-                <option value="">{t("allSections")}</option>
-                {sections.map((s) => <option key={s} value={s}>{s}</option>)}
-              </Select>
-            </Field>
-          </div>
+          <Field label={t("class")} required error={f.classId}>
+            <Select value={v.classId} onChange={(e) => set({ classId: e.target.value })}>
+              <option value="">{t("pickClass")}</option>
+              {classes.map((c) => <option key={c.id} value={c.id}>{className(c, locale)}</option>)}
+            </Select>
+          </Field>
           <Field label={t("category")} required error={f.feeTypeId} hint={t("categoryHint")}>
             <Select value={v.feeTypeId} onChange={(e) => set({ feeTypeId: e.target.value })}>
               <option value="">{t("pickCategory")}</option>
@@ -124,7 +116,7 @@ export function ChargeClassButton({ classes, feeTypes, sections, months, default
           </div>
           {preview && (
             <div className="cd pad" aria-live="polite">
-              <div className="lb">{t("previewTitle", { cls: cls ? className(cls, locale) : "", section: v.section || t("allSectionsShort"), fee: fee ? feeName(fee, locale) : "", month })}</div>
+              <div className="lb">{t("previewTitle", { cls: cls ? className(cls, locale) : "", fee: fee ? feeName(fee, locale) : "", month })}</div>
               <dl className="dl">
                 <dt>{t("pStudents")}</dt><dd className="num">{preview.students}</dd>
                 {preview.already > 0 && <><dt>{t("pAlready")}</dt><dd className="num">{preview.already}</dd></>}

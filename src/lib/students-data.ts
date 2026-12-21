@@ -6,7 +6,8 @@ import type { StudentStatus } from "@/lib/validators/students";
 import { signMedia } from "@/lib/media/sign";
 
 // Students list and profile (migration 020). Every list is one page from SQL (rule 12): the list, its total and each
-// row's dues come from student_list() in one query; counts and sections from student_filters(). The institution id
+// row's dues come from student_list() in one query; counts and class cards from student_overview(). 035 (6e): rows carry
+// the Student ID; section and roll are no longer shown or filtered. The institution id
 // comes from the session and is passed explicitly so the indexes on (institution_id, …) are used; RLS still decides.
 
 export const STUDENT_PAGE = 50;
@@ -21,22 +22,22 @@ const int = z.coerce.number().int();
 const listSchema = z.object({
   q: z.string().trim().max(60).optional().catch(undefined),
   class: z.string().uuid().optional().catch(undefined),
-  section: z.string().trim().max(20).optional().catch(undefined),
   status: z.enum(["active", "inactive", "graduated", "all"]).optional().catch(undefined),
   dues: z.literal("1").optional().catch(undefined),
   page: int.min(1).max(100000).catch(1),
 });
-export type ListParams = { q: string | null; classId: string | null; section: string | null; status: StudentStatus | "all"; duesOnly: boolean; page: number };
+export type ListParams = { q: string | null; classId: string | null; status: StudentStatus | "all"; duesOnly: boolean; page: number };
 export function readListParams(raw: Record<string, string | undefined>): ListParams {
   const p = listSchema.parse(raw);
-  return { q: p.q || null, classId: p.class ?? null, section: p.section || null, status: p.status ?? "active", duesOnly: p.dues === "1", page: p.page };
+  return { q: p.q || null, classId: p.class ?? null, status: p.status ?? "active", duesOnly: p.dues === "1", page: p.page };
 }
 
 export type ClassOption = { id: string; name: string; name_bn: string | null; fees: { feeTypeId: string; amount: string }[] };
 export type FeeOption = { id: string; name: string; nameBn: string | null; frequency: "monthly" | "one_time"; amount: string; admissionOnly: boolean };
 export type StudentRow = {
-  id: string; code: string; name: string; classId: string | null; section: string | null; roll: number | null;
-  guardianName: string | null; guardianPhone: string | null; status: StudentStatus; outstanding: string;
+  id: string; /** Student ID, 8 digits (035). */ studentNo: string; /** Old number, optional. */ code: string | null;
+  name: string; classId: string | null; fatherName: string | null; studentPhone: string | null;
+  guardianPhone: string | null; status: StudentStatus; outstanding: string;
   dueItems: number; oldestDue: string | null; lastPaidAt: string | null;
   /** Storage path of the 96 px thumbnail (030), or null. */ thumbPath: string | null;
   /** Signed URL of that thumbnail (15 min), or null: the initials avatar shows. */ photo: string | null;
@@ -44,7 +45,7 @@ export type StudentRow = {
 /** One card of "Students by class": active students and what they (all statuses) still owe. */
 export type ClassCard = { id: string; name: string; name_bn: string | null; active: number; due: string };
 export type StudentList = {
-  rows: StudentRow[]; total: number; counts: Record<StudentStatus, number>; sections: string[];
+  rows: StudentRow[]; total: number; counts: Record<StudentStatus, number>;
   classCards: ClassCard[]; totalDue: string; studentsWithDue: number;
   classes: ClassOption[]; feeTypes: FeeOption[];
 };
@@ -64,7 +65,7 @@ const readOnlyClasses = (sb: SupabaseClient, inst: string) =>
   sb.from("classes").select("id, name, name_bn").eq("institution_id", inst).order("sort_order").order("name").limit(300);
 const toFee = (f: FT): FeeOption => ({ id: f.id, name: f.name, nameBn: f.name_bn, frequency: f.frequency, amount: money(f.default_amount), admissionOnly: !!f.admission_only });
 
-/** 4 queries in one parallel wave: the page (SQL dues per row), the overview (counts, sections, class cards, total due), options.
+/** 4 queries in one parallel wave: the page (SQL dues per row), the overview (counts, class cards, total due), options.
  *  `readOnly` (the Super Admin's view of one institution): 3 — every class of that institution (names only), no fee types.
  *  Then + 1 Storage call that signs every thumbnail on the page at once (skipped when no row has a photo). `readOnly`
  *  leaves the signing to the page, which signs the thumbnails together with the institution logo (one call). */
@@ -72,27 +73,26 @@ export async function loadStudentList(sb: SupabaseClient, inst: string, p: ListP
   const [cl, ft] = readOnly ? [readOnlyClasses(sb, inst), null] : optionQueries(sb);
   const [list, filters, classes, fees] = await Promise.all([
     sb.rpc("student_list", {
-      p_class: p.classId, p_section: p.section, p_status: p.status === "all" ? null : p.status, p_q: p.q,
+      p_class: p.classId, p_status: p.status === "all" ? null : p.status, p_q: p.q,
       p_limit: STUDENT_PAGE, p_offset: (p.page - 1) * STUDENT_PAGE, p_inst: inst, p_dues_only: p.duesOnly,
     }),
     sb.rpc("student_overview", { p_inst: inst }),
     cl, ft,
   ]);
-  type LR = { id: string; student_code: string; full_name: string; class_id: string | null; section: string | null; roll: number | null;
-    guardian_name: string | null; guardian_phone: string | null; status: StudentStatus; outstanding: string; due_items: number;
-    oldest_due: string | null; last_paid_at: string | null; total: number; photo_thumb_path: string | null };
+  type LR = { id: string; student_no: string; student_code: string | null; full_name: string; class_id: string | null;
+    father_name: string | null; student_phone: string | null; guardian_phone: string | null; status: StudentStatus; outstanding: string;
+    due_items: number; oldest_due: string | null; last_paid_at: string | null; total: number; photo_thumb_path: string | null };
   const rows = must<LR[]>(list, "student_list");
   const urls = readOnly ? {} : await signMedia(sb, rows.map((r) => r.photo_thumb_path));
-  const f = must<{ counts?: Partial<Record<StudentStatus, number>>; sections?: string[]; total_due?: string; students_with_due?: number;
+  const f = must<{ counts?: Partial<Record<StudentStatus, number>>; total_due?: string; students_with_due?: number;
     classes?: { id: string; name: string; name_bn: string | null; active: number; due: string }[] }>(filters, "student_overview");
   return {
-    rows: rows.map((r) => ({ id: r.id, code: r.student_code, name: r.full_name, classId: r.class_id, section: r.section, roll: r.roll,
-      guardianName: r.guardian_name, guardianPhone: r.guardian_phone, status: r.status, outstanding: money(r.outstanding),
+    rows: rows.map((r) => ({ id: r.id, studentNo: r.student_no, code: r.student_code, name: r.full_name, classId: r.class_id,
+      fatherName: r.father_name, studentPhone: r.student_phone, guardianPhone: r.guardian_phone, status: r.status, outstanding: money(r.outstanding),
       dueItems: Number(r.due_items ?? 0), oldestDue: r.oldest_due, lastPaidAt: r.last_paid_at,
       thumbPath: r.photo_thumb_path ?? null, photo: r.photo_thumb_path ? urls[r.photo_thumb_path] ?? null : null })),
     total: Number(rows[0]?.total ?? 0),
     counts: { active: Number(f.counts?.active ?? 0), inactive: Number(f.counts?.inactive ?? 0), graduated: Number(f.counts?.graduated ?? 0) },
-    sections: f.sections ?? [],
     classCards: (f.classes ?? []).map((c) => ({ id: c.id, name: c.name, name_bn: c.name_bn, active: Number(c.active), due: money(c.due) })),
     totalDue: money(f.total_due), studentsWithDue: Number(f.students_with_due ?? 0),
     classes: must<CL[]>(classes as { data: CL[] | null; error: { message: string } | null }, "classes").map(toClass),
@@ -118,8 +118,9 @@ export type PaymentFor = { name: string; nameBn: string | null; frequency: Frequ
 export type PaymentRow = { id: string; receipt: string; amount: string; method: string; paidAt: string; status: "confirmed" | "voided"; voidReason: string | null; items: PaymentFor[] };
 export type StudentProfile = {
   student: {
-    id: string; code: string; name: string; classId: string | null; className: string | null; classNameBn: string | null; section: string | null; roll: number | null;
-    guardianName: string | null; guardianPhone: string | null; address: string | null; admittedOn: string; status: StudentStatus;
+    id: string; studentNo: string; code: string | null; name: string; classId: string | null; className: string | null; classNameBn: string | null;
+    fatherName: string | null; motherName: string | null; studentPhone: string | null;
+    /** Old data only (no longer asked for): shown when present. */ guardianName: string | null; guardianPhone: string | null; address: string | null; admittedOn: string; status: StudentStatus;
     /** Storage path of the 512 px photo (migration 030); signed by the page, never public. */ photoPath: string | null;
     statusReason: string | null; statusChangedAt: string | null;
     /** Admission date is in this month (Asia/Dhaka): admission-only fees can be added by hand. */ admittedThisMonth: boolean;
@@ -144,8 +145,8 @@ export async function loadStudentProfile(sb: SupabaseClient, inst: string, id: s
     sb.rpc("student_payments", { p_id: id, p_limit: PAYMENT_PAGE, p_offset: from }),
     cl, ft,
   ]);
-  type S = { id: string; student_code: string; full_name: string; class_id: string | null; class_name: string | null; class_name_bn: string | null;
-    section: string | null; roll: number | null; guardian_name: string | null; guardian_phone: string | null; address: string | null; photo_path?: string | null;
+  type S = { id: string; student_no: string; student_code: string | null; full_name: string; class_id: string | null; class_name: string | null;
+    class_name_bn: string | null; father_name: string | null; mother_name: string | null; student_phone: string | null; guardian_name: string | null; guardian_phone: string | null; address: string | null; photo_path?: string | null;
     admitted_on: string; status: StudentStatus; status_reason: string | null; status_changed_at: string | null; admitted_this_month?: boolean;
     admission_month?: string; institution_id: string };
   type A = { id: string; fee_type_id: string; name: string; name_bn: string | null; admission_only?: boolean; frequency: Frequency; amount: string; start_month: string; end_month: string | null;
@@ -171,8 +172,8 @@ export async function loadStudentProfile(sb: SupabaseClient, inst: string, id: s
   const t = p.totals;
   const lp = p.last_payment;
   return {
-    student: { id: s.id, code: s.student_code, name: s.full_name, classId: s.class_id, className: s.class_name, classNameBn: s.class_name_bn,
-      section: s.section, roll: s.roll, guardianName: s.guardian_name, guardianPhone: s.guardian_phone, address: s.address, photoPath: s.photo_path ?? null,
+    student: { id: s.id, studentNo: s.student_no, code: s.student_code, name: s.full_name, classId: s.class_id, className: s.class_name,
+      classNameBn: s.class_name_bn, fatherName: s.father_name, motherName: s.mother_name, studentPhone: s.student_phone, guardianName: s.guardian_name, guardianPhone: s.guardian_phone, address: s.address, photoPath: s.photo_path ?? null,
       admittedOn: s.admitted_on, status: s.status, statusReason: s.status_reason, statusChangedAt: s.status_changed_at,
       admittedThisMonth: !!s.admitted_this_month, admissionMonth: s.admission_month ?? `${s.admitted_on.slice(0, 7)}-01` },
     assignments: (p.assignments ?? []).map((a) => ({ id: a.id, feeTypeId: a.fee_type_id, name: a.name, nameBn: a.name_bn ?? null, admissionOnly: !!a.admission_only, frequency: a.frequency, amount: money(a.amount),

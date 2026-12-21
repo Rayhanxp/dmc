@@ -8,10 +8,9 @@ const uuid = z.string().uuid("validation.invalid");
 /** Upper bound of one bulk entry (SQL refuses more too). */
 export const OPENING_MAX_ROWS = 500;
 
-/** Bulk "Previous balance" from a class table: the class (+ optional section) whose students are listed. */
+/** Bulk "Previous balance" from a class table: the class whose students are listed. */
 export const openingClassSchema = z.object({
   classId: z.string().uuid("validation.pickClass"),
-  section: z.string().trim().max(20, "validation.section").optional().transform((v) => v || null),
 });
 
 /** One row of a bulk "Previous balance": student ID, amount, optional own note. Bad rows are kept and flagged by SQL. */

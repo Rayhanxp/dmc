@@ -139,14 +139,14 @@ export async function addFeeTemplates(input: { items: { key: string; amount: str
 export type ChargePreview = { students: number; already: number; cancelled: number; new: number; amount: string; total: string; month: string; created: number };
 export type ChargeResult = FormResult & { preview?: ChargePreview };
 
-/** Preview (confirm = false, writes nothing) or charge a one-time fee to every active student of a class (+ section). */
-export async function chargeClassFee(input: { classId: string; section?: string; feeTypeId: string; month: string; amount?: string; confirm: boolean }): Promise<ChargeResult> {
+/** Preview (confirm = false, writes nothing) or charge a one-time fee to every active student of a class. */
+export async function chargeClassFee(input: { classId: string; feeTypeId: string; month: string; amount?: string; confirm: boolean }): Promise<ChargeResult> {
   await requireRole("institution_admin");
   const p = await parse(chargeClassSchema, input);
   if ("fail" in p) return p.fail;
   const d = p.data;
   const { data, error } = await (await createClient()).rpc("charge_class_fee", {
-    p_class: d.classId, p_section: d.section ?? null, p_fee_type: d.feeTypeId, p_month: `${d.month}-01`, p_amount: d.amount ?? null, p_confirm: d.confirm,
+    p_class: d.classId, p_section: null, p_fee_type: d.feeTypeId, p_month: `${d.month}-01`, p_amount: d.amount ?? null, p_confirm: d.confirm,
   });
   if (error) return dbError(error, "charge_class_fee");
   const r = data as ChargePreview;

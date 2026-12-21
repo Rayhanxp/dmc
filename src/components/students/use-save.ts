@@ -10,7 +10,7 @@ import type { StudentStatus } from "@/lib/validators/students";
 // (runs one server action, shows its toast, refreshes the page).
 
 export type Months = { this: string; next: string; today: string };
-export type Who = { id: string; name: string; code: string; status: StudentStatus; classId: string | null; className: string | null;
+export type Who = { id: string; name: string; /** 8-digit student ID (035). */ studentNo: string; status: StudentStatus; classId: string | null; className: string | null;
   /** Admission date is in this month (022b): admission-only fees can be added by hand. */ admittedThisMonth?: boolean;
   admittedOn?: string; admissionMonth?: string };
 

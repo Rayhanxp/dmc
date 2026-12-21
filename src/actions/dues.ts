@@ -44,7 +44,7 @@ async function parse<S extends z.ZodTypeAny>(schema: S, input: unknown): Promise
 
 // ───────────────────────── many "Previous balance" entries ─────────────────────────
 
-export type OpeningCandidate = { id: string; code: string; name: string; section: string | null; roll: number | null; status: StudentStatus; hasOpening: boolean };
+export type OpeningCandidate = { id: string; /** 8-digit student ID (035): what the bulk entry sends */ code: string; name: string; status: StudentStatus; hasOpening: boolean };
 export type OpeningRowError = "code_required" | "unknown_student" | "duplicate_row" | "invalid_amount" | "invalid_note" | "opening_exists";
 export type OpeningPreview = {
   rows: { line: number; code: string | null; studentId: string | null; name: string | null; status: StudentStatus | null; amount: string | null;
@@ -53,14 +53,14 @@ export type OpeningPreview = {
 };
 type RowIn = { code: string; amount: string; note?: string };
 
-export async function loadOpeningCandidates(input: { classId: string; section?: string }): Promise<DuesResult & { students?: OpeningCandidate[] }> {
+export async function loadOpeningCandidates(input: { classId: string }): Promise<DuesResult & { students?: OpeningCandidate[] }> {
   await requireRole("institution_admin");
   const p = await parse(openingClassSchema, input);
   if ("fail" in p) return p.fail;
-  const { data, error } = await (await createClient()).rpc("opening_candidates", { p_class: p.data.classId, p_section: p.data.section });
+  const { data, error } = await (await createClient()).rpc("opening_candidates", { p_class: p.data.classId });
   if (error) return dbError(error, "opening_candidates");
-  type R = { id: string; code: string; name: string; section: string | null; roll: number | null; status: StudentStatus; has_opening: boolean }[];
-  return { students: ((data ?? []) as R).map((s) => ({ id: s.id, code: s.code, name: s.name, section: s.section, roll: s.roll, status: s.status, hasOpening: !!s.has_opening })) };
+  type R = { id: string; student_no: string; name: string; status: StudentStatus; has_opening: boolean }[];
+  return { students: ((data ?? []) as R).map((s) => ({ id: s.id, code: s.student_no, name: s.name, status: s.status, hasOpening: !!s.has_opening })) };
 }
 
 const clean = (rows: RowIn[]) => rows.map((r) => ({ code: r.code.trim(), amount: r.amount.trim().replace(/,/g, ""), ...(r.note?.trim() ? { note: r.note.trim() } : {}) }));

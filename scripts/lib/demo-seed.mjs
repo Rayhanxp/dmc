@@ -36,7 +36,7 @@ export async function demoPrecheck(db) {
      where p.role = 'super_admin' and p.is_active and lower(u.email) <> all($1::text[]) order by p.created_at limit 1`, [DEMO_EMAILS]);
   if (!sa.rows[0]) problems.push("no Super Admin yet: create the staging owner first (docs/STAGING.md §6)");
   const existing = (await db.query(`select code from institutions where code = any($1::text[])`, [CODES])).rows.map((r) => r.code);
-  // Not a refusal: other institutions (e.g. SYN-901, or the real five bootstrapped into staging) would show up next to
+  // Not a refusal: other institutions (e.g. SYN-099, or the real five bootstrapped into staging) would show up next to
   // the demo on the Super Admin pages. The developer decides; a full reset (docs/STAGING-DEMO.md) leaves only the demo.
   const others = (await db.query(`select code from institutions where code <> all($1::text[]) order by code`, [CODES])).rows.map((r) => r.code);
   return { problems, existing, actor: sa.rows[0]?.id, others };
@@ -141,8 +141,8 @@ export async function seedDemo(db, { ids, actor, log = console.log }) {
       const cls = classId(inst.classes[s.classIdx].key);
       const admitted = await dayIn(s.monthsBack, 1 + (s.k % 9));
       const preview = (await one(`select preview_admission($1, $2::date, null, null, false, false) as p`, [cls, admitted])).p;
-      sid[s.code] = (await one(`select create_student($1, $2, $3, $4, $5, $6, null, null, $7::date, false, null, null, $8::numeric, false) as id`,
-        [s.code, s.name, cls, s.section, s.roll, s.guardian, admitted, preview.total])).id;
+      sid[s.code] = (await one(`select create_student(p_code => $1, p_name => $2, p_class => $3, p_admitted_on => $4::date,
+        p_backfill_total => $5::numeric, p_father_name => $6) as id`, [s.code, s.name, cls, admitted, preview.total, s.father])).id;
       if (s.opening) await db.query(`select add_opening_balance($1, $2, $3)`, [sid[s.code], s.opening, "Previous balance before this system (synthetic)"]);
       e.students++;
     }

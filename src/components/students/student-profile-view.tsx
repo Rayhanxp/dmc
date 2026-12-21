@@ -13,6 +13,7 @@ import { className, feeName } from "@/components/school/class-name";
 import type { Locale } from "@/i18n/config";
 import { formatDate, formatDayMonth, formatMonth, formatMonthName } from "@/i18n/format";
 import { compareMoney, formatBDTFixed, percentOf } from "@/lib/money";
+import { formatStudentNo } from "@/lib/student-no";
 import {
   isCurrent, isScheduled, PAYMENT_PAGE, type Assignment, type DueRow, type PaymentFor, type PaymentRow, type StudentProfile,
 } from "@/lib/students-data";
@@ -59,13 +60,14 @@ export function StudentProfileView({ data, months, locale, page, year, ro, photo
   const tpx = useTranslations("media");
   const s = data.student;
   const clsName = s.className ? className({ name: s.className, name_bn: s.classNameBn }, locale) : null;
-  const who = { id: s.id, name: s.name, code: s.code, status: s.status, classId: s.classId, className: clsName,
+  const who = { id: s.id, name: s.name, studentNo: s.studentNo, status: s.status, classId: s.classId, className: clsName,
     admittedThisMonth: s.admittedThisMonth, admittedOn: s.admittedOn, admissionMonth: s.admissionMonth };
   const active = s.status === "active";
   const owes = compareMoney(data.totals.outstanding, 0) > 0;
   const thisYm = ym(data.thisMonth);
   const month = (d: string) => formatMonth(ym(d), locale);
   const range = (a: string, b: string) => (ym(a) === ym(b) ? month(a) : t("fromTo", { from: month(a), to: month(b) }));
+  const tel = (p: string | null) => (p ? <a href={`tel:${p}`} className="lnk">{p}</a> : "—");
   const day = (d: string) => formatDate(`${d}T12:00:00+06:00`, locale);
   const method = (m: string) => (tm.has(m as "cash") ? tm(m as "cash") : m);
 
@@ -157,18 +159,20 @@ export function StudentProfileView({ data, months, locale, page, year, ro, photo
               upload={uploadStudentPhoto} remove={removeStudentPhoto.bind(null, s.id)} />}
         <div className="sp-id">
           <div className="sp-name"><h1>{s.name}</h1><Chip tone={STATUS_TONE[s.status]}>{ts(s.status)}</Chip></div>
-          <div className="hint sp-code num">{t("idLine", { code: s.code })}</div>
+          <div className="hint sp-code num">{t("idLine", { id: formatStudentNo(s.studentNo) })}{s.code ? ` · ${t("oldNoLine", { n: s.code })}` : ""}</div>
           <div className="sp-meta">
             {clsName && <span>{clsName}</span>}
-            {s.section && <span>{t("section", { s: s.section })}</span>}
-            {s.roll && <span className="num">{t("roll", { r: s.roll })}</span>}
-            {(s.guardianName || s.guardianPhone) && <span className="num">{t("guardianLine", { name: s.guardianName ?? "—", phone: s.guardianPhone ?? "" })}</span>}
+            {s.fatherName && <span>{t("fatherLine", { name: s.fatherName })}</span>}
+            {s.motherName && <span>{t("motherLine", { name: s.motherName })}</span>}
+            {s.studentPhone && <span className="num">{t("phoneLine", { phone: s.studentPhone })}</span>}
+            {(s.guardianName || s.guardianPhone) && <span className="num">{s.guardianName
+              ? t("guardianLine", { name: s.guardianName, phone: s.guardianPhone ?? "" }) : t("guardianPhoneLine", { phone: s.guardianPhone ?? "" })}</span>}
             <span>{t("admittedOn", { date: day(s.admittedOn) })}</span>
           </div>
         </div>
         {ro ? <div className="hd-actions sp-actions"><Chip tone="wn"><Icon name="lock" aria-hidden /> {t("viewOnly")}</Chip></div> : <div className="hd-actions sp-actions">
           {owes && take(data.totals.outstanding, TAKE_HEAD)}
-          <EditStudentButton student={{ ...who, section: s.section ?? "", roll: s.roll ? String(s.roll) : "", guardianName: s.guardianName ?? "",
+          <EditStudentButton student={{ ...who, code: s.code ?? "", fatherName: s.fatherName ?? "", motherName: s.motherName ?? "", studentPhone: s.studentPhone ?? "",
             guardianPhone: s.guardianPhone ?? "", address: s.address ?? "", admittedOn: s.admittedOn }} />
           {active && <ClassChangeButton student={who} classes={data.classes} feeTypes={data.feeTypes} months={months} />}
           <ProfileMoreMenu student={who} feeTypes={data.feeTypes} months={months} outstanding={data.totals.outstanding} />
@@ -300,8 +304,13 @@ export function StudentProfileView({ data, months, locale, page, year, ro, photo
           <section className="cd" aria-labelledby="sp-info">
             <div className="hd"><h2 className="ch1" id="sp-info">{t("details")}</h2></div>
             <div className="mt8">
-              <div className="kv2"><span>{t("guardian")}</span><span>{s.guardianName ?? "—"}</span></div>
-              <div className="kv2"><span>{t("phone")}</span><span className="num">{s.guardianPhone ? <a href={`tel:${s.guardianPhone}`} className="lnk">{s.guardianPhone}</a> : "—"}</span></div>
+              <div className="kv2"><span>{t("studentNo")}</span><span className="num">{formatStudentNo(s.studentNo)}</span></div>
+              {s.code && <div className="kv2"><span>{t("oldNo")}</span><span className="num">{s.code}</span></div>}
+              <div className="kv2"><span>{t("father")}</span><span>{s.fatherName ?? "—"}</span></div>
+              <div className="kv2"><span>{t("mother")}</span><span>{s.motherName ?? "—"}</span></div>
+              <div className="kv2"><span>{t("studentPhone")}</span><span className="num">{tel(s.studentPhone)}</span></div>
+              {s.guardianName && <div className="kv2"><span>{t("guardian")}</span><span>{s.guardianName}</span></div>}
+              <div className="kv2"><span>{t("phone")}</span><span className="num">{tel(s.guardianPhone)}</span></div>
               <div className="kv2"><span>{t("address")}</span><span className="ta-r">{s.address ?? "—"}</span></div>
               <div className="kv2"><span>{t("admitted")}</span><span>{day(s.admittedOn)}</span></div>
             </div>

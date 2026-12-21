@@ -95,7 +95,7 @@ npm run staging:seed -- --confirm            # লেখে (ডিফল্ট 
 ```bash
 npm run staging:seed -- --confirm --students 5000
 ```
-কী তৈরি হয়: একটি প্রতিষ্ঠান **`SYN-901` "Synthetic Institute (staging only)"**, template থেকে ৭টি শ্রেণি ও ৪টি ফি ক্যাটাগরি, "Synthetic Student N" নামে শিক্ষার্থী (কোড `SYN-…`, ফোন `0170000xxxx`), ৯০% সক্রিয় / ৫% নিষ্ক্রিয় / ৫% পাস, আর চলতি মাসের ফি। পেমেন্ট তৈরি হয় না — অ্যাপ থেকে নিন। একবারই যোগ হয়: আবার চালালে "already exists" বলে থামে। এক transaction-এ লেখে: ব্যর্থ হলে কিছুই থাকে না। Audit log-এ একটি `staging_seed` সারি থাকে।
+কী তৈরি হয়: একটি প্রতিষ্ঠান **`SYN-099` "Synthetic Institute (staging only)"**, template থেকে ৭টি শ্রেণি ও ৪টি ফি ক্যাটাগরি, "Synthetic Student N" নামে শিক্ষার্থী (কোড `SYN-…`, ফোন `0170000xxxx`), ৯০% সক্রিয় / ৫% নিষ্ক্রিয় / ৫% পাস, আর চলতি মাসের ফি। পেমেন্ট তৈরি হয় না — অ্যাপ থেকে নিন। একবারই যোগ হয়: আবার চালালে "already exists" বলে থামে। এক transaction-এ লেখে: ব্যর্থ হলে কিছুই থাকে না। Audit log-এ একটি `staging_seed` সারি থাকে।
 
 **Guard (চারটিই পাস করতে হবে, না হলে কিছুই লেখে না):**
 1. ফাইল `.env.staging` থেকে পড়ে — `.env.local` নয়, তাই ভুল করে production-এ switch করা থাকলেও কিছু হয় না।

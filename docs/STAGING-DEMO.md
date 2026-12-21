@@ -7,6 +7,13 @@
 > কাল demo হবে শুধু একটা link দিয়ে (ফোন, ট্যাবলেট বা যেকোনো ব্রাউজার)। কিন্তু **আজ** নিচের ধাপ ১–৪ PC থেকে
 > (Git Bash) একবার করতে হবে, কারণ seed script চলে আপনার PC থেকে।
 
+> **6e (migration 035, শিক্ষার্থী আইডি) থেকে:** প্রতিষ্ঠানের কোডের শেষ ৩ অঙ্ক 001–099 এবং ইউনিক হতে হবে।
+> আগের demo কোড (PDC-901, MDP-902, KDC-903, SYN-901) এই সীমার বাইরে, তাই ওগুলো থাকা অবস্থায় 035 চালালে
+> migration থেমে যায় (কিছুই বদলায় না) এবং কোন প্রতিষ্ঠান সমস্যা, সেটা লেখে। তাই ক্রম:
+> 1. staging পুরো **Reset** (নিচে), Run 1 → 5 (`-5`-এ 035 আছে)।
+> 2. তারপর `--demo --confirm`: এখন কোড **PDC-091 / MDP-092 / KDC-093**, ছোট seed **SYN-099**।
+> আইডি যেমন হবে: PDC-091-এর প্রথম শিক্ষার্থী `91-26-0001`।
+
 ## ১. Staging Vercel project (একবার)
 
 এখনকার অবস্থা (Vercel API থেকে পড়া, কিছু বদলানো হয়নি): Vercel-এ মাত্র একটা project আছে, `dmc`। এটাই production:
@@ -49,7 +56,7 @@
 
 ## ২. Staging DB পরিষ্কার শুরু (একবার, destructive: আপনি নিজে করবেন)
 
-Client-এর সামনে শুধু demo-র ৩টা প্রতিষ্ঠান দেখানো উচিত। staging-এ আগের SYN-901 বা আসল ৫টার কপি থাকলে সেগুলোও Super
+Client-এর সামনে শুধু demo-র ৩টা প্রতিষ্ঠান দেখানো উচিত। staging-এ আগের SYN-099 বা আসল ৫টার কপি থাকলে সেগুলোও Super
 Admin পাতায় দেখা যাবে; dry run সেটা "Note: staging also has …" লিখে জানায়। পরিষ্কার শুরু = নিচের **Reset** অংশ।
 
 ## ৩. Demo data (PC, Git Bash, repo folder-এ)
@@ -84,9 +91,9 @@ npm run staging:seed -- --demo --confirm
 | ভূমিকা | Email (reserved domain, কোনো mail যায় না) |
 |---|---|
 | Super Admin (demo) | `demo.owner@example.com` |
-| Institution Admin — PDC-901 Padma Demo College | `demo.padma@example.com` |
-| Institution Admin — MDP-902 Meghna Demo Polytechnic | `demo.meghna@example.com` |
-| Institution Admin — KDC-903 Karnaphuli Demo School & College | `demo.karnaphuli@example.com` |
+| Institution Admin — PDC-091 Padma Demo College | `demo.padma@example.com` |
+| Institution Admin — MDP-092 Meghna Demo Polytechnic | `demo.meghna@example.com` |
+| Institution Admin — KDC-093 Karnaphuli Demo School & College | `demo.karnaphuli@example.com` |
 
 এগুলো আপনার আসল account থেকে আলাদা। Script এই ৪টা ছাড়া অন্য কোনো email-এর password ছোঁয় না। Password আপনি নিজে টাইপ করবেন;
 এটা screen-এ দেখা যায় না, কোথাও print বা file-এ লেখা হয় না:
@@ -109,7 +116,7 @@ Local Postgres-এ পুরো seed চালিয়ে নিচের স�
 Staging-এ `--demo --confirm` চালালে একই সংখ্যা আসবে, যে মাসেই চালান।
 যেকোনো সময় শুধু-পড়া check: `npm run staging:seed -- --demo-totals`।
 
-| | PDC-901 | MDP-902 | KDC-903 | মোট |
+| | PDC-091 | MDP-092 | KDC-093 | মোট |
 |---|---:|---:|---:|---:|
 | ছাত্র | 26 | 22 | 28 | 76 |
 | Collections (আদায়) | ৳ 2,62,300 | ৳ 1,68,200 | ৳ 3,02,500 | ৳ 7,33,000 |
@@ -124,10 +131,10 @@ Staging-এ `--demo --confirm` চালালে একই সংখ্যা �
 | বকেয়া (dues) | ৳ 34,000 | ৳ 21,300 | ৳ 34,900 | ৳ 90,200 |
 
 যা যা আছে:
-- PDC-901-এ: একটা **VOID** receipt (৳ 1,000, "Wrong amount entered by mistake"); একটা **waiver** (এই মাসের tuition ৳ 1,500, কারণ "family hardship");
+- PDC-091-এ: একটা **VOID** receipt (৳ 1,000, "Wrong amount entered by mistake"); একটা **waiver** (এই মাসের tuition ৳ 1,500, কারণ "family hardship");
   এই মাসের exam fee (একটা class); একটা **PENDING** remittance ৳ 25,000 (live approve-এর জন্য)।
-- MDP-902-এ একটা **reversed** remittance (PS-0002, ৳ 20,000)।
-- KDC-903-এ একটা **head-office expense** ৳ 8,000।
+- MDP-092-এ একটা **reversed** remittance (PS-0002, ৳ 20,000)।
+- KDC-093-এ একটা **head-office expense** ৳ 8,000।
 - ৬ জনের opening balance (প্রতি প্রতিষ্ঠানে ২ জন)।
 - বিভিন্ন ধরনের ছাত্র: পুরো পরিশোধ, ১–২ মাস বাকি, আংশিক বাকি, শুধু ভর্তির টাকা দিয়েছে।
 
@@ -139,14 +146,14 @@ Staging-এ `--demo --confirm` চালালে একই সংখ্যা �
 
 ## ৬. Live demo-র জন্য ফাঁকা রাখা জিনিস
 
-- PDC-901-এ এই মাসের **বেতন (salary) expense** রেকর্ড করা হয়নি।
+- PDC-091-এ এই মাসের **বেতন (salary) expense** রেকর্ড করা হয়নি।
 - নতুন ছাত্র ভর্তি, partial payment আর নতুন remittance জমা: সবই খালি রাখা।
 - Local DB-তে এই ধাপগুলো চালিয়ে দেখা হয়েছে (rollback করে):
   - নতুন ছাত্র ভর্তি, তারপর ৳ 2,000 আংশিক payment।
   - ৳ 14,000 বেতন খরচ।
   - ৳ 30,000 remittance জমা।
   - Super Admin দুটো pending (৳ 25,000 আর ৳ 30,000) approve করেছে।
-  - ফল: PDC-901 Available ৳ 18,100, owner's net (মোট) ৳ 3,47,000।
+  - ফল: PDC-091 Available ৳ 18,100, owner's net (মোট) ৳ 3,47,000।
 
 ## ৭. Demo script (৫–৭ মিনিট)
 
@@ -163,8 +170,8 @@ Staging-এ `--demo --confirm` চালালে একই সংখ্যা �
 7. **(৪:১৫) Submit remittance**: ৳ 30,000 (cap-এর বেশি দিলে app থামায়, চাইলে দেখাতে পারেন)।
 8. **(৪:৪৫) B-তে Super Admin Overview**: ৩টা প্রতিষ্ঠান একসঙ্গে, pending remittance।
    - Payment submissions-এ গিয়ে দুটো approve করুন। Owner's net বেড়ে গেল।
-   - Reversed tab-এ MDP-902-এর reversal দেখান।
-9. **(৫:৪৫) Institutions → KDC-903**: head-office expense, owner's net। তারপর Reports / Audit log, সব কাজ কে কখন করেছে।
+   - Reversed tab-এ MDP-092-এর reversal দেখান।
+9. **(৫:৪৫) Institutions → KDC-093**: head-office expense, owner's net। তারপর Reports / Audit log, সব কাজ কে কখন করেছে।
 
 ## Reset (demo আবার নতুন করে: ~১৫ মিনিট, destructive, শুধু staging)
 

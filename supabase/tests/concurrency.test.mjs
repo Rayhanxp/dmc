@@ -191,7 +191,7 @@ let nInst = 0;
 async function freshInst() {
   const adm = id(), inst = id(); nInst++;
   await admin.query(`insert into auth.users(id,email) values ('${adm}','r${nInst}'); insert into profiles values ('${adm}','R${nInst}','institution_admin',true,now());
-    insert into institutions(id,name,code) values ('${inst}','Rev ${nInst}','RV-${String(100 + nInst)}'); insert into institution_admins values ('${adm}','${inst}');`);
+    insert into institutions(id,name,code) values ('${inst}','Rev ${nInst}','RV-${String(10 + nInst).padStart(3, "0")}'); insert into institution_admins values ('${adm}','${inst}');`);
   return { adm, inst };
 }
 const finOf = async (inst) => (await q(`select available::numeric a, available_to_remit::numeric x, approved_remittance::numeric r, pending_remittance::numeric p from _financials('${inst}')`))[0];
@@ -476,6 +476,32 @@ const rev = (sid, ps) => `select reverse_remittance('${sid}', 'Money never reach
     else console.log(`C20 round ${round}: won=${won} active=${active} ${errs}`);
   }
   check("C20: two Super Admins deactivating each other at once → exactly one wins, one stays active (8 rounds)", okRounds === 8, `${okRounds}/8`);
+}
+
+// ---- Migration 035: Student ID under real concurrency ----
+// C21: 30 single admissions and one 40-row import into the same institution-year, all fired at once: every ID distinct,
+// the serials are exactly 1…70 after the ones already used (no gaps when nothing fails), no deadlock.
+{
+  const cls = (await race(A, [`select create_class('ID Race') id`]))[0].rows[0].id;
+  const month = (await q(`select to_char(_this_month(), 'YYYY-MM') m`))[0].m;
+  const yy = month.slice(2, 4);
+  const before = Number((await q(`select coalesce(max(substring(student_no from 5)::int), 0) n from students
+                                    where institution_id = '${IA}' and substring(student_no from 3 for 2) = '${yy}'`))[0].n);
+  const rows = Array.from({ length: 40 }, (_, i) => ({ name: `Imported ${i}`, class: "ID Race", father_name: `Father ${i}`, fee_start: month }));
+  const calls = [
+    ...Array.from({ length: 30 }, (_, i) => `select create_student(null, 'Racer ${i}', '${cls}') id`),
+    `select import_students('${JSON.stringify(rows)}'::jsonb, 'Race import', 0, false, '${id()}') r`,
+  ];
+  const res = await race(A, calls);
+  check("C21: 30 admissions + a 40-row import in parallel all succeed (no deadlock)", res.every((r) => r.ok),
+    JSON.stringify(res.filter((r) => !r.ok).map((r) => r.err).slice(0, 3)));
+  const got = (await q(`select student_no s from students where institution_id = '${IA}' and class_id = '${cls}' order by 1`)).map((x) => x.s);
+  check("C21: 70 students, 70 distinct IDs", got.length === 70 && new Set(got).size === 70, `${got.length} / ${new Set(got).size}`);
+  const serials = got.map((x) => Number(x.slice(4)));
+  check("C21: serials are exactly the next 70 (no gap, no reuse)", serials.every((n, i) => n === before + 1 + i), `${serials[0]}…${serials.at(-1)} after ${before}`);
+  check("C21: every ID is II-YY of this institution and year", got.every((x) => x.startsWith(`01${yy}`)), got.slice(0, 3).join());
+  const imported = (await q(`select student_no s from students where full_name like 'Imported %' order by substring(full_name from 10)::int`)).map((x) => x.s);
+  check("C21: the import's 40 IDs follow file order", imported.every((x, i) => i === 0 || x > imported[i - 1]), imported.slice(0, 5).join());
 }
 
 await admin.end();

@@ -111,14 +111,18 @@ r = await db.query(`update student_class_history set reason='x' where student_id
 check("class history is append-only even for the owner", !r.ok && /immutable/.test(r.err), r.err);
 
 // ── edit ──
-r = await as(A, "authenticated", `select update_student('${s1}', 'R-001', 'Rahim Uddin', 'B', 8, 'Karim', '01712345678', 'Mirpur, Dhaka', date '2025-01-10')`);
+r = await as(A, "authenticated", `select update_student('${s1}', 'R-001', 'Rahim Uddin', 'Abdul Karim', null, '01812345678', '01712345678', 'Mirpur, Dhaka', date '2025-01-10')`);
 check("update_student works", r.ok, r.err);
 a = await audits("student_update");
-check("update audited with changed fields only", a.length === 1 && JSON.stringify(a[0].details.changes?.section) === '["A","B"]' && JSON.stringify(a[0].details.changes?.roll) === "[7,8]" && Object.keys(a[0].details.changes).length === 2, JSON.stringify(a[0]?.details));
-await as(A, "authenticated", `select update_student('${s1}', 'R-001', 'Rahim Uddin', 'B', 8, 'Karim', '+8801712345678', 'Mirpur, Dhaka', date '2025-01-10')`);
+check("update audited with changed fields only", a.length === 1 && a[0].details.changes?.father_name?.[1] === "Abdul Karim" && a[0].details.changes?.student_phone?.[1] === "01812345678" && Object.keys(a[0].details.changes).length === 2 && /^\d{8}$/.test(a[0].details.student_no), JSON.stringify(a[0]?.details));
+r = await db.query(`select section, roll, guardian_name from students where id = '${s1}'`);
+check("edit leaves section, roll and guardian name as they were", r.rows[0].section === "A" && r.rows[0].roll === 7 && r.rows[0].guardian_name === "Karim", JSON.stringify(r.rows));
+await as(A, "authenticated", `select update_student('${s1}', 'R-001', 'Rahim Uddin', 'Abdul Karim', null, '+880 1812-345678', '+8801712345678', 'Mirpur, Dhaka', date '2025-01-10')`);
 check("saving the same values (phone in another form) writes no audit row", (await audits("student_update")).length === 1);
-r = await as(A, "authenticated", `select update_student('${s1}', 'R-002', 'Rahim Uddin', 'B', 8, null, null, null, date '2025-01-10')`);
-check("edit to another student's ID rejected", !r.ok && /duplicate_student_code/.test(r.err), r.err);
+r = await as(A, "authenticated", `select update_student('${s1}', 'R-001', 'Rahim Uddin', null, null, '0181', null, null, date '2025-01-10')`);
+check("student phone must be 01XXXXXXXXX", !r.ok && /invalid_student_phone/.test(r.err), r.err);
+r = await as(A, "authenticated", `select update_student('${s1}', 'R-002', 'Rahim Uddin', 'Abdul Karim', null, '01812345678', '01712345678', 'Mirpur, Dhaka', date '2025-01-10')`);
+check("edit to another student's old number rejected", !r.ok && /duplicate_student_code/.test(r.err), r.err);
 r = await as(B, "authenticated", `select update_student('${s1}', 'R-001', 'Hacked', null, null, null, null, null, date '2025-01-10')`);
 check("B cannot edit A's student", !r.ok && /not_found/.test(r.err), r.err);
 
@@ -268,12 +272,12 @@ r = await as(A, "authenticated", `select full_name from student_list(p_q => '018
 check("search by guardian phone digits", r.rows?.length === 1 && r.rows[0].full_name === "Page Student 4", JSON.stringify(r));
 r = await as(A, "authenticated", `select count(*)::int n from student_list(p_q => '%', p_status => null)`);
 check("student_list: LIKE wildcards in the search box are matched literally", r.ok && r.rows[0].n === 0, JSON.stringify(r.rows) + r.err);
-r = await as(A, "authenticated", `select full_name from student_list(p_class => '${c12}', p_section => 'A')`);
-check("filter class + section", r.rows?.length === 6, JSON.stringify(r.rows));
+r = await as(A, "authenticated", `select full_name from student_list(p_class => '${c12}')`);
+check("filter class", r.rows?.length === 7, JSON.stringify(r.rows));
 r = await as(A, "authenticated", `select full_name, status from student_list(p_status => 'inactive')`);
 check("filter status", r.rows?.length === 1 && r.rows[0].status === "inactive", JSON.stringify(r.rows));
-r = await as(A, "authenticated", `select roll from student_list(p_class => '${c12}', p_section => 'A') where roll >= 10`);
-check("sorted by roll inside class + section", JSON.stringify(r.rows.map((x) => x.roll)) === JSON.stringify([10, 11, 12, 13, 14, 15]), JSON.stringify(r.rows));
+r = await as(A, "authenticated", `select full_name from student_list(p_class => '${c12}')`);
+check("sorted by name inside the class (section and roll no longer order the list)", JSON.stringify(r.rows.map((x) => x.full_name)) === JSON.stringify([...r.rows.map((x) => x.full_name)].sort()), JSON.stringify(r.rows));
 const dues = await val(A, `select sum(amount_outstanding)::text from v_obligation_balances where student_id='${s1}'`);
 r = await as(A, "authenticated", `select outstanding::text o from student_list(p_q => 'Rahim')`);
 check("list outstanding = v_obligation_balances (SQL, exact)", r.rows?.[0]?.o === Number(dues).toFixed(2), `${r.rows?.[0]?.o} vs ${dues}`);
