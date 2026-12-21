@@ -148,7 +148,7 @@ language plpgsql stable security invoker set search_path = public as $$
 declare
   v_from date := date_trunc('month', p_from::timestamp)::date;
   v_to date := date_trunc('month', p_to::timestamp)::date;
-  v_end date; v_open numeric; v_rem_before numeric; v_months jsonb; v_avail numeric; v_pending numeric;
+  v_end date; v_open numeric; v_rem_before numeric; v_months jsonb; v_totals jsonb; v_avail numeric; v_pending numeric;
 begin
   if p_inst is null or p_from is null or p_to is null or v_from > v_to or v_to >= v_from + interval '36 months' then
     raise exception 'invalid_range';
@@ -179,18 +179,22 @@ begin
            'month', to_char(m, 'YYYY-MM'),
            'opening', (closing - (net - sent))::numeric(14,2)::text,
            'collections', col::numeric(14,2)::text, 'other_income', inc::numeric(14,2)::text,
-           'expenses', exp::numeric(14,2)::text, 'net', net::numeric(14,2)::text,
+           'income', (col + inc)::numeric(14,2)::text, 'expenses', exp::numeric(14,2)::text, 'net', net::numeric(14,2)::text,
            'sent', sent::numeric(14,2)::text, 'closing', closing::numeric(14,2)::text,
            'tagged', tagged::numeric(14,2)::text, 'remaining', (net - tagged)::numeric(14,2)::text,
            'pending_tagged', pending_tagged::numeric(14,2)::text,
-           'voids', voids, 'reversals', reversals, 'later_tagged', later_tagged) order by m)
-    into v_open, v_rem_before, v_months from w;
+           'voids', voids, 'reversals', reversals, 'later_tagged', later_tagged) order by m),
+         jsonb_build_object('collections', sum(col)::numeric(14,2)::text, 'other_income', sum(inc)::numeric(14,2)::text,
+           'income', sum(col + inc)::numeric(14,2)::text, 'expenses', sum(exp)::numeric(14,2)::text,
+           'net', sum(net)::numeric(14,2)::text, 'sent', sum(sent)::numeric(14,2)::text, 'tagged', sum(tagged)::numeric(14,2)::text,
+           'remaining', sum(net - tagged)::numeric(14,2)::text, 'pending_tagged', sum(pending_tagged)::numeric(14,2)::text)
+    into v_open, v_rem_before, v_months, v_totals from w;
 
   select f.available, f.pending_remittance into v_avail, v_pending from v_institution_financials f where f.institution_id = p_inst;
   return jsonb_build_object(
     'from', to_char(v_from, 'YYYY-MM'), 'to', to_char(v_to, 'YYYY-MM'),
     'opening', v_open::numeric(14,2)::text, 'remaining_before', v_rem_before::numeric(14,2)::text,
-    'months', coalesce(v_months, '[]'::jsonb),
+    'months', coalesce(v_months, '[]'::jsonb), 'totals', v_totals,
     'available', coalesce(v_avail, 0)::numeric(14,2)::text, 'pending', coalesce(v_pending, 0)::numeric(14,2)::text,
     'can_remit', (coalesce(v_avail, 0) - coalesce(v_pending, 0))::numeric(14,2)::text);
 end $$;
@@ -287,6 +291,47 @@ end $$;
 revoke all on function remittance_history(uuid, date, text, text, int, int) from public, anon;
 grant execute on function remittance_history(uuid, date, text, text, int, int) to authenticated;
 
+-- ───────────────────────── review panel: the month tag ─────────────────────────
+-- remittance_review_info (018b) + tag_month: the statement row of the month this remittance is for (net, tagged,
+-- remaining, pending_tagged), so the Super Admin sees "for December: remaining so far" without one more query on the
+-- payments page (rule 12: ≤ 6). Same rows, same access (security invoker; settlement_statement checks again).
+drop function if exists remittance_review_info(uuid);
+create function remittance_review_info(p_id uuid)
+returns table (available numeric, received_total numeric, reference_uses int, submitter_name text, free_at_approval numeric,
+               approved_at timestamptz, reversed_at timestamptz, reversed_by_name text, reversal_reason text,
+               tag_month jsonb)
+language sql stable security invoker set search_path = public as $$
+  select
+    coalesce(f.available, 0)::numeric(14,2),
+    (select coalesce(sum(r.amount), 0)::numeric(14,2) from remittance_submissions r where r.status = 'approved'),
+    case when s.reference is null then 0 else (
+      select count(*)::int from remittance_submissions o
+      where o.institution_id = s.institution_id and o.id <> s.id and o.reference is not null and o.status <> 'reversed'
+        and lower(regexp_replace(o.reference, '\s', '', 'g')) = lower(regexp_replace(s.reference, '\s', '', 'g'))) end,
+    p.full_name,
+    (coalesce(f.available, 0) - (coalesce(f.pending_remittance, 0) - case when s.status = 'pending' then s.amount else 0 end))::numeric(14,2),
+    a.approved_at,
+    rv.reversed_at,
+    rp.full_name,
+    rv.reason,
+    settlement_statement(s.institution_id, s.for_month, s.for_month) -> 'months' -> 0
+  from remittance_submissions s
+  left join v_institution_financials f on f.institution_id = s.institution_id
+  left join profiles p on p.id = s.submitted_by
+  left join remittance_approvals a on a.submission_id = s.id
+  left join remittance_reversals rv on rv.submission_id = s.id
+  left join profiles rp on rp.id = rv.reversed_by
+  where s.id = p_id;
+$$;
+
+revoke all on function remittance_review_info(uuid) from public, anon;
+grant execute on function remittance_review_info(uuid) to authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function remittance_review_info(uuid) to service_role;
+  end if;
+end $$;
+
 -- ───────────────────────── rollback (schema only; run by hand if ever needed) ─────────────────────────
 -- drop function if exists remittance_history(uuid, date, text, text, int, int);
 -- drop function if exists settlement_month(date);
@@ -296,4 +341,5 @@ grant execute on function remittance_history(uuid, date, text, text, int, int) t
 -- drop index if exists remittance_approvals_inst_at_idx;
 -- drop index if exists remittance_inst_for_month_idx;
 -- alter table remittance_submissions drop column if exists for_month;
--- then run submit_remittance from 018b_remittance_reversal.sql again (period optional again).
+-- then run submit_remittance and remittance_review_info (section 7) from 018b_remittance_reversal.sql again
+-- (period optional again; review info without tag_month). Run the review_info part BEFORE dropping settlement_statement.

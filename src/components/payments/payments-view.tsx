@@ -174,6 +174,12 @@ function ReviewPanel({ s, info, money, locale, today, requestId, instName, backH
     <li className={ok ? "ok" : "wn"}><Icon name={ok ? "check" : "warn"} aria-hidden /><span>{text}</span></li>
   );
   const within = info ? compareMoney(s.amount, info.freeAtApproval) <= 0 : true;
+  // 6f month tag (not binding): what is still unsent for that month if this one is approved. Others awaiting for the
+  // same month are left out, as in the overall check.
+  const tag = info?.tag ?? null;
+  const tagRoom = tag ? subMoney(tag.remaining, pending ? subMoney(tag.pendingTagged, s.amount) : tag.pendingTagged) : null;
+  const tagOk = tagRoom === null || compareMoney(s.amount, tagRoom) <= 0;
+  const forM = s.period ? formatMonth(s.period.slice(0, 7), locale) : "—";
   return (
     <aside className="cd rv" aria-labelledby="rv-ps">
       <Link href={backHref} className="bt g sm rv-back"><Icon name="chevleft" />{t("back")}</Link>
@@ -187,7 +193,7 @@ function ReviewPanel({ s, info, money, locale, today, requestId, instName, backH
       </div>
       <div>
         {row(t("institution"), <b>{instName}</b>)}
-        {row(t("period"), s.period ? formatMonth(s.period.slice(0, 7), locale) : "—")}
+        {row(t("forMonth"), s.period ? formatMonth(s.period.slice(0, 7), locale) : "—")}
         {row(t("paidOn"), s.paidOn ? formatDate(s.paidOn, locale) : "—")}
         {row(t("method"), methodLabel)}
         {row(t("reference"), s.reference ? <span className="num">{s.reference}</span> : "—")}
@@ -228,6 +234,8 @@ function ReviewPanel({ s, info, money, locale, today, requestId, instName, backH
             <div className="rv-k">{t("checks")}</div>
             <ul className="rv-checks">
               {check(within, within ? t("checkBalanceOk") : t("checkBalanceOver", { available: formatBDTFixed(info.freeAtApproval) }))}
+              {tag && tagRoom !== null && check(tagOk, tagOk ? t("checkMonthOk", { month: forM, room: formatBDTFixed(tagRoom) })
+                : t("checkMonthOver", { month: forM, room: formatBDTFixed(tagRoom) }))}
               {check(!!s.reference && info.referenceUses === 0, !s.reference ? t("checkNoReference")
                 : info.referenceUses === 0 ? t("checkReferenceNew") : t("checkReferenceUsed", { n: String(info.referenceUses), count: info.referenceUses }))}
               {check(true, t("checkPending"))}

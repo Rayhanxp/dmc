@@ -29,6 +29,7 @@ async function dbError(error: { code?: string; message: string }, op: string): P
   if (/insufficient_balance/.test(m)) return field("amount", t("insufficient"));
   if (/invalid_amount/.test(m)) return field("amount", t("amount"));
   if (/future_date/.test(m)) return field("date", t("futureDate"));
+  if (/invalid_period/.test(m)) return field("forMonth", t("invalidPeriod"));
   if (/category_inactive/.test(m)) return field("categoryId", t("categoryInactive"));
   if (/category_not_found/.test(m)) return field("categoryId", t("categoryNotFound"));
   if (/duplicate_category/.test(m)) return field("name", t("duplicateCategory"));
@@ -127,7 +128,7 @@ export async function submitRemittance(input: unknown): Promise<FinanceResult> {
   const d = p.data;
   const sb = await createClient();
   const { data, error } = await sb.rpc("submit_remittance", {
-    p_amount: d.amount, p_note: d.note ?? "", p_request_id: d.requestId, p_period: null, p_method: d.method,
+    p_amount: d.amount, p_note: d.note ?? "", p_request_id: d.requestId, p_period: `${d.forMonth}-01`, p_method: d.method,
     p_paid_on: d.paidOn, p_reference: d.reference ?? null,
   });
   if (error) return dbError(error, "submit_remittance");

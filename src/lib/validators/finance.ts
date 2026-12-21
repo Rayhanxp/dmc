@@ -48,6 +48,8 @@ export const remitSchema = z.object({
   method: z.enum(PAYMENT_METHODS, { message: "validation.method" }),
   reference: opt(z.string().trim().max(60, "validation.reference")),
   paidOn: date,
+  // 6f: which month's income this is for (YYYY-MM). Required; not after the month it was paid in (checked in SQL too).
+  forMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "validation.forMonth"),
   note: opt(z.string().trim().max(300, "validation.tooLong")),
   requestId: uuid,
-});
+}).refine((v) => v.forMonth <= v.paidOn.slice(0, 7), { path: ["forMonth"], message: "validation.forMonthLater" });

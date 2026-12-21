@@ -4,16 +4,16 @@ import { Icon } from "./icons";
 
 /**
  * Link-based pagination (works without JS, keeps other query params).
- * `params` are the current search params; only `page` is changed.
+ * `params` are the current search params; only `page` (or `pageParam`, when a page has two lists) is changed.
  */
-export function Pagination({ page, pageCount, total, basePath, params = {} }: {
-  page: number; pageCount: number; total?: number; basePath: string; params?: Record<string, string | undefined>;
+export function Pagination({ page, pageCount, total, basePath, params = {}, pageParam = "page" }: {
+  page: number; pageCount: number; total?: number; basePath: string; params?: Record<string, string | undefined>; pageParam?: string;
 }) {
   const t = useTranslations("ui");
   if (pageCount <= 1) return null;
   const href = (p: number) => {
-    const q = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => !!e[1] && e[0] !== "page"));
-    if (p > 1) q.set("page", String(p));
+    const q = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => !!e[1] && e[0] !== pageParam));
+    if (p > 1) q.set(pageParam, String(p));
     const s = q.toString();
     return s ? `${basePath}?${s}` : basePath;
   };

@@ -26,9 +26,11 @@ import { formatDate, formatMonthName, institutionName } from "@/i18n/format";
 import type { Locale } from "@/i18n/config";
 import { PhotoDialog } from "@/components/media/photo-dialog";
 import { EditInstitution } from "./edit-institution";
+import { HistorySection, StatementSection } from "@/components/settlement/settlement-view";
+import { historyQuery, type SettlementPageData } from "@/lib/settlement-data";
 import { removeInstitutionLogo, uploadInstitutionLogo } from "@/actions/media";
 
-export const INST_TABS = ["summary", "classes", "students", "payments", "expenses"] as const;
+export const INST_TABS = ["summary", "classes", "students", "payments", "expenses", "settlement"] as const;
 export type InstTab = (typeof INST_TABS)[number];
 
 /** What the chosen tab shows (each tab loads only its own data: rule 12). */
@@ -37,6 +39,7 @@ export type InstTabData =
   | { tab: "classes"; classes: ClassCard[]; totalDue: string; studentsWithDue: number; active: number }
   | { tab: "students"; data: StudentList; p: ListParams }
   | { tab: "payments"; rows: InstPayment[]; total: number; status: InstPaymentStatus; page: number }
+  | ({ tab: "settlement" } & SettlementPageData)
   | { tab: "expenses"; list: FinanceListData; summary: FinanceSummary; categories: FinanceCategory[]; p: FinanceParams; months: string[]; today: string };
 
 export type InstitutionDetailData = { view: InstitutionView; body: InstTabData; locale: Locale; created?: boolean;
@@ -105,6 +108,7 @@ export function InstitutionDetailView({ view, body, locale, created, logo = null
       {body.tab === "students" && <StudentsView data={body.data} p={body.p} locale={locale} ro={{ base, inst: inst.id }} />}
       {body.tab === "payments" && <Payments body={body} base={base} locale={locale} />}
       {body.tab === "expenses" && <Expenses body={body} base={base} inst={inst.id} locale={locale} />}
+      {body.tab === "settlement" && <Settlement body={body} base={base} inst={inst.id} locale={locale} />}
     </>
   );
 }
@@ -172,6 +176,21 @@ function Expenses({ body, base, inst, locale }: { body: Extract<InstTabData, { t
       <FinanceCards side="sa" s={body.summary} locale={locale} />
       <FinanceList side="sa" list={body.list} s={body.summary} p={body.p} categories={body.categories} locale={locale} basePath={base}
         baseParams={{ tab: "expenses" }} meId="" inst={inst} exportHref={`/api/finance/export?${q}`} months={body.months} />
+    </>
+  );
+}
+
+/** Monthly settlement (6f): the same statement and history the Institution Admin sees, read only. */
+function Settlement({ body, base, inst, locale }: { body: Extract<InstTabData, { tab: "settlement" }>; base: string; inst: string; locale: Locale }) {
+  const y = String(body.year);
+  const hq = new URLSearchParams({ kind: "history", inst, format: "csv" });
+  for (const [k, v] of Object.entries(historyQuery(body.hp, { page: 1 }))) if (v) hq.set(k, v);
+  return (
+    <>
+      <StatementSection st={body.st} year={body.year} years={body.years} thisMonth={body.thisMonth} basePath={base}
+        baseParams={{ tab: "settlement" }} exportHref={`/api/export/settlement?kind=statement&inst=${inst}&year=${y}&format=csv`} locale={locale} />
+      <HistorySection h={body.h} p={body.hp} basePath={base} baseParams={{ tab: "settlement", year: y }} months={body.months}
+        exportHref={`/api/export/settlement?${hq}`} locale={locale} />
     </>
   );
 }

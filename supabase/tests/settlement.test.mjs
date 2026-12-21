@@ -93,6 +93,8 @@ check("X Feb: opening 4,000, net 5,500, sent 0 (approved 2 Mar), closing 9,500",
   [feb.opening, feb.net, feb.sent, feb.closing].join() === "4000.00,5500.00,0.00,9500.00", JSON.stringify(feb));
 check("X Mar: opening 9,500, net 1,500, sent 6,000 (reversed 2,000 left out), closing 5,000",
   [mar.opening, mar.net, mar.sent, mar.closing].join() === "9500.00,1500.00,6000.00,5000.00", JSON.stringify(mar));
+check("X totals (SQL): income 21,500, expenses 5,500, net 16,000, sent 11,000, tagged 11,000, remaining 5,000",
+  ["income", "expenses", "net", "sent", "tagged", "remaining"].map((k) => s.totals[k]).join() === "21500.00,5500.00,16000.00,11000.00,11000.00,5000.00", JSON.stringify(s.totals));
 check("X: pending 1,000, can remit 4,000, Available 5,000", [s.pending, s.can_remit, s.available].join() === "1000.00,4000.00,5000.00", JSON.stringify(s));
 check("INVARIANT 1: X latest closing = Available", mar.closing === (await avail(IX)), `${mar.closing} vs ${await avail(IX)}`);
 check("X tag view: Jan tagged 5,000 → remaining 4,000; Feb 6,000 → −500; Mar 0 → 1,500",
@@ -140,6 +142,17 @@ r = await as(SA, `select settlement_statement('${IX}', '2026-01-01', '2029-01-01
 check("more than 36 months → invalid_range", !r.ok && /invalid_range/.test(r.err), errOf(r));
 r = await as(null, `select settlement_statement('${IX}', '2026-01-01', '2026-03-01') s`);
 check("signed out → refused", !r.ok, errOf(r));
+
+// ═════════ review panel: remittance_review_info + tag_month (036) ═════════
+const xPending = (await db.query(`select id from remittance_submissions where institution_id = '${IX}' and status = 'pending'`)).rows[0].id;
+r = await as(SA, `select tag_month t, free_at_approval::text f from remittance_review_info('${xPending}')`);
+check("review info: tag_month = X's March row (net 1,500, remaining 1,500, awaiting 1,000)",
+  r.ok && r.rows[0].t.month === "2026-03" && r.rows[0].t.net === "1500.00" && r.rows[0].t.remaining === "1500.00" && r.rows[0].t.pending_tagged === "1000.00", errOf(r));
+check("review info: the older columns are unchanged (free at approval = Available 5,000)", r.rows?.[0]?.f === "5000.00", errOf(r));
+r = await as(A, `select tag_month t from remittance_review_info('${xPending}')`);
+check("review info: Institution Admin X sees its own (same tag_month)", r.ok && r.rows[0]?.t?.remaining === "1500.00", errOf(r));
+r = await as(B, `select count(*)::int c from remittance_review_info('${xPending}')`);
+check("review info: Institution Admin Y sees nothing of X", r.ok && r.rows[0].c === 0, errOf(r));
 
 // ═════════ all institutions, one month ═════════
 r = await as(SA, `select settlement_month('2026-01-01') s`);

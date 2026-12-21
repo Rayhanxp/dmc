@@ -10,6 +10,8 @@ import type { InstitutionView, InstPayment } from "@/lib/institution-data";
 import type { ListParams } from "@/lib/students-data";
 import { realProfile, sampleMonths } from "../sa-sample";
 import { LIST } from "../ia-students/sample";
+import { samplePage } from "../settlement-sample";
+import { readHistoryParams } from "@/lib/settlement-data";
 import { CATEGORIES, EMPTY_SUMMARY, MONTHS, SUMMARY, filtered, params } from "../finance-sample";
 
 export const metadata = { title: "CMS · SA institution detail preview (dev)" };
@@ -42,7 +44,7 @@ const PAYMENTS: InstPayment[] = [
   { id: "p5", receipt: "DMC-001-2026-005806", paidAt: "2026-12-12T06:00:00Z", amount: "800.00", method: "nagad", status: "confirmed", voidReason: null, ...S(5, "Mahin Islam", "2026-0058") },
 ];
 
-// Dev-only preview of the real institution page. ?tab=summary|classes|students|payments|expenses; ?v=sample (default: a fresh
+// Dev-only preview of the real institution page. ?tab=summary|classes|students|payments|expenses|settlement; ?v=sample (default: a fresh
 // institution with no activity); &inactive=1 a deactivated institution; &created=1 the "just created" notice.
 // 6d: &edit=1 opens the Edit info drawer; &pic=1 also shows the CMS logo in the sidebar.
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -57,6 +59,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     : tab === "payments" ? { tab, rows: sample ? PAYMENTS : [], total: sample ? 5813 : 0, status: "all", page: 1 }
     : tab === "expenses" ? { tab, list: sample ? filtered(params(sp)) : { rows: [], total: 0 }, summary: sample ? SUMMARY : EMPTY_SUMMARY,
       categories: CATEGORIES, p: params(sp), months: MONTHS, today: "2026-12-16" }
+    : tab === "settlement" ? { tab, ...samplePage(sample, readHistoryParams(sp)) }
     : { tab, admins: sample ? SAMPLE_ADMINS : [], emailMode: "link" };
   return (
     <NavPathOverride path="/institutions"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0, "/dev/ui/sa-institutions")} institutionCount={5} cmsLogo={sp.pic === "1" ? samplePic(205, "logo") : null}
