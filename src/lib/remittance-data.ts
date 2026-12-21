@@ -43,10 +43,12 @@ export type RemittanceOverview = {
 export type ReviewInfo = {
   available: string; receivedTotal: string; referenceUses: number; submitter: string | null; freeAtApproval: string;
   approvedAt: string | null; reversedAt: string | null; reversedBy: string | null; reversalReason: string | null;
+  /** 6f: the month this remittance is for (statement row): net, approved for it, still awaiting for it, remaining. */
+  tag: { net: string; tagged: string; pendingTagged: string; remaining: string } | null;
 };
 
 const money = (v: unknown) => sumMoney([v as string | null]);
-const SELECT = "id, ps_no, institution_id, amount, period, method, paid_on, reference, note, status, submitted_at, reviewed_at, review_note, institutions(name, name_bn, code)";
+const SELECT = "id, ps_no, institution_id, amount, period:for_month, method, paid_on, reference, note, status, submitted_at, reviewed_at, review_note, institutions(name, name_bn, code)";
 
 function toRow(r: Record<string, unknown>): SubmissionRow {
   const i = (r.institutions ?? {}) as { name?: string; name_bn?: string | null; code?: string };
@@ -69,7 +71,7 @@ export async function loadSubmissions(sb: SupabaseClient, q: SubmissionsQuery): 
   let query = sb.from("remittance_submissions").select(SELECT, { count: "exact" });
   if (q.tab !== "all") query = query.eq("status", q.tab);
   if (q.inst) query = query.eq("institution_id", q.inst);
-  if (q.period) query = query.eq("period", `${q.period}-01`);
+  if (q.period) query = query.eq("for_month", `${q.period}-01`);
   if (q.q) query = query.or(`ps_no.ilike.%${q.q}%,reference.ilike.%${q.q}%`);
   const from = (q.page - 1) * PAGE_SIZE;
   const asc = oldestFirst(q.tab);
@@ -87,7 +89,7 @@ export async function loadSubmissionsForExport(sb: SupabaseClient, q: Omit<Submi
     let query = sb.from("remittance_submissions").select(SELECT);
     if (q.tab !== "all") query = query.eq("status", q.tab);
     if (q.inst) query = query.eq("institution_id", q.inst);
-    if (q.period) query = query.eq("period", `${q.period}-01`);
+    if (q.period) query = query.eq("for_month", `${q.period}-01`);
     if (q.q) query = query.or(`ps_no.ilike.%${q.q}%,reference.ilike.%${q.q}%`);
     const asc = oldestFirst(q.tab);
     const r = await query.order("submitted_at", { ascending: asc }).order("id", { ascending: asc }).range(from, Math.min(from + 999, max));
@@ -130,7 +132,9 @@ export async function loadReviewInfo(sb: SupabaseClient, id: string): Promise<Re
   return { available: money(o.available), receivedTotal: money(o.received_total), referenceUses: Number(o.reference_uses ?? 0),
     submitter: (o.submitter_name as string | null) ?? null, freeAtApproval: money(o.free_at_approval),
     approvedAt: (o.approved_at as string | null) ?? null, reversedAt: (o.reversed_at as string | null) ?? null,
-    reversedBy: (o.reversed_by_name as string | null) ?? null, reversalReason: (o.reversal_reason as string | null) ?? null };
+    reversedBy: (o.reversed_by_name as string | null) ?? null, reversalReason: (o.reversal_reason as string | null) ?? null,
+    tag: o.tag_month ? (({ net, tagged, pending_tagged, remaining }: Record<string, unknown>) => ({
+      net: money(net), tagged: money(tagged), pendingTagged: money(pending_tagged), remaining: money(remaining) }))(o.tag_month as Record<string, unknown>) : null };
 }
 
 /** Institutions for the filter menu (small table: read whole). */

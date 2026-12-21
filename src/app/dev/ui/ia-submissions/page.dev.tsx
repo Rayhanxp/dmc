@@ -5,6 +5,8 @@ import { NavPathOverride } from "@/components/shell/nav";
 import { SubmitView } from "@/components/submissions/submit-view";
 import type { Locale } from "@/i18n/config";
 import { EMPTY_SUMMARY, SUBMISSIONS, SUMMARY } from "../finance-sample";
+import { sampleStatement } from "../settlement-sample";
+import { subMoney } from "@/lib/money";
 
 export const metadata = { title: "CMS · Institution payment-to-owner preview (dev)" };
 
@@ -15,11 +17,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const none = sp.v === "none";
   const status = (["pending", "approved", "rejected", "reversed"] as const).find((s) => s === sp.status) ?? "all";
   const rows = none ? [] : SUBMISSIONS.filter((r) => status === "all" || r.status === status);
+  const room = sampleStatement(!none).months.map((m) => ({ month: m.month, net: m.net, tagged: m.tagged, pendingTagged: m.pendingTagged,
+    room: subMoney(m.remaining, m.pendingTagged) }));
   return (
     <NavPathOverride path="/submissions"><InstitutionShell {...institutionNav(await getTranslations("nav"))} institution={{ name: "Dhaka Management College", code: "DMC-001" }}
       user={{ name: "Kamal Hossain", role: "Institution Admin", email: "admin@example.com" }}>
       <SubmitView s={none ? EMPTY_SUMMARY : SUMMARY} rows={rows} total={rows.length} p={{ status, page: 1 }} locale={(await getLocale()) as Locale}
-        today="2026-12-16" requestId="00000000-0000-4000-8000-000000000999" />
+        today="2026-12-16" requestId="00000000-0000-4000-8000-000000000999" room={room} />
     </InstitutionShell></NavPathOverride>
   );
 }

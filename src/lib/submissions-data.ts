@@ -29,7 +29,7 @@ export type MySubmission = {
 
 export async function loadMySubmissions(sb: SupabaseClient, inst: string, p: SubmissionParams): Promise<{ rows: MySubmission[]; total: number }> {
   let q = sb.from("remittance_submissions")
-    .select("id, ps_no, amount, note, status, submitted_at, period, method, paid_on, reference, reviewed_at, review_note, remittance_reversals(reason, reversed_at)", { count: "exact" })
+    .select("id, ps_no, amount, note, status, submitted_at, period:for_month, method, paid_on, reference, reviewed_at, review_note, remittance_reversals(reason, reversed_at)", { count: "exact" })
     .eq("institution_id", inst);
   if (p.status !== "all") q = q.eq("status", p.status);
   const from = (p.page - 1) * SUBMISSION_PAGE;

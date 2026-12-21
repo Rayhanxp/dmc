@@ -74,7 +74,8 @@
     "submitPayment": "Submit Payment",
     "account": "Account",
     "home": "Home",
-    "collect": "Collect"
+    "collect": "Collect",
+    "settlement": "Settlement"
   },
   "auth": {
     "loginTitle": "Sign in to CMS",
@@ -134,7 +135,9 @@
     "pickRole": "Choose a role.",
     "pickInstitution": "Choose the institution.",
     "confirmSuper": "Confirm the Super admin invite first.",
-    "institutionCodeNumber": "The number after the dash must be 001 to 099 (it starts every student ID)."
+    "institutionCodeNumber": "The number after the dash must be 001 to 099 (it starts every student ID).",
+    "forMonth": "Pick the month this money is for",
+    "forMonthLater": "The month cannot be later than the month you paid in"
   },
   "ui": {
     "pagination": "Pagination",
@@ -541,7 +544,8 @@
         "classes": "Classes",
         "students": "Students",
         "payments": "Payments",
-        "expenses": "Expenses"
+        "expenses": "Expenses",
+        "settlement": "Settlement"
       },
       "classesTitle": "Students and dues by class",
       "classesSub": "{active} active students · {due} due across {n} students",
@@ -868,7 +872,7 @@
       "colId": "ID",
       "colInstitution": "Institution",
       "colCode": "Code",
-      "colPeriod": "Period",
+      "colPeriod": "For month",
       "colMethod": "Method",
       "colPaidOn": "Paid on",
       "colReference": "Reference",
@@ -899,14 +903,14 @@
     "searchAria": "Search submissions by PS number or reference",
     "instBtn": "Institution: {name}",
     "instAria": "Filter by institution",
-    "periodBtn": "Period: {period}",
-    "periodAria": "Filter by accounting period",
+    "periodBtn": "For month: {period}",
+    "periodAria": "Filter by the month the remittance is for",
     "all": "All",
     "any": "Any",
     "col": {
       "id": "ID",
       "institution": "Institution",
-      "period": "Period",
+      "period": "For month",
       "method": "Method",
       "amount": "Amount",
       "sent": "Sent",
@@ -944,7 +948,6 @@
       "amountToApprove": "Amount to approve",
       "amount": "Amount",
       "institution": "Institution",
-      "period": "Accounting period",
       "paidOn": "Payment date",
       "method": "Method",
       "reference": "Reference",
@@ -992,7 +995,10 @@
         "amount": "The amount does not match the money we received."
       },
       "quickHint": "Fills in the message below; you can still edit it.",
-      "notEnoughNow": "The institution no longer has enough balance for this amount (other pending submissions count too). Nothing was approved. Reject it with a reason, or wait until the balance covers it."
+      "notEnoughNow": "The institution no longer has enough balance for this amount (other pending submissions count too). Nothing was approved. Reject it with a reason, or wait until the balance covers it.",
+      "forMonth": "For month's income",
+      "checkMonthOk": "Within what {month} still has unsent ({room}, after its other pending ones)",
+      "checkMonthOver": "More than {month} still has unsent ({room}). Allowed: the month tag is a guide; only the check above is binding."
     },
     "reverse": {
       "button": "Reverse approval…",
@@ -1090,7 +1096,7 @@
       "approvedOn": "Approved {date}",
       "noneStatus": "No submissions with this status",
       "colSubmission": "Submission",
-      "colPeriod": "Period",
+      "colPeriod": "For month",
       "colMethod": "Method",
       "colAmount": "Amount",
       "colStatus": "Status",
@@ -1124,7 +1130,11 @@
       "note": "Note",
       "rule": "After you submit, it is pending. It is not counted as received until the owner approves it.",
       "submit": "Submit for approval",
-      "saved": "Submitted. Waiting for the owner's approval."
+      "saved": "Submitted. Waiting for the owner's approval.",
+      "forMonth": "Which month's income is this for?",
+      "forMonthHint": "Usually the month you paid in. Pick an earlier month if this money is from that month. For two months, submit twice.",
+      "forMonthRoom": "{month}: net {net} · sent {sent} · awaiting {pending} · still unsent {room}",
+      "forMonthOver": "This is more than {month} still has unsent ({room}). You can still submit; only the overall limit above applies."
     }
   },
   "school": {
@@ -2120,7 +2130,8 @@
       "duplicateReference": "This reference was already used for another payment.",
       "institutionNotFound": "Institution not found.",
       "forbidden": "You are not allowed to do this.",
-      "failed": "Could not save. Please try again."
+      "failed": "Could not save. Please try again.",
+      "invalidPeriod": "Pick this month or an earlier one (not later than the month you paid in)"
     },
     "cat": {
       "expense": {
@@ -2779,5 +2790,136 @@
       "forbidden": "Only the owner can change institution info.",
       "failed": "The info could not be saved. Please try again."
     }
+  },
+  "settlement": {
+    "history": {
+      "col": {
+        "ps": "ID",
+        "inst": "Institution",
+        "for": "For month",
+        "paidOn": "Paid on",
+        "method": "Method",
+        "amount": "Amount",
+        "status": "Status",
+        "approved": "Approved"
+      },
+      "by": {
+        "for": "For month",
+        "approved": "Approved in"
+      },
+      "title": "Remittance history",
+      "totalLine": "{count} entries · approved total {amount}",
+      "byAria": "Month means",
+      "monthAria": "Month",
+      "anyMonth": "Any month",
+      "export": "CSV",
+      "statusAria": "Status",
+      "all": "All",
+      "empty": "No remittances yet",
+      "emptyFiltered": "No remittances match these filters",
+      "untaggedTitle": "Submitted before month tags existed; counted for the month it was paid",
+      "reversedOn": "Reversed {date}: {reason}",
+      "forShort": "for",
+      "approvedShort": "approved",
+      "note": "* = submitted before month tags; counted for the month it was paid. Only approved amounts count in the statement."
+    },
+    "month": {
+      "col": {
+        "inst": "Institution",
+        "pending": "Awaiting now"
+      },
+      "title": "Settlement by month",
+      "sub": "Every institution for one month: income, sent to you, and what stays with each. Read only.",
+      "monthAria": "Month",
+      "kIncome": "Income, {month}",
+      "kIncomeSub": "Net after institution expenses: {net}",
+      "kSent": "Sent this month",
+      "kSentSub": "For this month's income: {tagged}",
+      "kRemaining": "This month's remaining",
+      "kRemainingSub": "Net − sent for this month, so far",
+      "kClosing": "With institutions at month end",
+      "kClosingSub": "Awaiting approval now: {pending}",
+      "tableTitle": "Institutions, {month}",
+      "empty": "No institutions",
+      "total": "Total",
+      "correctedTitle": "{n} change(s) after the month ended",
+      "note": "Head-office expenses and the owner's net are not part of this view. Open an institution for its month-by-month statement."
+    },
+    "col": {
+      "month": "Month",
+      "opening": "Opening",
+      "income": "Income",
+      "expenses": "Expenses",
+      "net": "Net",
+      "sent": "Sent this month",
+      "closing": "Closing",
+      "tagged": "Sent for this month",
+      "remaining": "Remaining so far"
+    },
+    "csv": {
+      "colMonth": "Month",
+      "colOpening": "Opening",
+      "colCollections": "Fees collected",
+      "colOtherIncome": "Other income",
+      "colIncome": "Income",
+      "colExpenses": "Institution expenses",
+      "colNet": "Net",
+      "colSent": "Sent this month",
+      "colClosing": "Closing",
+      "colTagged": "Sent for this month",
+      "colRemaining": "Remaining so far",
+      "colPendingTagged": "Awaiting, for this month",
+      "colPending": "Awaiting now",
+      "colCorrected": "Later corrected",
+      "colInstitution": "Institution",
+      "colCode": "Code",
+      "colId": "ID",
+      "colFor": "For month",
+      "colMethod": "Method",
+      "colPaidOn": "Paid on",
+      "colReference": "Reference",
+      "colAmount": "Amount",
+      "colStatus": "Status",
+      "colApproved": "Approved",
+      "colReversed": "Reversed",
+      "colReason": "Reason / note",
+      "yes": "Yes",
+      "statementTitle": "Settlement statement {year}",
+      "statementNote": "Current figures; months marked 'Later corrected' changed after they ended.",
+      "monthTitle": "Settlement, all institutions, {month}",
+      "monthNote": "Head-office expenses and the owner's net are not included.",
+      "historyTitle": "Remittance history",
+      "historyNote": "* = submitted before month tags; counted for the month it was paid.",
+      "truncated": "Only the first {max} rows."
+    },
+    "title": "Monthly settlement",
+    "sub": "Each month: income, what was sent to the owner, and what is still with the institution. Read only.",
+    "kAvailable": "Available now",
+    "kAvailableSub": "Income − institution expenses − approved remittances",
+    "kPending": "Awaiting approval",
+    "kPendingSub": "Submitted, not yet approved",
+    "kCanRemit": "Can still send",
+    "kCanRemitSub": "Available − awaiting approval",
+    "kSent": "Sent in {year}",
+    "kSentSub": "Income this year: {income}",
+    "tableTitle": "Month by month, {year}",
+    "tableSub": "Sent = approved in that month. For this month = remittances tagged for that month's income.",
+    "yearAria": "Year",
+    "export": "CSV",
+    "incomeTitle": "Fees {col} + other income {inc}",
+    "pendingFor": "+ {amount} awaiting",
+    "total": "Total {year}",
+    "corrected": "Later corrected",
+    "correctedTitle": "Changed after the month ended — voids: {voids}, reversals: {reversals}, remittances for this month approved later: {tagged}",
+    "mIncome": "Income",
+    "mExpenses": "Expenses",
+    "mSent": "Sent",
+    "mTagged": "For month",
+    "mRemaining": "Remaining",
+    "mClosing": "Closing",
+    "lensNote": "Two views of the same money: Closing follows when money was sent; Remaining follows which month's income it was for. Both end at the same Available.",
+    "reconcile": "Check: remaining before {from} {before} + remaining in these months {rem} = available now {avail}.",
+    "reconcilePast": "Closing at the end of {month}: {closing}.",
+    "negativeHint": "A negative remaining means more was sent for that month than it earned (sending ahead is allowed; only the overall cap is enforced)."
   }
 }

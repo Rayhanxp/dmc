@@ -9,6 +9,7 @@ import { formatDate, formatMonth } from "@/i18n/format";
 import { formatBDTFixed } from "@/lib/money";
 import type { FinanceSummary } from "@/lib/finance-data";
 import { SUBMISSION_PAGE, SUBMISSION_STATUSES, type MySubmission, type SubmissionParams, type SubmissionStatus } from "@/lib/submissions-data";
+import type { TagRoom } from "@/lib/settlement-data";
 import { SubmitForm } from "./submit-form";
 
 // Payment to the owner (design/IA-Submit.dc.html, 5.4). The balance line, the cap and the history come from SQL
@@ -21,8 +22,9 @@ const FILTERS = ["all", ...SUBMISSION_STATUSES] as const;
 
 const TONE: Record<SubmissionStatus, "wn" | "ok" | "er" | "nt"> = { pending: "wn", approved: "ok", rejected: "er", reversed: "nt" };
 
-export function SubmitView({ s, rows, total, p, locale, today, requestId }: {
+export function SubmitView({ s, rows, total, p, locale, today, requestId, room }: {
   s: FinanceSummary; rows: MySubmission[]; total: number; p: SubmissionParams; locale: Locale; today: string; requestId: string;
+  room: TagRoom[];
 }) {
   const t = useTranslations("submissions");
   const ts = useTranslations("payments.status");
@@ -63,7 +65,7 @@ export function SubmitView({ s, rows, total, p, locale, today, requestId }: {
       </section>
 
       <div className="sb-grid">
-        <SubmitForm cap={s.cap} today={today} requestId={requestId} />
+        <SubmitForm cap={s.cap} today={today} requestId={requestId} room={room} locale={locale} />
         <section className="cd clip" aria-labelledby="sb-hist">
           <div className="hd sb-hd">
             <div><h2 className="ch1" id="sb-hist">{t("history.title")}</h2><p className="hint">{t("history.sub")}</p></div>

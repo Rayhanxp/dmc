@@ -1253,3 +1253,29 @@ tr.fe-voided > td, tr.fe-voided > th { background: var(--sf2); }
 .sb-prod .lo-sm { width: 16px; height: 16px; border-radius: 4px; object-fit: contain; flex: none; background: #fff; }
 .ro-edit { display: flex; }
 .sh1.sh1-act { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+/* 6f settlement */
+.er-t { color: var(--er); }
+.st-hd { align-items: flex-start; padding-bottom: 12px; }
+.st-act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.st-status { padding: 0 18px 12px; overflow-x: auto; }
+.t tr.st-now > * { background: color-mix(in srgb, var(--pr) 6%, transparent); }
+.st-mark { display: inline-flex; margin-left: 6px; vertical-align: middle; }
+.st-tbl .t td .st-mark { display: flex; margin: 3px 0 0; }
+.st-tbl .t td .st-mark .chip { font-size: 11px; }
+.st-notes { display: flex; flex-direction: column; gap: 6px; padding: 12px 18px 16px; border-top: 1px solid var(--bd); }
+.st-rec { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 0; }
+.st-rec svg { width: 15px; height: 15px; color: var(--ok); flex: none; }
+.st-foot { padding: 4px 18px 16px; margin: 0; }
+.sf-month { display: flex; flex-direction: column; gap: 4px; }
+.sf-warn { display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; color: var(--wn); margin: 0; }
+.sf-warn svg { width: 14px; height: 14px; flex: none; margin-top: 2px; }
+@media (max-width: 720px) {
+  .st-status { padding: 0 14px 10px; }
+  .st-notes, .st-foot { padding-left: 14px; padding-right: 14px; }
+}
+/* Nine money columns: tighter cells so "remaining" stays in view at 1440 with the sidebar. */
+.st-tbl .t th, .st-tbl .t td { padding-left: 9px; padding-right: 9px; }
+.st-tbl .t th:first-child, .st-tbl .t td:first-child { padding-left: 18px; }
+.st-tbl .t td { font-size: 13px; }
+.st-tbl .t th { white-space: normal; line-height: 1.25; }

@@ -10,6 +10,7 @@ import { loadInstitutionPayments, loadInstitutionView } from "@/lib/institution-
 import { loadClassOverview, loadStudentList, readListParams } from "@/lib/students-data";
 import { loadCategories, loadFinanceEntries, loadFinanceSummary, readFinanceParams } from "@/lib/finance-data";
 import { addMonths, dhakaMonth } from "@/lib/reports";
+import { loadSettlementPage } from "@/lib/settlement-data";
 import { dhakaToday } from "@/lib/period";
 import type { Locale } from "@/i18n/config";
 import { signMedia } from "@/lib/media/sign";
@@ -27,6 +28,7 @@ const paySchema = z.object({ status: z.enum(["all", "confirmed", "voided"]).catc
 //   students +3 student_list (page + SQL dues), student_overview (counts), this institution's classes = 4
 //   payments +1 one page of payments with the total                                             = 2
 //   expenses +3 finance_summary, finance_entries (page + count + names), categories (5.4)        = 4
+//   settlement +2 settlement_statement (the year), remittance_history (one page) (6f)            = 3
 // Then + 1 Storage call signing the logo and (students tab) the page's thumbnails together; none when there is no picture.
 // Year figures = this calendar year (Asia/Dhaka, 1 Jan → today). Dues and available balance = all time, as of today.
 export default async function InstitutionDetail({ params, searchParams }: {
@@ -39,6 +41,7 @@ export default async function InstitutionDetail({ params, searchParams }: {
 
   const loadBody = async (): Promise<InstTabData> => {
     if (tab === "classes") return { tab, ...(await loadClassOverview(sb, id)) };
+    if (tab === "settlement") return { tab, ...(await loadSettlementPage(sb, id, sp, dhakaMonth(), addMonths)) };
     if (tab === "students") {
       const p = readListParams(sp);
       return { tab, p, data: await loadStudentList(sb, id, p, true) };

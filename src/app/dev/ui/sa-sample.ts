@@ -92,7 +92,8 @@ export const EMPTY_REM_OVERVIEW: RemittanceOverview = {
   receivedTotal: "0.00", reversedCount: 0, reversedTotal: "0.00", counts: { pending: 0, approved: 0, rejected: 0, reversed: 0, all: 0 },
 };
 export const SAMPLE_REVIEW_INFO: ReviewInfo = { available: "222500.00", receivedTotal: "4345000.00", referenceUses: 0, submitter: "Kamal Hossain",
-  freeAtApproval: "222500.00", approvedAt: null, reversedAt: null, reversedBy: null, reversalReason: null };
+  freeAtApproval: "222500.00", approvedAt: null, reversedAt: null, reversedBy: null, reversalReason: null,
+  tag: { net: "253500.00", tagged: "0.00", pendingTagged: "120000.00", remaining: "253500.00" } };
 /** Review facts as the database would return them for one sample row (approval time; the reversal for PS-0140). */
 export function sampleReviewInfo(r: SubmissionRow): ReviewInfo {
   const approvedAt = r.status === "approved" || r.status === "reversed" ? r.reviewedAt : null;

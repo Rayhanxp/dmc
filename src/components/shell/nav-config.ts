@@ -15,6 +15,7 @@ export function superAdminNav(t: NavT, pending: number, home = "/overview"): { g
         { href: "/students-all", label: t("students"), icon: "student" },
         { href: "/financial-overview", label: t("financialOverview"), icon: "chart" },
         { href: "/payments", label: t("paymentSubmissions"), icon: "send", badge: pending },
+        { href: "/settlements", label: t("settlement"), icon: "bank" },
         { href: "/income-expenses", label: t("incomeExpenses"), icon: "swap" },
         { href: "/reports", label: t("reports"), icon: "report" },
       ] },
@@ -45,6 +46,7 @@ export function institutionNav(t: NavT, home = "/dashboard"): { groups: NavGroup
       { label: t("money"), items: [
         { href: "/income-expense", label: t("incomeExpenses"), icon: "swap" },
         { href: "/submissions", label: t("submitPayment"), icon: "send" },
+        { href: "/settlement", label: t("settlement"), icon: "bank" },
         { href: "/statements", label: t("reports"), icon: "report" },
       ] },
       { label: t("account"), items: [
