@@ -170,7 +170,7 @@ check("bulk records cannot be written directly", !r.ok && /permission denied/.te
 // ═════════ 4. bulk previous balance ═════════
 r = await as(A, "authenticated", `select opening_candidates('${c10}') c`);
 let c = r.rows?.[0]?.c;
-check("candidates: every student of the class, any status", r.ok && c.map((x) => x.code).join() === "S-1,S-2,S-3" && c[2].status === "graduated" && c.every((x) => !x.has_opening), errOf(r) + JSON.stringify(c));
+check("candidates: every student of the class, any status", r.ok && [...c.map((x) => x.code)].sort().join() === "S-1,S-2,S-3" && c.find((x) => x.code === "S-3").status === "graduated" && c.every((x) => /^\d{8}$/.test(x.student_no)) && c.every((x) => !x.has_opening), errOf(r) + JSON.stringify(c));
 r = await as(A, "authenticated", `select opening_candidates('${c10}', 'B') c`);
 check("candidates: one section", r.ok && r.rows[0].c.length === 1);
 r = await as(B, "authenticated", `select opening_candidates('${c10}') c`);
@@ -180,7 +180,7 @@ check("candidates: the Super Admin cannot (feeds a write)", !r.ok && /forbidden/
 await val(A, `select add_opening_balance('${s1}', 300, 'Old register 2025')`);
 check("single previous balance still works (and is audited)", (await count(`select count(*) n from audit_logs where action = 'opening_balance_add' and entity_id = '${s1}'`)) === 1);
 r = await as(A, "authenticated", `select opening_candidates('${c10}') c`);
-check("candidates: S-1 now marked as having one", r.rows[0].c[0].has_opening === true && r.rows[0].c[1].has_opening === false);
+check("candidates: S-1 now marked as having one", r.rows[0].c.find((x) => x.code === "S-1").has_opening === true && r.rows[0].c.find((x) => x.code === "S-2").has_opening === false);
 
 const rows = (arr) => `'${q(JSON.stringify(arr))}'::jsonb`;
 const mixed = [
