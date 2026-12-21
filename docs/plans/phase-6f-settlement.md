@@ -1,6 +1,7 @@
 # Phase 6f — মালিকের মাসিক হিসাব (owner's monthly settlement statement) (plan)
 
-**Status: খসড়া — developer-এর অনুমোদনের অপেক্ষায়। অনুমোদনের আগে কোনো code বা migration নয়।**
+**Status: অনুমোদিত, একটা বদলসহ: A + C দুটোই এই phase-এ (মাস-tag এখনই)।**
+Q1: এখনকার status ধরে হিসাব, সঙ্গে "পরে সংশোধিত" চিহ্ন। Q2: A + C। Q3: method/reference যেমন আছে থাকবে, ইতিহাস ও CSV-তে দেখাবে। Q4: IA নিজের হিসাব দেখবে, শুধু পড়ার জন্য।
 Branch: `main` (`84bee38`, 6e merged) থেকে। পরের খালি migration নম্বর: **036**।
 
 ## 0. Inventory (আজ কী আছে)
@@ -30,7 +31,7 @@ Branch: `main` (`84bee38`, 6e merged) থেকে। পরের খালি 
 | B | প্রতিটি remittance একটা মাসের আয়ের সঙ্গে বাঁধা, প্রতি মাসের "বাকি" আলাদা | মালিক মাস ধরে বকেয়া দেখতে পান | নতুন টাকার নিয়ম লাগবে। মাসের বাকির চেয়ে বেশি পাঠানো যাবে না, পরের মাসে carry হবে কি না, তাও ঠিক করতে হবে। পুরোনো remittance-গুলোর মাস কে বসাবে? (`period` সব null)। Void বা reversal হলে মাসের বাকি আবার হিসাব করতে হবে। Cap-এর দুটো নিয়ম (Available − Pending এবং মাসের বাকি) পরস্পরের সঙ্গে না মিললে দুটো সংখ্যা দুই রকম সত্য বলবে। `submit_remittance`/`review_remittance` বদলাতে হবে, ফলে concurrency test ও sa-readonly আবার করতে হবে |
 | C | এখন A। পরে ঐচ্ছিক, শুধু তথ্যের জন্য মাস-tag | A-এর মতোই নিরাপদ। `period` column আগে থেকেই আছে, তাই পরে শুধু form-এ একটা ঐচ্ছিক dropdown লাগবে (migration লাগবে না) | Tag হিসাব বদলায় না। মালিক এটাকে "বাঁধা" ভাবলে ভুল বুঝতে পারেন, তাই label হবে "কোন মাসের জন্য (তথ্য)" |
 
-**পরামর্শ: A এখন। C পরে, যদি client চায়।** B-তে Remittance cap-এর সিদ্ধান্ত (CLAUDE.md "Open decisions") বদলাতে হয়, তাই বেছে নিলে আলাদা phase লাগবে।
+**সিদ্ধান্ত: A + C এখনই (§2b)।** B-তে Remittance cap-এর সিদ্ধান্ত (CLAUDE.md "Open decisions") বদলাতে হয়, তাই বেছে নিলে আলাদা phase লাগবে।
 
 ## 2. হিসাব (A): সংজ্ঞা
 
@@ -53,6 +54,43 @@ Head-office expense এখানে নেই, কারণ Available-এও ন
 **Q1, পুরোনো মাস কি বদলায়?** A-তে হিসাব হয় এখনকার status দিয়ে। তাই মার্চে approve হওয়া টাকা মে মাসে reverse হলে, অথবা জানুয়ারির payment মার্চে void হলে, জানুয়ারি বা মার্চের সংখ্যা পরে বদলে যায়। এভাবে Available, Financial summary আর Reports, তিনটির সঙ্গেই মেলে।
 - বিকল্প: "যেমন লেখা হয়েছিল তেমনই থাকবে"। Void বা reversal তার নিজের মাসে বিয়োগ হিসেবে দেখাবে, ফলে পুরোনো মাস কখনো বদলাবে না। তবে তখন মাসের আয় অন্য পাতার সংখ্যা থেকে আলাদা হবে।
 - **পরামর্শ: এখনকার status ধরে হিসাব (অন্য পাতার সঙ্গে মিলবে)।** কোনো মাসের সংখ্যা পরে বদলালে সেই মাসে একটা "পরে সংশোধিত" চিহ্ন দেখাবে (ওই মাসে void বা reversal-এর সংখ্যা দেখিয়ে)। Reversal ইতিহাসে আলাদা লাইনে থাকবে।
+
+## 2b. মাস-tag (C), সিদ্ধান্ত অনুযায়ী
+
+**নিয়ম:**
+- প্রতিটি remittance-এ **একটা** মাস থাকে, আগে থেকে থাকা `period` column-এ।
+- Form জিজ্ঞেস করে "কোন মাসের আয়ের জন্য?"
+  - Default হলো `paid_on`-এর মাস।
+  - আগের মাস বেছে নেওয়া যায়, ভবিষ্যতের মাস নয় (≤ `paid_on`-এর মাস)।
+  - দুই মাসের টাকা পাঠাতে হলে দুটো আলাদা remittance জমা দিতে হবে।
+- নতুন remittance-এ tag আবশ্যক, SQL-এও এটা check হয়।
+- পুরোনো যেসব remittance-এ `period` নেই, সেগুলো **`paid_on`-এর মাস** ধরা হবে। `paid_on` না থাকলে জমার দিনের মাস (Dhaka)।
+  - এটা একটা generated column `for_month`, তাই ledger row-এর কোনো মান বদলায় না।
+- জমা দেওয়ার পরে tag আর বদলানো যায় না (trigger)। ভুল tag হলে reverse করে আবার জমা দিতে হবে।
+- **Tag বাধ্যতামূলক সীমা নয়।** একমাত্র hard limit আগের মতোই Available − Pending।
+  - Tag-এর পরিমাণ সেই মাসের বাকির চেয়ে বেশি হলে submit form-এ আর SA review-এ **সতর্কতা** দেখায়, কিন্তু আটকায় না।
+- SA review panel-এ tag দেখাবে ("ডিসেম্বরের জন্য / for December")।
+
+**Statement-এ অতিরিক্ত ঘর (প্রতিষ্ঠান × মাস):**
+
+| ঘর | সংজ্ঞা |
+|---|---|
+| এই মাসে পাঠানো (cash view) | §২-এর "মালিককে পাঠানো": approve-এর তারিখ ধরে, reversed বাদ |
+| এই মাসের আয়ের জন্য পাঠানো, এখন পর্যন্ত (tag view) | approved, reversed নয়, `for_month` = এই মাস, approve যে মাসেই হোক |
+| এই মাসের বাকি, এখন পর্যন্ত | নিট − tag view (ঋণাত্মকও হতে পারে = সেই মাসের জন্য বেশি পাঠানো হয়েছে) |
+| Pending (এই মাসের জন্য) | তথ্য হিসেবে। সতর্কতার হিসাবে ধরা হয়: বাকি − pending |
+
+**দুটো invariant (test-এ থাকবে):**
+1. সবচেয়ে নতুন মাসের closing = Available।
+2. সব মাসের "বাকি"-র যোগফল = Available।
+   - Function `remaining_before` দেয়, অর্থাৎ বেছে নেওয়া সময়ের আগের সব মাসের বাকির যোগফল। তাই যেকোনো range-এ: `remaining_before` + Σ বাকি = Available।
+
+**"পরে সংশোধিত" চিহ্ন:** মাস শেষ হওয়ার পরে এগুলোর কোনোটা ঘটলে সেই মাসে চিহ্ন বসে:
+- সেই মাসের কোনো payment, আয় বা খরচ void হয়েছে;
+- সেই মাসে approve হওয়া কোনো remittance reverse হয়েছে;
+- সেই মাসের জন্য tag করা কোনো remittance পরে approve বা reverse হয়েছে।
+
+কারণগুলোর সংখ্যা আলাদা ফেরত আসে (voids / reversals / later_tagged), tooltip-এ দেখায়।
 
 ## 3. পাতা
 
@@ -78,9 +116,29 @@ Head-office expense এখানে নেই, কারণ Available-এও ন
    - Reversed সারিও দেখাবে, কিন্তু হিসাবে ধরা হবে না।
    - SA `/payments`-এর কাজ যেমন আছে তেমনই থাকবে। সেখানের অকার্যকর `period` filter-কে "approve-এর মাস" দিয়ে বদলানো হবে।
 
+5. **IA submit form** (`/submissions`)
+   - নতুন ঘর "কোন মাসের আয়ের জন্য?"। Default `paid_on`-এর মাস, তালিকায় সেই মাস আর তার আগের ২৩ মাস।
+   - বেছে নেওয়া মাসের "বাকি" form-এর পাশে দেখায়, এই পাতার settlement query থেকে।
+   - পরিমাণ বাকির চেয়ে বেশি হলে হলুদ সতর্কতা দেখায়, জমা আটকায় না।
+   - IA-এর ইতিহাসে "period" column এখন সত্যিকারের মান দেখাবে।
+6. **SA review panel** (`/payments`)
+   - "ডিসেম্বর ২০২৬-এর জন্য" দেখাবে, সঙ্গে সেই মাসের বাকি।
+   - বেশি হলে সতর্কতা দেখাবে, approve আটকাবে না।
+   - মাস filter এখন `for_month` ধরে কাজ করবে, পুরোনো null-tag row-ও এতে ধরা পড়বে।
+
 সব লেখা bn/en (`t()`), টাকা দেখাবে `formatBDT`, তারিখ `src/i18n/format.ts` দিয়ে। Mobile ৩৯০-এ টেবিল পাশে scroll হবে, প্রথম column স্থির থাকবে।
 
-## 4. Migration `036_settlement.sql` (শুধু পড়া + index, এক ফাইল, একা চালাতে হবে না)
+## 4. Migration `036_settlement.sql` (এক ফাইল, একা চালাতে হবে না)
+
+**Write function বদলায় একটাই: `submit_remittance`** (signature একই, শুধু IA চালাতে পারে, টাকার কোনো নতুন নিয়ম নেই):
+- `p_period` এখন আবশ্যক (`period_required`)।
+- মাসের প্রথম দিন হতে হবে, এবং ≤ `paid_on`-এর মাস (`paid_on` না থাকলে ≤ চলতি মাস); না হলে `invalid_period`।
+- Cap (Available − Pending), idempotency আর duplicate reference-এর check যেমন ছিল তেমনই থাকে।
+
+নতুন guard trigger `remittance_period_immutable`: `period` বদলানো যায় না (`period is immutable`)।
+নতুন column `for_month date generated always as (coalesce(period, paid_on-এর মাস, জমার মাস)) stored` আর index `(institution_id, for_month)`।
+`sa-readonly.test.mjs` বদলাবে না: SA আগেও `submit_remittance` চালাতে পারত না, এখনও পারে না। এই test আবার চালিয়ে নিশ্চিত করা হবে।
+
 
 - `create index remittance_approvals_inst_at_idx on remittance_approvals (institution_id, approved_at)`
 - `expenses (institution_id, expense_date)` আর `other_incomes (institution_id, income_date)`-এর index আগে থেকেই আছে (017), তাই নতুন লাগবে না।
@@ -91,7 +149,7 @@ Head-office expense এখানে নেই, কারণ Available-এও ন
 - `settlement_month(p_month date) returns jsonb`: SA only (`_require_super_admin`), security invoker।
 - `remittance_history(p_inst uuid, p_month date, p_status text, p_limit int, p_offset int) returns jsonb`: সারি, মোট সংখ্যা আর যোগফল একসঙ্গে, security invoker।
 - সব function-এ `revoke … from public, anon` আর `grant execute … to authenticated`।
-- **কোনো table, write বা টাকার নিয়ম বদলায় না।** তাই `sa-readonly.test.mjs` বদলাবে না। নতুন function-গুলো যে কিছু লেখে না, সেটা আলাদা test দেখবে।
+- নতুন read function-গুলো কিছু লেখে না, এটা test দিয়ে দেখা হবে। কোনো table বা টাকার নিয়ম বদলায় না।
 
 **Rollback** (036-এর শেষে comment হিসেবে, data-য় হাত দেয় না):
 ```sql
@@ -99,6 +157,9 @@ drop function if exists remittance_history(uuid, date, text, int, int);
 drop function if exists settlement_month(date);
 drop function if exists settlement_statement(uuid, date, date);
 drop index if exists remittance_approvals_inst_at_idx;
+drop trigger if exists remittance_period_immutable on remittance_submissions; drop function if exists _remittance_period_guard();
+drop index if exists remittance_inst_for_month_idx; alter table remittance_submissions drop column if exists for_month;
+-- submit_remittance: 018b-র সংজ্ঞা আবার চালাতে হবে (bundle-এ আছে)
 ```
 
 ## 5. Test (PGlite, `supabase/tests/settlement.test.mjs`), হাতে হিসাব করা সংখ্যা
@@ -116,6 +177,23 @@ drop index if exists remittance_approvals_inst_at_idx;
 - **ফেব্রু:** opening ৪,০০০ · নিট ৫,৫০০ · পাঠানো ০ · **closing ৯,৫০০**
 - **মার্চ:** opening ৯,৫০০ · নিট ১,৫০০ · পাঠানো ৬,০০০ · **closing ৫,০০০** · pending ১,০০০ · পাঠানো যায় ৪,০০০
 - **Invariant:** Available = (১০,০০০ + ৮,০০০ + ২,০০০ + ১,৫০০) − (৩,০০০ + ২,৫০০) − (৫,০০০ + ৬,০০০) = **৫,০০০** = মার্চের closing ✔
+
+**Tag-এর উদাহরণ** (প্রতিষ্ঠান Z):
+- ডিসেম্বর ২০২৫: নিট ৩৬,০০০; ২০,০০০ পাঠানো হয়েছে, tag ডিসেম্বর।
+- জানুয়ারি ২০২৬: নিট ৪০,০০০; ১৬,০০০ পাঠানো tag ডিসেম্বর, আর ২৫,০০০ tag জানুয়ারি (দুটোই জানুয়ারিতে approve)।
+
+প্রত্যাশিত ফল:
+- **ডিসেম্বর:** এই মাসে পাঠানো ২০,০০০ · মাসের জন্য পাঠানো ৩৬,০০০ · **বাকি ০** · closing ১৬,০০০ · "পরে সংশোধিত" (later_tagged ১)
+- **জানুয়ারি:** এই মাসে পাঠানো ৪১,০০০ · মাসের জন্য পাঠানো ২৫,০০০ · **বাকি ১৫,০০০** · closing ১৫,০০০
+- Σ বাকি = ০ + ১৫,০০০ = ১৫,০০০ = Available = জানুয়ারির closing ✔
+
+Submit-এর test:
+- tag না দিলে `period_required`;
+- `paid_on`-এর মাসের পরের মাস দিলে `invalid_period`;
+- আগের মাস দিলে চলে;
+- বাকির চেয়ে বেশি পাঠালেও চলে (শুধু cap আটকায়);
+- `period` update করলে refused;
+- পুরোনো null-tag row-এর `for_month` = `paid_on`-এর মাস।
 
 আর যা test হবে:
 - `p_from` = ফেব্রু দিলে opening ৪,০০০ (আগের মাসগুলোর যোগ)।
@@ -142,6 +220,7 @@ drop index if exists remittance_approvals_inst_at_idx;
 3. **6f-3:** perf, screenshot (bn/en × light/dark × 1440/390), docs, check, তারপর PR (merge নয়)।
 
 ## 8. আপনার সিদ্ধান্ত লাগবে
+সব উত্তর দেওয়া হয়েছে (উপরের Status দেখুন)। নিচে মূল প্রশ্নগুলো রেকর্ড হিসেবে রাখা আছে।
 - **Q1:** পুরোনো মাস কি বদলায়? (§২) পরামর্শ: এখনকার status ধরে হিসাব, সঙ্গে "পরে সংশোধিত" চিহ্ন।
 - **Q2:** A / B / C? পরামর্শ: A এখন, C পরে চাইলে।
 - **Q3: Method ও reference:** এগুলো **আগে থেকেই আছে** (011)। Method আবশ্যক, reference ঐচ্ছিক, `paid_on` আবশ্যক। নতুন কিছু রাখতে হবে না।
