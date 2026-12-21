@@ -41,7 +41,7 @@ export function SettlementMonthView({ d, months, locale }: { d: MonthView; month
         <Kpi label={t("kClosing")} value={d.total.closing} icon="wallet" short sub={t("kClosingSub", { pending: formatBDTFixed(d.total.pending) })} />
       </div>
 
-      <section className="cd clip" aria-labelledby="sm-title">
+      <section className="cd clip st-tbl" aria-labelledby="sm-title">
         <div className="hd"><h2 className="ch1" id="sm-title">{t("tableTitle", { month: formatMonth(d.month, locale) })}</h2></div>
         <DataTable<MonthInstRow> caption={t("tableTitle", { month: formatMonth(d.month, locale) })} rows={d.rows} rowKey={(r) => r.id}
           state={d.rows.length === 0 ? { kind: "empty", icon: "building", title: t("empty") } : undefined}

@@ -133,6 +133,9 @@ insert into remittance_submissions(institution_id, ps_no, amount, status, client
   select i.id, 'PS-' || i.code || '-' || lpad(n::text, 4, '0'), 1000 + n, 'approved', gen_random_uuid(), ia.user_id, timestamptz '2026-01-05' + n * interval '5 days',
          '00000000-0000-4000-a000-000000000009', timestamptz '2026-01-06' + n * interval '5 days'
     from institutions i join institution_admins ia on ia.institution_id = i.id, generate_series(1, 60) n;
+-- 6f: the approval rows behind those approved remittances (the settlement's "sent this month" reads them).
+insert into remittance_approvals(submission_id, institution_id, amount, approved_by, approved_at)
+  select id, institution_id, amount, reviewed_by, reviewed_at from remittance_submissions where status = 'approved';
 analyze;`);
 const seedMs = performance.now() - t0;
 const counts = (await query(`select (select count(*) from students) s, (select count(*) from fee_obligations) o,
@@ -484,6 +487,22 @@ await measure("SA: read-only profile", `select student_profile('${pick.id}')`, "
   await timed("6d: update_institution_info (SA)", 50, (i) =>
     `select update_institution_info('${INST}', 'Perf Institution 1', null, 'Perf address ${i}', null, null, null, null)`);
   await timed("6d: set_my_name (SA, own)", 50, (i) => `select set_my_name('Perf Owner ${i}')`);
+}
+// 6f (036): owner's monthly settlement. settlement_statement / settlement_month are aggregates over an institution's whole
+// history (300 ms); remittance_history is one page (50 ms); remittance_review_info now carries the tagged month's
+// statement row (300 ms, it runs one statement for one month).
+{
+  const SAU = "00000000-0000-4000-a000-000000000009";
+  await exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${SAU}', false);`);
+  await measure("6f: settlement statement, one year (SA)", `select settlement_statement('${INST}', '2026-01-01', '2026-12-01')`, null, null, AGG_BUDGET_MS);
+  await measure("6f: settlement, all institutions, one month", `select settlement_month('2026-12-01')`, null, null, AGG_BUDGET_MS);
+  await measure("6f: remittance history, one institution, page 1", `select remittance_history('${INST}')`, null, null, BUDGET_MS);
+  await measure("6f: remittance history, all, one tagged month", `select remittance_history(null, '2026-06-01', 'for')`, null, null, BUDGET_MS);
+  const sub = (await query(`select id from remittance_submissions where institution_id = '${INST}' order by submitted_at desc limit 1`)).rows[0].id;
+  await measure("6f: review info incl. tagged month", `select * from remittance_review_info('${sub}')`, null, null, AGG_BUDGET_MS);
+  await exec(`select set_config('request.jwt.claim.sub', '${A}', false);`);
+  await measure("6f: settlement statement, one year (IA, own)", `select settlement_statement('${INST}', '2026-01-01', '2026-12-01')`, null, null, AGG_BUDGET_MS);
+  await measure("6f: submit form month room, 24 months (IA)", `select settlement_statement('${INST}', '2025-01-01', '2026-12-01')`, null, null, AGG_BUDGET_MS);
 }
 await exec("reset role");
 

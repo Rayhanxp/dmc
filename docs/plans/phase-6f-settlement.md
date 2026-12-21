@@ -100,7 +100,7 @@ Head-office expense এখানে নেই, কারণ Available-এও ন
    - নিচে remittance-এর ইতিহাস (৪ নম্বর)।
    - CSV export আর ছাপার উপযোগী layout। PDF এই phase-এ নয়।
    - Query: layout + header (`institution_view`) + `settlement_statement` + এক পাতা ইতিহাস = **৪টা**।
-2. **SA → নতুন পাতা "মাসিক হিসাব" (`/settlement?month=2026-12`)**, সব প্রতিষ্ঠান একসঙ্গে
+2. **SA → নতুন পাতা "মাসিক হিসাব" (`/settlements?month=2026-12`)**, সব প্রতিষ্ঠান একসঙ্গে
    - প্রতিষ্ঠান অনুযায়ী সারি: শুরুর ব্যালান্স, আয়, খরচ, পাঠানো, প্রতিষ্ঠানের হাতে, pending। নিচে মোট।
    - **Owner's net আর head-office expense দেখাবে না।**
    - সারিতে click করলে সেই প্রতিষ্ঠানের Settlement tab খোলে। CSV export আছে।
@@ -197,7 +197,7 @@ Submit-এর test:
 আর যা test হবে:
 - `p_from` = ফেব্রু দিলে opening ৪,০০০ (আগের মাসগুলোর যোগ)।
 - প্রতিষ্ঠান Y-এর data X-এ ঢোকে না।
-- IA অন্য প্রতিষ্ঠান চাইলে খালি পায়। IA `settlement_month` চাইলে refused।
+- IA অন্য প্রতিষ্ঠান চাইলে `forbidden` error পায় (খালি ফল নয়, যাতে ভুল বোঝার সুযোগ না থাকে)। IA `settlement_month` চাইলে refused।
 - ইতিহাস: reversed সারি থাকে; মাস ও অবস্থা filter, page আর মোট ঠিক থাকে।
 - ৩৬ মাসের বেশি চাইলে `invalid_range`।
 - ৩টা প্রতিষ্ঠানে random ২০০টা ঘটনা, তারপর invariant সব প্রতিষ্ঠানে।
@@ -215,7 +215,7 @@ Submit-এর test:
 
 ## 7. ধাপ (অনুমোদনের পরে)
 1. **6f-1:** migration 036, PGlite test, bundle (`-5`-এর শেষে)।
-2. **6f-2:** UI (SA tab, SA `/settlement`, IA `/settlement`, ইতিহাস, CSV), i18n, dev preview।
+2. **6f-2:** UI (SA tab, SA `/settlements`, IA `/settlement`, ইতিহাস, CSV), i18n, dev preview।
 3. **6f-3:** perf, screenshot (bn/en × light/dark × 1440/390), docs, check, তারপর PR (merge নয়)।
 
 ## 8. আপনার সিদ্ধান্ত লাগবে
@@ -227,3 +227,14 @@ Submit-এর test:
   - Method ঐচ্ছিক করে দেওয়ার পক্ষে: জমা দিতে এক ঘর কম লাগে। বিপক্ষে: মালিকের মেলানো কঠিন হয়, আর এর জন্য নতুন migration লাগে।
   - তাই পরামর্শ: **যেমন আছে তেমনই রাখা।**
 - **Q4:** IA-তেও "মাসিক হিসাব" দেখাবে কি না। পরামর্শ: হ্যাঁ, আপনার প্রস্তাব অনুযায়ী, শুধু পড়া যাবে।
+
+## 9. বাস্তবায়নে যা বদলেছে বা ঠিক হয়েছে (6f-2/6f-3)
+- **Route:** SA-এর সব প্রতিষ্ঠানের পাতা `/settlements` (বহুবচন), IA-এর নিজের পাতা `/settlement`। দুই route group একই path নিতে পারে না।
+- **IA অন্য প্রতিষ্ঠান চাইলে:** `settlement_statement` `forbidden` দেয় (খালি নয়)। Test আছে।
+- **Period না পাঠালে (API caller):** SQL `paid_on`-এর মাস বসায়, `paid_on` না থাকলে এই মাস। Form ও Zod-এ মাস আবশ্যক; action সবসময় `p_period` পাঠায়। আগের ~৪৫টা test call না বদলেই চলে।
+- **`period` immutable:** নতুন trigger লাগেনি। 027-এর `entry_guard` আগে থেকেই `period` বদলাতে দেয় না। Test আছে।
+- **SA `/payments`-এর মাস filter:** এখন `for_month` দিয়ে ("কোন মাসের জন্য"), approve-এর মাস নয়। এতে list আর review panel একই মাস দেখায়। Approve-এর মাস দিয়ে খুঁজতে settlement-এর ইতিহাসে "অনুমোদনের মাস" tab আছে।
+- **Review panel-এর মাসের বাকি:** নতুন query না বাড়িয়ে 036-এ `remittance_review_info`-তে `tag_month` column যোগ হয়েছে (সেই মাসের statement row)। `/payments` তাই ≤ ৬ query-তেই থাকে। Approve-এর সময় দেখায়: সেই মাসের বাকি থেকে অন্য অপেক্ষমাণগুলো বাদ দিয়ে এটা আঁটে কি না। শুধু নির্দেশিকা; আটকায় না।
+- **Submit form-এর মাসের বাকি:** `/submissions`-এ শেষ ২৪ মাসের `settlement_statement` (একটা call) → query ৩ থেকে ৪।
+- **মোট (totals):** প্রতি মাসের `income` আর পুরো সময়ের `totals` SQL থেকে আসে, JS-এ যোগ হয় না।
+

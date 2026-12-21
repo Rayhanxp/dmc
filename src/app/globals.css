@@ -1261,6 +1261,8 @@ tr.fe-voided > td, tr.fe-voided > th { background: var(--sf2); }
 .st-status { padding: 0 18px 12px; overflow-x: auto; }
 .t tr.st-now > * { background: color-mix(in srgb, var(--pr) 6%, transparent); }
 .st-mark { display: inline-flex; margin-left: 6px; vertical-align: middle; }
+.st-tbl .t td .st-mark { display: flex; margin: 3px 0 0; }
+.st-tbl .t td .st-mark .chip { font-size: 11px; }
 .st-notes { display: flex; flex-direction: column; gap: 6px; padding: 12px 18px 16px; border-top: 1px solid var(--bd); }
 .st-rec { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 0; }
 .st-rec svg { width: 15px; height: 15px; color: var(--ok); flex: none; }
@@ -1272,3 +1274,8 @@ tr.fe-voided > td, tr.fe-voided > th { background: var(--sf2); }
   .st-status { padding: 0 14px 10px; }
   .st-notes, .st-foot { padding-left: 14px; padding-right: 14px; }
 }
+/* Nine money columns: tighter cells so "remaining" stays in view at 1440 with the sidebar. */
+.st-tbl .t th, .st-tbl .t td { padding-left: 9px; padding-right: 9px; }
+.st-tbl .t th:first-child, .st-tbl .t td:first-child { padding-left: 18px; }
+.st-tbl .t td { font-size: 13px; }
+.st-tbl .t th { white-space: normal; line-height: 1.25; }

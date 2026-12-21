@@ -53,7 +53,7 @@ export function StatementSection({ st, year, years, thisMonth, basePath, basePar
           sub={t("kSentSub", { income: formatBDTFixed(st.totals.income) })} />
       </div>
 
-      <section className="cd clip" aria-labelledby="st-title">
+      <section className="cd clip st-tbl" aria-labelledby="st-title">
         <div className="hd st-hd">
           <div><h2 className="ch1" id="st-title">{t("tableTitle", { year: String(year) })}</h2><p className="hint">{t("tableSub")}</p></div>
           <div className="st-act">
@@ -65,7 +65,7 @@ export function StatementSection({ st, year, years, thisMonth, basePath, basePar
         <DataTable<SettlementMonth> caption={t("tableTitle", { year: String(year) })} rows={st.months} rowKey={(r) => r.month}
           rowClass={(r) => (r.month === thisMonth ? "st-now" : undefined)}
           columns={[
-            { key: "m", header: t("col.month"), rowHeader: true, cell: (r) => <div className="nw"><b>{m(r.month)}</b>
+            { key: "m", header: t("col.month"), rowHeader: true, cell: (r) => <div><b className="nw">{m(r.month)}</b>
               <CorrectedMark voids={r.voids} reversals={r.reversals} laterTagged={r.laterTagged} /></div> },
             { key: "o", header: t("col.opening"), align: "right", cell: (r) => amt(r.opening, "hint") },
             { key: "i", header: t("col.income"), align: "right", cell: (r) => <span title={t("incomeTitle", {

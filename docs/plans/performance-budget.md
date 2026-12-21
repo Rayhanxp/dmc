@@ -291,6 +291,30 @@ PGlite = in-memory WASM; Postgres 16 = a clean local throwaway database (nothing
 - Result: Postgres 16 **91/91** within budget. PGlite 90/91: the only item over is the pre-existing 6b one-year
   financial summary (381 ms / 300 ms; 285 ms on Postgres), as reported in the 6b, 6c and 6d sections; not caused by 6e.
 
+### 6f additions (owner's monthly settlement, month tag; migration 036)
+Same seed, plus an approval row for each of the 300 approved remittances. Medians of 5 calls, RLS on.
+
+| Query | Budget | PGlite median | Postgres 16 median |
+|---|---|---|---|
+| `settlement_statement`, one institution, 12 months (SA) | 300 ms | 164 ms | 128 ms |
+| `settlement_statement`, same, as the Institution Admin | 300 ms | 199 ms | 134 ms |
+| `settlement_statement`, 24 months (submit form's month room) | 300 ms | 197 ms | 132 ms |
+| `settlement_month`, all 5 institutions, one month | 300 ms | **314 ms** | 189 ms |
+| `remittance_history`, one institution, page 1 | 50 ms | 1.7 ms | 1.4 ms |
+| `remittance_history`, all institutions, one tagged month | 50 ms | 1.5 ms | 1.4 ms |
+| `remittance_review_info` incl. `tag_month` | 300 ms | 187 ms | 131 ms |
+
+- **Over on PGlite:** `settlement_month` 314 ms / 300 ms (WASM, single thread). On Postgres 16 it is 189 ms. It reads
+  every institution's whole history once (payments, incomes, expenses, approvals); on real Supabase it should sit near
+  the Postgres figure. If a slow page shows up there, the next step is a monthly summary table (not done now).
+- **Queries per page:** `/settlements` layout + 1; `/settlement` (IA) layout + 2; SA institution tab "settlement"
+  layout + header + 2; `/submissions` 3 → 4 (month room); `/payments` unchanged (the month figure rides on
+  `remittance_review_info`).
+- **First Load JS** (all ≤ 170 kB): /settlement 122 kB, /settlements 121, /submissions 131, /payments 132,
+  /institutions/[id] 151; shared 103 kB.
+- Result: Postgres 16 **98/98** within budget. PGlite 95/98: the pre-existing 6b items (one-year financial summary
+  370 ms, students page 100 at 52 ms) and `settlement_month` above.
+
 ### Decision (developer, after PR #20): no stored per-student balance for now
 Dues stay **computed from obligations** (one source of truth: due − confirmed payments − waivers). No `students.balance`
 column, no summary table: a stored copy can drift (void, waiver, concurrency) and the numbers above are within budget.
