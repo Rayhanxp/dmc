@@ -24,7 +24,7 @@ Production (`dmc`, ref `kbuebhmagvimmsskwavt`) কখনো staging-এর ক�
 | 2 | `docs/ALL-MIGRATIONS-2.sql` | 018b → 020a (শেষে 020a enum value `graduated`) |
 | 3 | `docs/ALL-MIGRATIONS-3.sql` | 020b → 022a (শেষে 022a enum value `opening_balance`) |
 | 4 | `docs/ALL-MIGRATIONS-4.sql` | 022b → 032 (032-এ "RUN THIS FILE ALONE" লেখা, তাই bundle এখানেই থামে) |
-| 5 | `docs/ALL-MIGRATIONS-5.sql` | 033 → সর্বশেষ (এখন 033) |
+| 5 | `docs/ALL-MIGRATIONS-5.sql` | 033 → সর্বশেষ (এখন 033, 034) |
 
 প্রতিটি ফাইলের মাথায় তার run order লেখা আছে। দুটো ফাইল একসাথে paste করবেন না (Postgres একই transaction-এ নতুন enum value ব্যবহার করতে দেয় না)।
 
@@ -131,5 +131,5 @@ Synthetic ডেটা মুছতে: ledger টেবিল থেকে DELE
 
 ## ৯. যা staging-এ নেই / সীমা
 - ফ্রি project এক সপ্তাহ নিষ্ক্রিয় থাকলে Supabase pause করে দেয়; dashboard থেকে Restore করলেই চলে।
-- Vercel-এ staging deployment ঐচ্ছিক: আলাদা Vercel project বানিয়ে env-এ staging-এর মান + `NEXT_PUBLIC_KOSH_ENV=staging` দিন। এখন লোকাল (`localhost:3000`) দিয়েই যথেষ্ট।
+- Vercel-এ staging deployment: আলাদা Vercel project (production project ছুঁয়ে নয়) — ধাপ, env-এর নাম, deployment protection: `docs/STAGING-DEMO.md` §১। Client demo-র data, accounts, reset ও script-ও সেখানে।
 - Load test (১০k শিক্ষার্থী) staging-এ নয় — সেটা লোকাল PGlite/Postgres-এ (`npm run test:perf`), নিয়ম ১২ অনুযায়ী।

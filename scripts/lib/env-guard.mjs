@@ -67,3 +67,26 @@ export function describeEnv(env) {
   const ref = projectRef(env.NEXT_PUBLIC_SUPABASE_URL);
   return { ref, kind: ref === PRODUCTION_REF ? "production" : env.KOSH_ENV === "staging" ? "staging" : "other" };
 }
+
+/**
+ * Extra check for scripts that also use SUPABASE_SERVICE_ROLE_KEY against staging (the demo seed creates Auth
+ * accounts). A legacy JWT key names its project in the "ref" claim: it must be the staging project and role
+ * service_role. A new-style secret key (sb_secret_…) carries no project, so it can only be used against
+ * NEXT_PUBLIC_SUPABASE_URL, which stagingProblems() already pinned to staging. Never returns the key.
+ */
+export function serviceKeyProblems(env) {
+  const key = (env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
+  const expected = (env.STAGING_PROJECT_REF ?? "").trim();
+  if (!key) return ["SUPABASE_SERVICE_ROLE_KEY is not set"];
+  if (key.startsWith("sb_secret_")) return [];
+  const parts = key.split(".");
+  if (parts.length !== 3) return ["SUPABASE_SERVICE_ROLE_KEY is neither a JWT nor an sb_secret_ key"];
+  let claims;
+  try { claims = JSON.parse(Buffer.from(parts[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8")); }
+  catch { return ["SUPABASE_SERVICE_ROLE_KEY cannot be read"]; }
+  const problems = [];
+  if (claims.ref === PRODUCTION_REF) problems.push("SUPABASE_SERVICE_ROLE_KEY belongs to the PRODUCTION project");
+  else if (claims.ref !== expected) problems.push(`SUPABASE_SERVICE_ROLE_KEY belongs to project ${claims.ref ?? "?"}, STAGING_PROJECT_REF is ${expected}`);
+  if (claims.role !== "service_role") problems.push(`SUPABASE_SERVICE_ROLE_KEY has role "${claims.role ?? ""}", not service_role`);
+  return problems;
+}
