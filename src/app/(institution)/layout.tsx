@@ -6,7 +6,8 @@ import { institutionName } from "@/i18n/format";
 import { institutionShell, shellMedia } from "@/lib/media/shell";
 
 // Queries: the cached session, the institution row, then + 1 Storage call signing the logo and the own avatar
-// thumbnail (only when either exists). Both are React-cached, so a page asking again costs nothing.
+// thumbnail and the CMS logo (only when any exists; the CMS logo path is cached across requests, +0 queries). Both are
+// React-cached, so a page asking again costs nothing.
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const me = await requireRole("institution_admin");
   const [inst, tNav, t, locale] = await Promise.all([
@@ -19,7 +20,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   return (
     <InstitutionShell {...institutionNav(tNav)}
       institution={{ name: inst ? institutionName(inst, locale) : t("institutionFallback"), code: inst?.code ?? "", logo: pics.logo }}
-      user={{ name: me.fullName, role: t("roleInstitutionAdmin"), email: me.email, avatar: pics.avatar }}>
+      user={{ name: me.fullName, role: t("roleInstitutionAdmin"), email: me.email, avatar: pics.avatar }} cmsLogo={pics.platform}>
       {children}
     </InstitutionShell>
   );

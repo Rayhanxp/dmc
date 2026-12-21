@@ -17,7 +17,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   ]);
   return (
     <SuperAdminShell {...superAdminNav(tNav, pending ?? 0)} institutionCount={institutions ?? 0}
-      user={{ name: me.fullName, role: t("roleSuperAdmin"), email: me.email, avatar: urls.avatar }}>
+      user={{ name: me.fullName, role: t("roleSuperAdmin"), email: me.email, avatar: urls.avatar }} cmsLogo={urls.platform}>
       {children}
     </SuperAdminShell>
   );

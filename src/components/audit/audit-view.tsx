@@ -22,6 +22,10 @@ const ORDER = ["code", "student_code", "name", "name_bn", "count", "names", "lev
 const LONG = ["changes", "fees", "before", "after", "reason", "note", "address"] as const;
 const STUDENT_STATUS = new Set(["active", "inactive", "graduated"]);
 
+/** A changed field as 033 writes it: {from, to} (either may be null). */
+const pair = (v: unknown): [unknown, unknown] | null =>
+  v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 2 && "from" in v && "to" in v
+    ? [(v as { from: unknown }).from, (v as { to: unknown }).to] : null;
 const shown = (d: Record<string, unknown>) => Object.keys(d).filter((k) => d[k] !== null && d[k] !== "");
 export const hasDetails = (d: Record<string, unknown>) => shown(d).length > 0;
 
@@ -38,6 +42,8 @@ export function AuditDetails({ d, locale }: { d: Record<string, unknown>; locale
   const value = (k: string, v: unknown): ReactNode => {
     if (v === null || v === undefined || v === "") return "—";
     if (Array.isArray(v)) return v.map((x) => String(x)).join(", ");
+    const ft = pair(v);   // 033 institution_update / profile edits: {field: {from, to}}
+    if (ft) return <span className="nw">{value(k, ft[0])} → {value(k, ft[1])}</span>;
     if (typeof v === "object") return String(JSON.stringify(v));
     const s = String(v);
     if (k === "amount" || k === "total" || k === "previous_balance" || k === "charges" || k === "opening") return <span className="num">{formatBDTFixed(s)}</span>;
@@ -62,6 +68,7 @@ export function AuditDetails({ d, locale }: { d: Record<string, unknown>; locale
   const long = (k: string, v: unknown): ReactNode => {
     if ((k === "before" || k === "after") && (typeof v === "number" || typeof v === "string") && v !== "") return <span className="num">{formatBDTFixed(String(v))}</span>;
     if (!v || typeof v !== "object" || Array.isArray(v)) return String(v);
+    if (pair(v)) return value(k, v);
     const entries = Object.entries(v as Record<string, unknown>);
     if (k === "changes") {
       return entries.map(([f, pair], i) => {

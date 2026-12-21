@@ -13,7 +13,7 @@ export async function generateMetadata() {
 }
 
 // Queries: session (cached) + the newest 5 audit entries (index audit_logs_created_idx). The profile picture URL is the
-// layout's cached one (no extra call).
+// layout's cached one (no extra call); so is the CMS logo URL (033, cached path, same Storage call).
 export default async function Settings() {
   const me = await requireRole("super_admin");
   const sb = await createClient();
@@ -34,5 +34,5 @@ export default async function Settings() {
     };
   });
   return <SettingsView name={me.fullName} email={me.email ?? null} lastChanged={me.passwordSetAt ? formatDate(me.passwordSetAt, locale as Locale) : null}
-    audit={rows} locale={locale as Locale} avatar={pics.avatar} />;
+    audit={rows} locale={locale as Locale} avatar={pics.avatar} platformLogo={pics.platform} />;
 }
