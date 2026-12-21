@@ -26,9 +26,12 @@ const int = (v) => {
 /** Dry-run checks shared by every mode: the schema is new enough, a real staging Super Admin exists. */
 export async function demoPrecheck(db) {
   const problems = [];
+  // The app on main needs 033 (platform_settings) and 034 (its service-role read); without them the shells fail.
   const fn = await db.query(`select to_regprocedure('fee_overview()') is not null as f032,
+    (to_regclass('public.platform_settings') is not null
+      and has_table_privilege('service_role', 'public.platform_settings', 'select')) as f034,
     to_regprocedure('record_expense(uuid,numeric,date,text,uuid,payment_method,text,uuid)') is not null as f027`);
-  if (!fn.rows[0].f032 || !fn.rows[0].f027) problems.push("migrations up to 032 are not all applied (docs/STAGING.md §2: runs 1–4)");
+  if (!fn.rows[0].f032 || !fn.rows[0].f027 || !fn.rows[0].f034) problems.push("migrations up to 034 are not all applied (docs/STAGING.md §2: runs 1–5)");
   const sa = await db.query(`select p.id from profiles p join auth.users u on u.id = p.id
      where p.role = 'super_admin' and p.is_active and lower(u.email) <> all($1::text[]) order by p.created_at limit 1`, [DEMO_EMAILS]);
   if (!sa.rows[0]) problems.push("no Super Admin yet: create the staging owner first (docs/STAGING.md §6)");

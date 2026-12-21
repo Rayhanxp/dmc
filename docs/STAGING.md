@@ -24,7 +24,7 @@ Production (`dmc`, ref `kbuebhmagvimmsskwavt`) কখনো staging-এর ক�
 | 2 | `docs/ALL-MIGRATIONS-2.sql` | 018b → 020a (শেষে 020a enum value `graduated`) |
 | 3 | `docs/ALL-MIGRATIONS-3.sql` | 020b → 022a (শেষে 022a enum value `opening_balance`) |
 | 4 | `docs/ALL-MIGRATIONS-4.sql` | 022b → 032 (032-এ "RUN THIS FILE ALONE" লেখা, তাই bundle এখানেই থামে) |
-| 5 | `docs/ALL-MIGRATIONS-5.sql` | 033 → সর্বশেষ (এখন 033) |
+| 5 | `docs/ALL-MIGRATIONS-5.sql` | 033 → সর্বশেষ (এখন 033, 034) |
 
 প্রতিটি ফাইলের মাথায় তার run order লেখা আছে। দুটো ফাইল একসাথে paste করবেন না (Postgres একই transaction-এ নতুন enum value ব্যবহার করতে দেয় না)।
 

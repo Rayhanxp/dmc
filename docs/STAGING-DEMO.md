@@ -43,7 +43,8 @@
    - পাতার নিচে কোণে কমলা **"STAGING · test data"** badge থাকতে হবে (`src/app/layout.tsx`, শুধু `NEXT_PUBLIC_KOSH_ENV=staging` হলে দেখায়)।
      না থাকলে env-টা ঠিক করে Redeploy করুন।
 
-> পরে `main`-এ নতুন migration-ওয়ালা phase merge হলে (যেমন 6d / 033) staging Vercel-ও নিজে নিজে নতুন code deploy করবে। তাই
+> Staging Vercel `main` থেকে deploy করে, তাই staging DB-তে 034 পর্যন্ত সব migration লাগবে (dry run না থাকলে থামে)। আগে Run 1–4 চালিয়ে থাকলে শুধু `docs/ALL-MIGRATIONS-5.sql` (033 + 034) চালান।
+> পরে `main`-এ নতুন migration-ওয়ালা phase merge হলে staging Vercel-ও নিজে নিজে নতুন code deploy করবে। তাই
 > merge-এর পরে staging DB-তেও সেই SQL চালাতে হবে। Production-এর মতো একই নিয়ম।
 
 ## ২. Staging DB পরিষ্কার শুরু (একবার, destructive: আপনি নিজে করবেন)
@@ -65,7 +66,7 @@ npm ci
 npm run staging:seed -- --demo
 ```
 
-Dry run চলে: guard, marker, migration (032 পর্যন্ত), staging Super Admin আছে কিনা সব দেখে plan দেখায়, কিছু লেখে না। এরপর:
+Dry run চলে: guard, marker, migration (034 পর্যন্ত), staging Super Admin আছে কিনা সব দেখে plan দেখায়, কিছু লেখে না। এরপর:
 
 ```bash
 npm run staging:seed -- --demo --confirm
@@ -173,7 +174,7 @@ Staging-এ `--demo --confirm` চালালে একই সংখ্যা �
      - `.env.staging` আর staging Vercel project-এর env (ধাপ ১.৩) আপডেট করুন।
      - তারপর Redeploy করুন।
    - অথবা Supabase-এর database reset (যদি আপনার plan-এ থাকে)।
-3. STAGING.md §২: SQL Editor-এ Run 1 → 4 (`docs/ALL-MIGRATIONS.sql`, `-2`, `-3`, `-4`), cron SQL, তারপর `docs/staging/staging-marker.sql`।
+3. STAGING.md §২: SQL Editor-এ Run 1 → 5 (`docs/ALL-MIGRATIONS.sql`, `-2`, `-3`, `-4`, `-5`), cron SQL, তারপর `docs/staging/staging-marker.sql`।
 4. Auth settings (STAGING.md §৩ + ওপরের ধাপ ১.৬)।
 5. STAGING.md §৬: staging Super Admin (আপনার নিজের staging account)।
 6. ওপরের ধাপ ৩ আর ৪ (`--demo --confirm`, `--demo-password all`)।
