@@ -7,6 +7,7 @@ import { Chip } from "@/components/ui/chip";
 import { Notice } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icons";
 import { Kpi } from "@/components/ui/kpi";
+import { Expander, XLine } from "@/components/ui/expander";
 import { Pagination } from "@/components/ui/pagination";
 import { DataTable, ListRow } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
@@ -89,14 +90,13 @@ export function InstitutionDetailView({ view, body, locale, created, logo = null
         <Notice tone="wn">{t("inactiveNote")}{inst.status_reason ? <> {t("reasonWas", { reason: inst.status_reason })}</> : null}</Notice>
       )}
 
+      {/* 6h: three key numbers; students and classes counts ride on the tabs, the rest is under "বিস্তারিত" on Summary. */}
       <div className="row kpis">
-        <Kpi label={tv("kActive")} value={view.studentsActive.toLocaleString("en-IN")} money={false} icon="users"
-          sub={tv("kClasses", { n: view.classes, count: view.classes })} />
         <Kpi label={tv("kCollected", { year })} value={view.collections} icon="up" tone="ok" short
           sub={tv("kMonth", { month: formatMonthName(view.today.slice(0, 7), locale), amount: formatBDTFixed(view.monthCollection) })} />
         <Kpi label={tv("kDues")} value={view.outstanding} icon="clock" tone={owes ? "er" : undefined} short
           sub={tv("kOwing", { n: view.owing.toLocaleString("en-IN"), count: view.owing })} />
-        <Kpi label={tv("kExpenses", { year })} value={view.expenses} icon="down" short sub={tv("kRemitted", { amount: formatBDTFixed(view.approved) })} />
+        <Kpi label={t("kpi.available")} value={view.available} icon="wallet" tone="pr" short sub={t("kpi.availableSub")} />
       </div>
 
       {/* 6a: shared page tabs; counts only where the page already has them (no extra query): classes, active students */}
@@ -121,24 +121,31 @@ function Summary({ view, admins, emailMode, locale, name, editOpen }: { view: In
   const item = (label: string, value: ReactNode, hint?: ReactNode) => (
     <div className="tr"><div><b>{label}</b>{hint && <span className="hint">{hint}</span>}</div><div className="tv">{value}</div></div>
   );
+  const tm = useTranslations("institution.more");
   return (
     <>
-      <div className="row kpis">
-        <Kpi label={t("kpi.received", { year: String(year) })} value={view.approved} icon="check" tone="ok" short sub={t("kpi.receivedSub")} />
-        <Kpi label={t("kpi.pending")} value={view.pending} icon="clock" tone="wn" short
-          sub={t("kpi.pendingSub", { n: String(view.pendingCount), count: view.pendingCount })} />
-        <Kpi label={t("kpi.available")} value={view.available} icon="wallet" short sub={t("kpi.availableSub")} />
-        <OwnerNetCard s={{ approved: view.received, hqTotal: view.hqTotal, ownerNet: view.ownerNet }} />
-      </div>
-
-      <div className="row" style={{ alignItems: "stretch" }}>
-        <CollectionExpenseChart points={view.months} year={year} today={view.today} sub={t("chartSub", { year: String(year) })} />
-        <RemittanceChart points={view.months} year={year} today={view.today} pending={view.pending} />
-      </div>
-
       <div className="row det-grid">
-        <section className="cd sec" aria-labelledby="inst-profile">
-          <div className="sh1 sh1-act"><span id="inst-profile">{t("profile")}</span><EditInstitution inst={inst} name={name} previewOpen={editOpen} /></div>
+        <div className="ins-sum">
+          <OwnerNetCard s={{ approved: view.received, hqTotal: view.hqTotal, ownerNet: view.ownerNet }} />
+          {compareMoney(view.pending, 0) > 0 && (
+            <Link href={`/payments?inst=${inst.id}`} className="chip wn ins-pen">
+              <Icon name="clock" aria-hidden /> {tm("pendingChip", { amount: formatBDTFixed(view.pending), count: view.pendingCount, n: String(view.pendingCount) })}
+            </Link>)}
+          <Expander summary={tm("details")}>
+            <XLine label={tm("activeStudents")} value={view.studentsActive.toLocaleString("en-IN")} />
+            <XLine label={tm("classes")} value={view.classes.toLocaleString("en-IN")} />
+            <XLine label={t("kpi.received", { year: String(year) })} value={formatBDTFixed(view.approved)} />
+            <XLine label={t("kpi.pending")} value={formatBDTFixed(view.pending)} />
+            <XLine label={tm("expensesYear", { year: String(year) })} value={formatBDTFixed(view.expenses)} />
+          </Expander>
+          <Expander summary={tm("charts")}>
+            <div className="ins-charts">
+              <CollectionExpenseChart points={view.months} year={year} today={view.today} sub={t("chartSub", { year: String(year) })} />
+              <RemittanceChart points={view.months} year={year} today={view.today} pending={view.pending} />
+            </div>
+          </Expander>
+          <Expander summary={t("profile")} className="ins-prof">
+          <div className="sh1-act ins-edit"><EditInstitution inst={inst} name={name} previewOpen={editOpen} /></div>
           <div>
             {item(t("nameEn"), inst.name)}
             {item(t("nameBn"), inst.name_bn ? <span lang="bn">{inst.name_bn}</span> : none, inst.name_bn ? undefined : t("nameBnFallback"))}
@@ -150,7 +157,8 @@ function Summary({ view, admins, emailMode, locale, name, editOpen }: { view: In
             {item(t("established"), inst.established_year ? <span className="num">{inst.established_year}</span> : none)}
             {item(t("createdOn"), formatDate(inst.created_at, locale))}
           </div>
-        </section>
+          </Expander>
+        </div>
         <div id="admins" className="det-admins">
           <AdminsPanel institutionId={inst.id} institutionName={name} admins={admins} emailMode={emailMode} />
         </div>

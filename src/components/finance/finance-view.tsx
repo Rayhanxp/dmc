@@ -39,24 +39,24 @@ export function FinanceCards({ side, s, locale }: { side: FinanceSide; s: Financ
       <Kpi label={t("spentInst")} value={s.monthInstitution} icon="down" short sub={t("entries", { count: s.monthInstitutionCount, month })} />
       <Kpi label={t("paidHqSa")} value={s.monthHq} icon="building" tone="wn" short sub={t("entries", { count: s.monthHqCount, month })} />
       <Kpi label={t("cashInst")} value={s.available} icon="wallet" short sub={t("cashInstSub")} />
-      <OwnerNetCard s={s} />
     </div>
   );
 }
 
-/** Owner's net for one institution: approved remittance received − expenses paid by head office (all time). */
+/** Owner's net for one institution (all time), from finance_summary / institution_view (SQL): received (approved
+ *  transfers) − expenses paid by the owner. 6h: three plain lines and one small note. Shown ONLY on the institution page. */
 export function OwnerNetCard({ s }: { s: Pick<FinanceSummary, "approved" | "hqTotal" | "ownerNet"> }) {
   const t = useTranslations("finance.owner");
   return (
-    <div className="cd kp fe-net">
-      <div className="kl"><Icon name="bank" />{t("title")}</div>
+    <section className="cd fe-net" aria-labelledby="fe-net-t">
+      <h2 className="ch1" id="fe-net-t">{t("title")}</h2>
       <dl className="fe-lines">
         <div><dt>{t("received")}</dt><dd className="num">{formatBDTFixed(s.approved)}</dd></div>
         <div><dt>{t("hq")}</dt><dd className="num">{MINUS} {formatBDTFixed(s.hqTotal)}</dd></div>
         <div className="tot"><dt>{t("net")}</dt><dd className={`num ${s.ownerNet.startsWith("-") ? "neg" : ""}`}>{formatBDTFixed(s.ownerNet)}</dd></div>
       </dl>
-      <div className="ks">{t("sub")}</div>
-    </div>
+      <p className="hint">{t("sub")}</p>
+    </section>
   );
 }
 
@@ -84,7 +84,7 @@ export function FinanceList({ side, list, s, p, categories, locale, basePath, ba
   const paidBy = (r: FinanceRow) => {
     const hq = r.paidBy === "headquarters";
     const tag = r.kind === "income" ? null
-      : <span className={`fe-tag ${hq ? "hq" : "own"}`}>{hq ? t("byHq") : side === "ia" ? t("byYou") : t("byInst")}</span>;
+      : <span className={`fe-tag ${hq ? "hq" : "own"}`}>{hq ? t(side === "sa" ? "byHqSa" : "byHq") : side === "ia" ? t("byYou") : t("byInst")}</span>;
     return <div className="fe-by">{tag}<span className="hint">{r.recorder ?? "—"}</span></div>;
   };
   const amount = (r: FinanceRow) => (
@@ -141,7 +141,7 @@ export function FinanceList({ side, list, s, p, categories, locale, basePath, ba
             <select className="in" name="by" defaultValue={p.by ?? ""}>
               <option value="">{t("anyone")}</option>
               <option value="institution">{side === "ia" ? t("byYou") : t("byInst")}</option>
-              <option value="headquarters">{t("byHq")}</option>
+              <option value="headquarters">{t(side === "sa" ? "byHqSa" : "byHq")}</option>
             </select>
           </label>
         )}
@@ -172,7 +172,7 @@ export function FinanceList({ side, list, s, p, categories, locale, basePath, ba
           <div className={r.status === "voided" ? "fe-voided" : ""}>
             <ListRow lead={<span className={`fe-ic ${r.kind}`}><Icon name={r.kind === "income" ? "up" : "down"} /></span>}
               title={<>{cat(r)} {r.status === "voided" && <Chip tone="nt">{t("voided")}</Chip>}</>}
-              meta={<>{formatDate(r.date, locale)} · {r.kind === "income" ? tk("income") : r.paidBy === "headquarters" ? t("byHq") : side === "ia" ? t("byYou") : t("byInst")} · {r.recorder ?? "—"}
+              meta={<>{formatDate(r.date, locale)} · {r.kind === "income" ? tk("income") : r.paidBy === "headquarters" ? t(side === "sa" ? "byHqSa" : "byHq") : side === "ia" ? t("byYou") : t("byInst")} · {r.recorder ?? "—"}
                 {r.note && <div className="hint">{r.note}</div>}
                 {r.status === "voided" && <div className="hint fe-vr">{t("voidedBy", { name: r.voidedBy ?? "—", reason: r.voidReason ?? "" })}</div>}</>}
               end={<>{amount(r)}{canVoid(r) && <div>{action(r)}</div>}</>} />
@@ -192,7 +192,7 @@ export function MonthSummary({ s, side, locale }: { s: FinanceSummary; side: Fin
   return (
     <dl className="fe-sum" aria-label={t("aria", { month: formatMonth(s.month, locale) })}>
       <div><dt>{side === "ia" ? t("you") : t("inst")}</dt><dd className="num">{formatBDTFixed(s.monthInstitution)}</dd></div>
-      <div><dt>{t("hq")}</dt><dd className="num">{formatBDTFixed(s.monthHq)}</dd></div>
+      <div><dt>{t(side === "sa" ? "hqSa" : "hq")}</dt><dd className="num">{formatBDTFixed(s.monthHq)}</dd></div>
       <div className="tot"><dt>{t("total", { month: formatMonth(s.month, locale) })}</dt><dd className="num">{formatBDTFixed(s.monthTotal)}</dd></div>
       <div className="inc"><dt>{t("income")}</dt><dd className="num">{formatBDTFixed(s.monthIncome)}</dd></div>
     </dl>

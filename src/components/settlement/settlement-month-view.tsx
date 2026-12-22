@@ -10,6 +10,7 @@ import { compareMoney, formatBDTFixed } from "@/lib/money";
 import { formatMonth, institutionName } from "@/i18n/format";
 import type { Locale } from "@/i18n/config";
 import type { MonthInstRow, MonthView } from "@/lib/settlement-data";
+import { MonthCashDetails, PendingChip } from "./settlement-view";
 
 // Super Admin → every institution for one month (6f). Income, sent, what stays with each institution; never the owner's
 // net or head-office expenses (developer decision). Each row opens that institution's settlement tab.
@@ -34,35 +35,32 @@ export function SettlementMonthView({ d, months, locale }: { d: MonthView; month
         <a className="bt" href={`/api/export/settlement?kind=month&month=${d.month}&format=csv`} download><Icon name="download" />{ts("export")}</a>
       </>} />
 
+      {/* 6h: three cards; net − sent = still due adds up (remaining = net − tagged in SQL). Everything else per row under "বিস্তারিত". */}
       <div className="row kpis">
-        <Kpi label={t("kIncome", { month: formatMonth(d.month, locale) })} value={d.total.income} icon="up" short sub={t("kIncomeSub", { net: formatBDTFixed(d.total.net) })} />
-        <Kpi label={t("kSent")} value={d.total.sent} icon="check" tone="ok" short sub={t("kSentSub", { tagged: formatBDTFixed(d.total.tagged) })} />
-        <Kpi label={t("kRemaining")} value={d.total.remaining} icon="clock" short sub={t("kRemainingSub")} />
-        <Kpi label={t("kClosing")} value={d.total.closing} icon="wallet" short sub={t("kClosingSub", { pending: formatBDTFixed(d.total.pending) })} />
+        <Kpi label={t("kNet", { month: formatMonth(d.month, locale) })} value={d.total.net} icon="up" short sub={ts("k3NetSub")} />
+        <Kpi label={ts("k3Sent")} value={d.total.tagged} icon="check" tone="ok" short sub={ts("k3SentSub")} />
+        <Kpi label={ts("k3Due")} value={d.total.remaining} icon="clock" tone={neg(d.total.remaining) ? undefined : "pr"} short sub={ts("sumLine")} />
       </div>
+      {compareMoney(d.total.pending, 0) > 0 && <div className="st-pen"><PendingChip amount={d.total.pending} /></div>}
 
       <section className="cd clip st-tbl" aria-labelledby="sm-title">
-        <div className="hd"><h2 className="ch1" id="sm-title">{t("tableTitle", { month: formatMonth(d.month, locale) })}</h2></div>
+        <div className="hd"><div><h2 className="ch1" id="sm-title">{t("tableTitle", { month: formatMonth(d.month, locale) })}</h2><p className="hint">{ts("sumLine")}</p></div></div>
         <DataTable<MonthInstRow> caption={t("tableTitle", { month: formatMonth(d.month, locale) })} rows={d.rows} rowKey={(r) => r.id}
           state={d.rows.length === 0 ? { kind: "empty", icon: "building", title: t("empty") } : undefined}
           columns={[
             { key: "n", header: t("col.inst"), rowHeader: true, cell: (r) => <div><Link href={open(r)} className="lnk"><b>{name(r)}</b></Link>
               <div className="hint num nw">{r.code} {mark(r)}</div></div> },
-            { key: "o", header: ts("col.opening"), align: "right", cell: (r) => amt(r.opening) },
-            { key: "i", header: ts("col.income"), align: "right", cell: (r) => amt(r.income) },
-            { key: "e", header: ts("col.expenses"), align: "right", cell: (r) => amt(r.expenses) },
-            { key: "s", header: ts("col.sent"), align: "right", cell: (r) => amt(r.sent) },
-            { key: "c", header: ts("col.closing"), align: "right", cell: (r) => <b>{amt(r.closing)}</b> },
-            { key: "t", header: ts("col.tagged"), align: "right", cell: (r) => amt(r.tagged) },
+            { key: "i", header: ts("col.netPlain"), align: "right", cell: (r) => amt(r.net) },
+            { key: "s", header: ts("col.sentFor"), align: "right", cell: (r) => <div>{amt(r.tagged)}{compareMoney(r.pending, 0) > 0 &&
+              <div className="st-chip"><PendingChip amount={r.pending} /></div>}</div> },
             { key: "r", header: ts("col.remaining"), align: "right", cell: (r) => <b>{amt(r.remaining)}</b> },
-            { key: "p", header: t("col.pending"), align: "right", cell: (r) => amt(r.pending) },
+            { key: "d", header: <span className="sr-only">{ts("col.details")}</span>, cell: (r) => <MonthCashDetails r={r} /> },
           ]}
-          footer={[t("total"), formatBDTFixed(d.total.opening), formatBDTFixed(d.total.income), formatBDTFixed(d.total.expenses),
-            formatBDTFixed(d.total.sent), formatBDTFixed(d.total.closing), formatBDTFixed(d.total.tagged), formatBDTFixed(d.total.remaining),
-            formatBDTFixed(d.total.pending)]}
-          mobile={(r) => <Link href={open(r)} className="li-link"><ListRow title={<>{name(r)} {mark(r)}</>}
-            meta={<>{ts("mIncome")} {formatBDTFixed(r.income)} · {ts("mSent")} {formatBDTFixed(r.sent)} · {ts("mRemaining")} {formatBDTFixed(r.remaining)}</>}
-            end={<div className="r"><div className="hint">{ts("mClosing")}</div><b className="num">{formatBDTFixed(r.closing)}</b></div>} /></Link>} />
+          footer={[t("total"), formatBDTFixed(d.total.net), formatBDTFixed(d.total.tagged), formatBDTFixed(d.total.remaining), ""]}
+          mobile={(r) => <div className="st-mrow"><Link href={open(r)} className="li-link"><ListRow title={<>{name(r)} {mark(r)}</>}
+            meta={<>{ts("mNet")} {formatBDTFixed(r.net)} · {ts("mSent")} {formatBDTFixed(r.tagged)} <PendingChip amount={r.pending} /></>}
+            end={<div className="r"><div className="hint">{ts("mRemaining")}</div><b className={`num ${neg(r.remaining) ? "er-t" : ""}`}>{formatBDTFixed(r.remaining)}</b></div>} /></Link>
+            <MonthCashDetails r={r} /></div>} />
         <p className="hint st-foot">{t("note")}</p>
       </section>
     </>

@@ -38,7 +38,7 @@
     "adminConsole": "{code} · Admin console",
     "allInstitutions": "All institutions",
     "moneyRuleTitle": "Money rule",
-    "moneyRuleBody": "Only approved remittances count as received. Money sent to you is never added to combined income.",
+    "moneyRuleBody": "Only approved transfers count as received. Money sent to you is never added to combined income.",
     "yourDataTitle": "Your data only",
     "yourDataBody": "You can only see and change {name}'s data. Other institutions are invisible to you.",
     "admin": "Admin",
@@ -77,7 +77,7 @@
     "account": "Account",
     "home": "Home",
     "collect": "Collect",
-    "settlement": "Settlement"
+    "settlement": "Monthly accounts"
   },
   "auth": {
     "loginTitle": "Sign in to CMS",
@@ -161,13 +161,13 @@
     "year": "Year"
   },
   "balance": {
-    "available": "Available balance",
-    "pendingRemittance": "Pending remittance",
+    "available": "In hand",
+    "pendingRemittance": "Transfer awaiting approval",
     "remittable": "Can remit (pending excluded)",
     "collections": "Fee collections (total)",
     "otherIncome": "Other income",
     "expenses": "Total expenses",
-    "approvedRemittance": "Approved remittance"
+    "approvedRemittance": "Approved transfer"
   },
   "audit": {
     "title": "Audit log",
@@ -188,15 +188,15 @@
       "void_income": "Income voided",
       "record_expense": "Expense recorded",
       "void_expense": "Expense voided",
-      "submit_remittance": "Remittance submitted",
-      "approve_remittance": "Remittance approved",
-      "reject_remittance": "Remittance rejected",
+      "submit_remittance": "Transfer to owner submitted",
+      "approve_remittance": "Transfer to owner approved",
+      "reject_remittance": "Transfer to owner rejected",
       "invite_link_created": "Invite link created",
       "reset_link_created": "Reset link created",
       "password_set": "Password set",
       "password_reset": "Password reset",
       "password_changed": "Password changed",
-      "reverse_remittance": "Remittance approval reversed",
+      "reverse_remittance": "Transfer approval reversed",
       "class_create": "Class added",
       "class_update": "Class edited",
       "class_archive": "Class archived",
@@ -258,7 +258,7 @@
     "otherAdmin": "Another admin",
     "groups": {
       "money": "Money",
-      "remittance": "Remittance",
+      "remittance": "Transfers to owner",
       "accounts": "Institutions & accounts",
       "school": "Classes & fees",
       "students": "Students"
@@ -318,7 +318,7 @@
       "bulk": "Bulk entry",
       "student_status": "Status when paid",
       "paid_by": "Paid by",
-      "paidByHq": "Head office",
+      "paidByHq": "Paid by you",
       "paidByInst": "Institution",
       "date": "Date",
       "kind": "Type",
@@ -397,20 +397,20 @@
       "outstanding": "Outstanding",
       "oldest": "Oldest unpaid month",
       "code": "Code",
-      "approved": "Approved remittance",
-      "pending": "Pending remittance",
-      "available": "Available",
-      "hqExpenses": "Paid by head office"
+      "approved": "Approved transfers",
+      "pending": "Transfers awaiting",
+      "available": "In hand",
+      "hqExpenses": "Paid by you"
     },
     "status": {
       "confirmed": "Confirmed",
       "voided": "Voided"
     },
     "notes": {
-      "monthly": "Months follow Asia/Dhaka time. Voided entries are excluded. Net = income − expenses paid by the institution − expenses paid by head office. Remittance is an internal transfer, not income or expense.",
+      "monthly": "Months follow Asia/Dhaka time. Voided entries are excluded. Net = income − expenses paid by the institution − expenses paid by you. A transfer to the owner moves money inside the business; it is not income or expense.",
       "payments": "Voided payments are listed too, marked in the Status column; only confirmed ones count in the total.",
       "dues": "Current position (today). A date range does not apply.",
-      "institutions": "All-time totals up to today. Available = collections + other income − expenses spent by the institution − approved remittance (head-office expenses do not reduce it). Owner's net = approved remittance − head-office expenses."
+      "institutions": "All-time totals up to today. In hand = collections + other income − expenses paid by the institution − approved transfers (expenses paid by you do not reduce it)."
     },
     "exportTruncated": "This file stops at {max} rows. Narrow the months or pick one institution to get the rest.",
     "period": {
@@ -523,13 +523,13 @@
       "payments": "{count, plural, one {{n} payment} other {{n} payments}}",
       "expenses": "Expenses ({year})",
       "received": "Received by you ({year})",
-      "receivedSub": "Approved remittance",
+      "receivedSub": "Approved transfers",
       "pending": "Waiting for review",
       "pendingSub": "{count, plural, one {{n} submission} other {{n} submissions}}",
       "dues": "Student dues (total)",
       "duesSub": "{count, plural, one {{n} student owes} other {{n} students owe}}",
-      "available": "Held at institution",
-      "availableSub": "All time, after expenses and approved remittance",
+      "available": "In hand at the institution",
+      "availableSub": "All time, after expenses and approved transfers",
       "students": "Students",
       "studentsSub": "{n} active"
     },
@@ -554,7 +554,7 @@
         "students": "Students",
         "payments": "Payments",
         "expenses": "Expenses",
-        "settlement": "Settlement"
+        "settlement": "Monthly accounts"
       },
       "classesTitle": "Students and dues by class",
       "classesSub": "{active} active students · {due} due across {n} students",
@@ -572,9 +572,17 @@
       "colStudent": "Student",
       "noPayments": "No payments here",
       "paymentsNote": "Newest first. A receipt opens as a PDF (read only); voiding is done by the Institution Admin.",
-      "expensesNote": "Every expense of this institution, whoever paid it. You can add expenses paid by head office and void any expense; other entries are read only."
+      "expensesNote": "Every expense of this institution, whoever paid it. You can add expenses paid by you and void any expense; other entries are read only."
     },
-    "codeNumberTaken": "Another institution already uses this number. Each institution needs its own number (001–099): it starts every student ID."
+    "codeNumberTaken": "Another institution already uses this number. Each institution needs its own number (001–099): it starts every student ID.",
+    "more": {
+      "details": "Details",
+      "charts": "Charts by month",
+      "activeStudents": "Active students",
+      "classes": "Classes",
+      "expensesYear": "Institution expenses ({year})",
+      "pendingChip": "Awaiting approval {amount} · {count, plural, one {{n} transfer} other {{n} transfers}}"
+    }
   },
   "admins": {
     "title": "Admins",
@@ -752,7 +760,7 @@
       "duesSub": "{pct}% of billed fees · {n} students owe",
       "duesNoBill": "No fees billed yet",
       "received": "Payments received",
-      "receivedSub": "Approved remittances · internal transfer",
+      "receivedSub": "Approved transfers · internal move",
       "pending": "Pending payments",
       "pendingSub": "{count, plural, one {{n} submission} other {{n} submissions}} · not yet counted"
     },
@@ -765,13 +773,13 @@
       "colExpAria": "Monthly student collections and expenses, {year}",
       "mtd": "* {month} is month-to-date ({days} days).",
       "empty": "No collections or expenses in {year} yet.",
-      "remit": "Monthly remittance",
+      "remit": "Transfers to you by month",
       "remitSub": "Sent to owner",
       "approved": "Approved",
       "pending": "Pending",
-      "remitAria": "Approved remittance per month, {year}",
+      "remitAria": "Approved transfers per month, {year}",
       "remitNote": "Max bar ≈ {max} · pending is excluded from totals.",
-      "remitEmpty": "No remittance in {year} yet."
+      "remitEmpty": "No transfers in {year} yet."
     },
     "byInst": {
       "col": "Collection by institution",
@@ -919,7 +927,7 @@
     "instBtn": "Institution: {name}",
     "instAria": "Filter by institution",
     "periodBtn": "For month: {period}",
-    "periodAria": "Filter by the month the remittance is for",
+    "periodAria": "Filter by the month the transfer is for",
     "all": "All",
     "any": "Any",
     "col": {
@@ -973,14 +981,14 @@
       "rejectedOn": "Rejected on",
       "reviewNote": "Reason",
       "checks": "Automatic checks",
-      "checkBalanceOk": "Amount is within what the institution can send now (available minus its other pending submissions)",
-      "checkBalanceOver": "Amount is more than the institution can send now ({available}: available minus its other pending submissions). Approval will be refused.",
+      "checkBalanceOk": "Amount is within what the institution can send now (in hand minus its other pending transfers)",
+      "checkBalanceOver": "Amount is more than the institution can send now ({available}: in hand minus its other pending transfers). Approval will be refused.",
       "checkNoReference": "No reference was given",
       "checkReferenceNew": "Reference has not been used before",
       "checkReferenceUsed": "{count, plural, one {Reference was used once before} other {Reference was used {n} times before}}",
       "checkPending": "Not yet approved or rejected",
       "ifApproved": "If approved",
-      "ifAvailable": "{name} available balance",
+      "ifAvailable": "{name} in hand",
       "ifReceived": "Your received total",
       "reject": "Reject…",
       "approve": "Approve payment",
@@ -1023,7 +1031,7 @@
       "confirm": "Reverse approval",
       "oldWarning": "This was approved {days} days ago. Reports or accounts made since then will change. Reverse only if you are sure.",
       "effect": "If reversed",
-      "effectAvailable": "{name} available balance",
+      "effectAvailable": "{name} in hand",
       "effectKept": "The approval and your reason stay in the audit log. A reversal cannot be undone.",
       "quick": "Quick reason",
       "quickLabels": {
@@ -1053,7 +1061,7 @@
       "info": "Approval reversed",
       "reversedOn": "Reversed on",
       "reversedBy": "Reversed by",
-      "reversedNote": "This money no longer counts as received; it is back in the institution’s available balance."
+      "reversedNote": "This money no longer counts as received; it is back in the institution's money in hand."
     },
     "emptyHint": {
       "pending": "When an institution sends money to you, it appears here for review.",
@@ -1097,7 +1105,7 @@
     "reversed": {
       "badge": "Approval reversed",
       "line": "{ps}: the Super Admin reversed the approval on {date}.",
-      "effect": "This money no longer counts as sent; it is back in your available balance.",
+      "effect": "This money no longer counts as sent; it is back in your money in hand.",
       "short": "Reversed"
     },
     "history": {
@@ -1120,36 +1128,42 @@
     "title": "Submit payment to the owner",
     "sub": "Tell the owner how much you sent. It stays pending until they approve it.",
     "eq": {
-      "aria": "How your available balance is worked out",
-      "collections": "Student collections",
+      "aria": "How your money in hand is worked out",
+      "collections": "Collected from students",
       "otherIncome": "Other income",
-      "expenses": "Your expenses",
-      "approved": "Approved payments",
-      "available": "Available balance",
-      "pending": "Pending approval",
+      "expenses": "Your own expenses",
+      "approved": "Sent before (approved)",
+      "available": "In hand",
+      "pending": "Awaiting approval",
       "cap": "You can send now",
-      "note": "Expenses paid by head office ({hq} in total) do not reduce your balance."
+      "note": "Expenses paid by head office ({hq} in total) do not reduce your money in hand."
     },
     "form": {
-      "title": "New submission",
+      "title": "Tell the owner what you sent",
       "sub": "Fixed to your institution.",
       "nothing": "Nothing to send right now: everything available is already sent or waiting for approval.",
       "amount": "Amount (BDT)",
-      "capHint": "Up to {cap} (available − pending)",
+      "capHint": "Up to {cap}",
       "useFull": "Use the full {cap}",
-      "paidOn": "Payment date",
-      "method": "Method",
+      "paidOn": "Date sent",
+      "method": "How you sent it",
       "pickMethod": "Choose a method",
-      "reference": "Transaction reference",
+      "reference": "Reference number",
       "referenceHint": "Bank slip number, bKash TrxID or cash voucher.",
       "note": "Note",
       "rule": "After you submit, it is pending. It is not counted as received until the owner approves it.",
       "submit": "Submit for approval",
       "saved": "Submitted. Waiting for the owner's approval.",
-      "forMonth": "Which month's income is this for?",
+      "forMonth": "Which month's money",
       "forMonthHint": "Usually the month you paid in. Pick an earlier month if this money is from that month. For two months, submit twice.",
-      "forMonthRoom": "{month}: net {net} · sent {sent} · awaiting {pending} · still unsent {room}",
+      "forMonthRoom": "Still to send from {month}'s income: {room}",
       "forMonthOver": "This is more than {month} still has unsent ({room}). You can still submit; only the overall limit above applies."
+    },
+    "hero": {
+      "aria": "How much you can send the owner",
+      "canSend": "You can send the owner now",
+      "pendingChip": "Awaiting approval",
+      "show": "See how this is worked out"
     }
   },
   "school": {
@@ -1942,7 +1956,7 @@
       "studentNotFound": "Student not found.",
       "voidReason": "Write a reason of 10–300 characters.",
       "alreadyVoided": "This payment is already voided.",
-      "fundsCommitted": "This money is already counted in a sent or approved remittance, so the payment cannot be voided.",
+      "fundsCommitted": "This money is already counted in a sent or approved transfer, so the payment cannot be voided.",
       "paymentNotFound": "Payment not found.",
       "forbidden": "You are not allowed to do this.",
       "failed": "Could not save. Nothing was changed; try again."
@@ -1985,7 +1999,7 @@
       "confirm": "Void payment",
       "reason": "Reason",
       "reasonHint": "At least 10 characters ({n} now). Shown on the receipt and in the audit log.",
-      "note": "The payment is kept with a VOID mark; nothing is deleted. A payment already counted in a sent remittance cannot be voided."
+      "note": "The payment is kept with a VOID mark; nothing is deleted. A payment already counted in a sent transfer cannot be voided."
     },
     "statusLabel": "Status",
     "statusAll": "Any status",
@@ -2126,7 +2140,7 @@
     "sub": "Money you spend from collections is deducted before you send the rest to the owner",
     "savedIncome": "Other income recorded",
     "savedExpense": "Expense recorded",
-    "savedHq": "Head-office expense recorded",
+    "savedHq": "Expense paid by you recorded",
     "voided": "Entry voided",
     "errors": {
       "fix": "Please fix the highlighted fields.",
@@ -2193,8 +2207,8 @@
         "rule": "This adds to your cash in hand. A wrong entry is voided with a reason, never deleted."
       },
       "hq": {
-        "button": "Add expense – paid by head office",
-        "title": "Expense paid by head office",
+        "button": "Add expense paid by you",
+        "title": "Expense paid by you",
         "sub": "Paid by you for this institution",
         "rule": "Does not change the institution's cash in hand. It is subtracted from your net from this institution. The institution admin sees it, read only."
       }
@@ -2232,7 +2246,7 @@
       "deactivated": "Category turned off"
     },
     "cards": {
-      "cash": "Cash in hand (available)",
+      "cash": "In hand",
       "cashSub": "Collections + other income − your expenses − sent",
       "spentYou": "Spent by you",
       "entries": "{count, plural, one {{count} entry} other {{count} entries}} · {month}",
@@ -2241,16 +2255,16 @@
       "waiting": "Waiting for owner approval",
       "waitingSub": "You can send up to {cap} more",
       "spentInst": "Spent by institution",
-      "paidHqSa": "Paid by head office",
+      "paidHqSa": "Paid by you",
       "cashInst": "Institution cash in hand",
-      "cashInstSub": "Not reduced by head-office expenses"
+      "cashInstSub": "Not reduced by expenses paid by you"
     },
     "owner": {
-      "title": "Owner's net from this institution",
-      "received": "Received (approved)",
-      "hq": "Paid by head office",
-      "net": "Net",
-      "sub": "All time · reversed payments and voided expenses excluded"
+      "title": "Your net from this institution",
+      "received": "You received",
+      "hq": "Paid by you",
+      "net": "Your net",
+      "sub": "All time. Reversed transfers and voided expenses are left out."
     },
     "list": {
       "title": "Entries",
@@ -2293,7 +2307,8 @@
       "voided": "Voided",
       "noAction": "No action",
       "showing": "Showing {from}–{to} of {total} ·",
-      "voidNote": "Voided entries stay visible, struck through."
+      "voidNote": "Voided entries stay visible, struck through.",
+      "byHqSa": "Paid by you"
     },
     "summary": {
       "aria": "Summary of {month}",
@@ -2301,7 +2316,8 @@
       "inst": "Spent by institution",
       "hq": "Paid by head office",
       "total": "Total expenses, {month}",
-      "income": "Other income"
+      "income": "Other income",
+      "hqSa": "Paid by you"
     },
     "export": {
       "col": {
@@ -2323,14 +2339,10 @@
     "money": {
       "aria": "Money of {name}",
       "title": "Institution's money now",
-      "available": "Available",
+      "available": "In hand",
       "pending": "Pending approval",
       "cap": "Can still be sent",
-      "owner": "Your net from this institution",
-      "received": "Received (approved)",
-      "hq": "Paid by head office",
-      "net": "Net",
-      "note": "All time. Expenses paid by head office do not reduce the institution's balance."
+      "note": "Expenses paid by you do not reduce the institution's money in hand."
     }
   },
   "dashboard": {
@@ -2537,12 +2549,12 @@
     "kpiHq": "Head-office expenses",
     "kpiHqSub": "Paid by you",
     "kpiReceived": "Received (approved)",
-    "kpiReceivedSub": "Remittances approved in this period",
+    "kpiReceivedSub": "Transfers approved in this period",
     "kpiDues": "Student dues",
     "kpiDuesSub": "{count, plural, one {{count} student · as of today} other {{count} students · as of today}}",
     "byInstitution": "By institution",
     "asOfNote": "Collected, expenses and received follow the period. Cash still with institution and student dues are as of today.",
-    "ownerNetNote": "Owner's net is shown inside each institution page, not here.",
+    "ownerNetNote": "Your net is shown inside each institution page, not here.",
     "empty": "No institutions yet",
     "emptyHint": "Add an institution from the Institutions page.",
     "colInstitution": "Institution",
@@ -2681,7 +2693,7 @@
       "noteEmail": "Supabase emails the invite. The link expires in 24 hours.",
       "noteLink": "The link is shown once and expires in 24 hours. Send it to the person yourself.",
       "superConfirmTitle": "Invite a Super admin?",
-      "superConfirmBody": "This person will see everything of every institution, approve remittances and manage admins. Only invite someone you fully trust.",
+      "superConfirmBody": "This person will see everything of every institution, approve transfers and manage admins. Only invite someone you fully trust.",
       "superConfirm": "Yes, invite as Super admin"
     },
     "row": {
@@ -2826,7 +2838,7 @@
         "for": "For month",
         "approved": "Approved in"
       },
-      "title": "Remittance history",
+      "title": "Transfer history",
       "totalLine": "{count} entries · approved total {amount}",
       "byAria": "Month means",
       "monthAria": "Month",
@@ -2834,8 +2846,8 @@
       "export": "CSV",
       "statusAria": "Status",
       "all": "All",
-      "empty": "No remittances yet",
-      "emptyFiltered": "No remittances match these filters",
+      "empty": "No transfers yet",
+      "emptyFiltered": "No transfers match these filters",
       "untaggedTitle": "Submitted before month tags existed; counted for the month it was paid",
       "reversedOn": "Reversed {date}: {reason}",
       "forShort": "for",
@@ -2847,7 +2859,7 @@
         "inst": "Institution",
         "pending": "Awaiting now"
       },
-      "title": "Settlement by month",
+      "title": "Month view",
       "sub": "Every institution for one month: income, sent to you, and what stays with each. Read only.",
       "monthAria": "Month",
       "kIncome": "Income, {month}",
@@ -2862,31 +2874,35 @@
       "empty": "No institutions",
       "total": "Total",
       "correctedTitle": "{n} change(s) after the month ended",
-      "note": "Head-office expenses and the owner's net are not part of this view. Open an institution for its month-by-month statement."
+      "note": "Expenses paid by you and your net are not part of this view. Open an institution for its month-by-month statement.",
+      "kNet": "Income after expenses · {month}"
     },
     "col": {
       "month": "Month",
-      "opening": "Opening",
+      "opening": "In hand at month start",
       "income": "Income",
       "expenses": "Expenses",
       "net": "Net",
-      "sent": "Sent this month",
-      "closing": "Closing",
+      "sent": "Sent, approved this month",
+      "closing": "In hand at month end",
       "tagged": "Sent for this month",
-      "remaining": "Remaining so far"
+      "remaining": "Still due",
+      "netPlain": "Month income (after expenses)",
+      "sentFor": "Sent",
+      "details": "Details"
     },
     "csv": {
       "colMonth": "Month",
-      "colOpening": "Opening",
+      "colOpening": "In hand at month start",
       "colCollections": "Fees collected",
       "colOtherIncome": "Other income",
       "colIncome": "Income",
       "colExpenses": "Institution expenses",
       "colNet": "Net",
       "colSent": "Sent this month",
-      "colClosing": "Closing",
+      "colClosing": "In hand at month end",
       "colTagged": "Sent for this month",
-      "colRemaining": "Remaining so far",
+      "colRemaining": "Still due",
       "colPendingTagged": "Awaiting, for this month",
       "colPending": "Awaiting now",
       "colCorrected": "Later corrected",
@@ -2903,42 +2919,52 @@
       "colReversed": "Reversed",
       "colReason": "Reason / note",
       "yes": "Yes",
-      "statementTitle": "Settlement statement {year}",
+      "statementTitle": "Monthly accounts {year}",
       "statementNote": "Current figures; months marked 'Later corrected' changed after they ended.",
-      "monthTitle": "Settlement, all institutions, {month}",
-      "monthNote": "Head-office expenses and the owner's net are not included.",
-      "historyTitle": "Remittance history",
+      "monthTitle": "Monthly accounts, all institutions, {month}",
+      "monthNote": "Expenses paid by you and your net are not included.",
+      "historyTitle": "Transfer history",
       "historyNote": "* = submitted before month tags; counted for the month it was paid.",
       "truncated": "Only the first {max} rows."
     },
-    "title": "Monthly settlement",
+    "title": "Monthly accounts",
     "sub": "Each month: income, what was sent to the owner, and what is still with the institution. Read only.",
-    "kAvailable": "Available now",
-    "kAvailableSub": "Income − institution expenses − approved remittances",
+    "kAvailable": "In hand now",
+    "kAvailableSub": "Income − institution expenses − approved transfers",
     "kPending": "Awaiting approval",
     "kPendingSub": "Submitted, not yet approved",
     "kCanRemit": "Can still send",
-    "kCanRemitSub": "Available − awaiting approval",
+    "kCanRemitSub": "In hand − awaiting approval",
     "kSent": "Sent in {year}",
     "kSentSub": "Income this year: {income}",
     "tableTitle": "Month by month, {year}",
-    "tableSub": "Sent = approved in that month. For this month = remittances tagged for that month's income.",
+    "tableSub": "Sent = approved in that month. For this month = transfers tagged for that month's income.",
     "yearAria": "Year",
     "export": "CSV",
     "incomeTitle": "Fees {col} + other income {inc}",
     "pendingFor": "+ {amount} awaiting",
     "total": "Total {year}",
     "corrected": "Later corrected",
-    "correctedTitle": "Changed after the month ended — voids: {voids}, reversals: {reversals}, remittances for this month approved later: {tagged}",
+    "correctedTitle": "Changed after the month ended — voids: {voids}, reversals: {reversals}, transfers for this month approved later: {tagged}",
     "mIncome": "Income",
     "mExpenses": "Expenses",
     "mSent": "Sent",
     "mTagged": "For month",
-    "mRemaining": "Remaining",
-    "mClosing": "Closing",
-    "lensNote": "Two views of the same money: Closing follows when money was sent; Remaining follows which month's income it was for. Both end at the same Available.",
-    "reconcile": "Check: remaining before {from} {before} + remaining in these months {rem} = available now {avail}.",
-    "reconcilePast": "Closing at the end of {month}: {closing}.",
-    "negativeHint": "A negative remaining means more was sent for that month than it earned (sending ahead is allowed; only the overall cap is enforced)."
+    "mRemaining": "Still due",
+    "mClosing": "In hand at month end",
+    "lensNote": "Two views of the same money: \"In hand at month end\" follows when money was sent; \"Still due\" follows which month's income it was for. Both end at the same In hand.",
+    "reconcile": "Check: still due before {from} {before} + still due in these months {rem} = in hand now {avail}.",
+    "reconcilePast": "In hand at the end of {month}: {closing}.",
+    "negativeHint": "A negative still-due means more was sent for that month than it earned (sending ahead is allowed; only the overall cap is enforced).",
+    "k3Net": "Income after expenses ({period})",
+    "k3NetSub": "Collections + other income − institution expenses",
+    "k3Sent": "Sent",
+    "k3SentSub": "Sent and approved for this income",
+    "k3Due": "Still due",
+    "sumLine": "Income after expenses − sent = still due",
+    "pendingChip": "Awaiting approval {amount}",
+    "howTitle": "How this adds up",
+    "cashView": "Cash view: by the month the money was sent (approved).",
+    "mNet": "Income"
   }
 }

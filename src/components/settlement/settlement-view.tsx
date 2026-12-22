@@ -4,6 +4,7 @@ import { Chip } from "@/components/ui/chip";
 import { PageHeader } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icons";
 import { Kpi } from "@/components/ui/kpi";
+import { Expander, XLine } from "@/components/ui/expander";
 import { Menu } from "@/components/ui/menu";
 import { Pagination } from "@/components/ui/pagination";
 import { DataTable, ListRow } from "@/components/ui/table";
@@ -25,6 +26,8 @@ const qs = (o: Record<string, string | undefined>) => {
   return s ? `?${s}` : "";
 };
 const neg = (v: string) => compareMoney(v, 0) < 0;
+/** Not text: the leading operators of the detail lines. */
+const OP = { plus: "+", minus: "\u2212", eq: "=" } as const;
 const amt = (v: string, cls = "") => <span className={`num nw ${neg(v) ? "er-t" : ""} ${cls}`}>{formatBDTFixed(v)}</span>;
 
 /** "Later corrected" mark: something changed this month after it ended (void, reversal, a remittance for it approved later). */
@@ -35,6 +38,34 @@ export function CorrectedMark({ voids, reversals, laterTagged }: { voids: number
   return <span className="st-mark" title={why}><Chip tone="wn">{t("corrected")}</Chip><span className="sr-only">{why}</span></span>;
 }
 
+/** 6h: the cash view of one month (opening + income − expenses − sent that month = closing), behind "বিস্তারিত". */
+export function MonthCashDetails({ r, pending }: { r: { opening: string; income: string; expenses: string; sent: string; closing: string }; pending?: string }) {
+  const t = useTranslations("settlement");
+  return (
+    <Expander summary={t("col.details")} className="xp-mini">
+      <p className="hint">{t("cashView")}</p>
+      <XLine label={t("col.opening")} value={formatBDTFixed(r.opening)} />
+      <XLine label={t("col.income")} value={formatBDTFixed(r.income)} op={OP.plus} />
+      <XLine label={t("col.expenses")} value={formatBDTFixed(r.expenses)} op={OP.minus} />
+      <XLine label={t("col.sent")} value={formatBDTFixed(r.sent)} op={OP.minus} />
+      <XLine label={t("col.closing")} value={formatBDTFixed(r.closing)} op={OP.eq} total />
+      {pending !== undefined && <XLine label={t("kPending")} value={formatBDTFixed(pending)} />}
+    </Expander>
+  );
+}
+
+/** Orange "awaiting approval" chip, only when the amount is above zero. */
+export function PendingChip({ amount }: { amount: string }) {
+  const t = useTranslations("settlement");
+  if (compareMoney(amount, 0) <= 0) return null;
+  return <Chip tone="wn">{t("pendingChip", { amount: formatBDTFixed(amount) })}</Chip>;
+}
+
+/**
+ * 6h: three cards (income after expenses, sent for it, still due) and a four-column table where net − sent = still due
+ * adds up on every row (remaining = net − tagged in SQL). Opening, income, expenses, sent-that-month and closing are
+ * under each row's "বিস্তারিত"; the notes and the In-hand check under "এই হিসাব কীভাবে". The CSV keeps every column.
+ */
 export function StatementSection({ st, year, years, thisMonth, basePath, baseParams, exportHref, locale }: {
   st: Statement; year: number; years: number[]; thisMonth: string; basePath: string; baseParams: Record<string, string | undefined>;
   exportHref: string; locale: Locale;
@@ -43,55 +74,53 @@ export function StatementSection({ st, year, years, thisMonth, basePath, basePar
   const includesNow = st.to === thisMonth;
   const last = st.months.at(-1);
   const m = (ym: string) => formatMonth(ym, locale);
+  const y = String(year);
   return (
     <>
       <div className="row kpis">
-        <Kpi label={t("kAvailable")} value={st.available} icon="wallet" short sub={t("kAvailableSub")} />
-        <Kpi label={t("kPending")} value={st.pending} icon="clock" tone={compareMoney(st.pending, 0) > 0 ? "wn" : undefined} short sub={t("kPendingSub")} />
-        <Kpi label={t("kCanRemit")} value={st.canRemit} icon="send" short sub={t("kCanRemitSub")} />
-        <Kpi label={t("kSent", { year: String(year) })} value={st.totals.sent} icon="check" tone="ok" short
-          sub={t("kSentSub", { income: formatBDTFixed(st.totals.income) })} />
+        <Kpi label={t("k3Net", { period: y })} value={st.totals.net} icon="up" short sub={t("k3NetSub")} />
+        <Kpi label={t("k3Sent")} value={st.totals.tagged} icon="check" tone="ok" short sub={t("k3SentSub")} />
+        <Kpi label={t("k3Due")} value={st.totals.remaining} icon="clock" tone={neg(st.totals.remaining) ? undefined : "pr"} short sub={t("sumLine")} />
       </div>
+      {compareMoney(st.pending, 0) > 0 && <div className="st-pen"><PendingChip amount={st.pending} /></div>}
 
       <section className="cd clip st-tbl" aria-labelledby="st-title">
         <div className="hd st-hd">
-          <div><h2 className="ch1" id="st-title">{t("tableTitle", { year: String(year) })}</h2><p className="hint">{t("tableSub")}</p></div>
+          <div><h2 className="ch1" id="st-title">{t("tableTitle", { year: y })}</h2><p className="hint">{t("sumLine")}</p></div>
           <div className="st-act">
-            <Tabs label={t("yearAria")} value={String(year)} variant="seg"
-              items={years.map((y) => ({ value: String(y), label: String(y), href: `${basePath}${qs({ ...baseParams, year: String(y) })}` }))} />
+            <Tabs label={t("yearAria")} value={y} variant="seg"
+              items={years.map((v) => ({ value: String(v), label: String(v), href: `${basePath}${qs({ ...baseParams, year: String(v) })}` }))} />
             <a className="bt sm" href={exportHref} download><Icon name="download" />{t("export")}</a>
           </div>
         </div>
-        <DataTable<SettlementMonth> caption={t("tableTitle", { year: String(year) })} rows={st.months} rowKey={(r) => r.month}
+        <DataTable<SettlementMonth> caption={t("tableTitle", { year: y })} rows={st.months} rowKey={(r) => r.month}
           rowClass={(r) => (r.month === thisMonth ? "st-now" : undefined)}
           columns={[
             { key: "m", header: t("col.month"), rowHeader: true, cell: (r) => <div><b className="nw">{m(r.month)}</b>
               <CorrectedMark voids={r.voids} reversals={r.reversals} laterTagged={r.laterTagged} /></div> },
-            { key: "o", header: t("col.opening"), align: "right", cell: (r) => amt(r.opening, "hint") },
-            { key: "i", header: t("col.income"), align: "right", cell: (r) => <span title={t("incomeTitle", {
-              col: formatBDTFixed(r.collections), inc: formatBDTFixed(r.otherIncome) })}>{amt(r.income)}</span> },
-            { key: "e", header: t("col.expenses"), align: "right", cell: (r) => amt(r.expenses) },
-            { key: "n", header: t("col.net"), align: "right", cell: (r) => amt(r.net) },
-            { key: "s", header: t("col.sent"), align: "right", cell: (r) => amt(r.sent) },
-            { key: "c", header: t("col.closing"), align: "right", cell: (r) => <b>{amt(r.closing)}</b> },
-            { key: "t", header: t("col.tagged"), align: "right", cell: (r) => <div>{amt(r.tagged)}
-              {compareMoney(r.pendingTagged, 0) > 0 && <div className="hint nw">{t("pendingFor", { amount: formatBDTFixed(r.pendingTagged) })}</div>}</div> },
+            { key: "n", header: t("col.netPlain"), align: "right", cell: (r) => amt(r.net) },
+            { key: "t", header: t("col.sentFor"), align: "right", cell: (r) => <div>{amt(r.tagged)}{compareMoney(r.pendingTagged, 0) > 0 &&
+              <div className="st-chip"><PendingChip amount={r.pendingTagged} /></div>}</div> },
             { key: "r", header: t("col.remaining"), align: "right", cell: (r) => <b>{amt(r.remaining)}</b> },
+            { key: "d", header: <span className="sr-only">{t("col.details")}</span>, cell: (r) => <MonthCashDetails r={r} /> },
           ]}
-          footer={[t("total", { year: String(year) }), "", formatBDTFixed(st.totals.income), formatBDTFixed(st.totals.expenses),
-            formatBDTFixed(st.totals.net), formatBDTFixed(st.totals.sent), last ? formatBDTFixed(last.closing) : "",
-            formatBDTFixed(st.totals.tagged), formatBDTFixed(st.totals.remaining)]}
-          mobile={(r) => <ListRow title={<span className="nw">{m(r.month)} <CorrectedMark voids={r.voids} reversals={r.reversals} laterTagged={r.laterTagged} /></span>}
-            meta={<>{t("mIncome")} {formatBDTFixed(r.income)} · {t("mExpenses")} {formatBDTFixed(r.expenses)} · {t("mSent")} {formatBDTFixed(r.sent)}
-              <br />{t("mTagged")} {formatBDTFixed(r.tagged)} · {t("mRemaining")} <b className={neg(r.remaining) ? "er-t" : ""}>{formatBDTFixed(r.remaining)}</b></>}
-            end={<div className="r"><div className="hint">{t("mClosing")}</div><b className="num">{formatBDTFixed(r.closing)}</b></div>} />} />
+          footer={[t("total", { year: y }), formatBDTFixed(st.totals.net), formatBDTFixed(st.totals.tagged), formatBDTFixed(st.totals.remaining), ""]}
+          mobile={(r) => <div className="st-mrow"><ListRow title={<span className="nw">{m(r.month)} <CorrectedMark voids={r.voids} reversals={r.reversals} laterTagged={r.laterTagged} /></span>}
+            meta={<>{t("mNet")} {formatBDTFixed(r.net)} · {t("mSent")} {formatBDTFixed(r.tagged)} <PendingChip amount={r.pendingTagged} /></>}
+            end={<div className="r"><div className="hint">{t("mRemaining")}</div><b className={`num ${neg(r.remaining) ? "er-t" : ""}`}>{formatBDTFixed(r.remaining)}</b></div>} />
+            <MonthCashDetails r={r} /></div>} />
         <div className="st-notes">
-          <p className="hint">{t("lensNote")}</p>
-          {includesNow
-            ? <p className="st-rec"><Icon name="check" aria-hidden /> {t("reconcile", { before: formatBDTFixed(st.remainingBefore),
-              rem: formatBDTFixed(st.totals.remaining), avail: formatBDTFixed(st.available), from: m(st.from) })}</p>
-            : last && <p className="st-rec"><Icon name="info" aria-hidden /> {t("reconcilePast", { month: m(last.month), closing: formatBDTFixed(last.closing) })}</p>}
-          <p className="hint">{t("negativeHint")}</p>
+          <Expander summary={t("howTitle")}>
+            <XLine label={t("kAvailable")} value={formatBDTFixed(st.available)} />
+            <XLine label={t("kPending")} value={formatBDTFixed(st.pending)} op={OP.minus} />
+            <XLine label={t("kCanRemit")} value={formatBDTFixed(st.canRemit)} op={OP.eq} total />
+            {includesNow
+              ? <p className="st-rec"><Icon name="check" aria-hidden /> {t("reconcile", { before: formatBDTFixed(st.remainingBefore),
+                rem: formatBDTFixed(st.totals.remaining), avail: formatBDTFixed(st.available), from: m(st.from) })}</p>
+              : last && <p className="st-rec"><Icon name="info" aria-hidden /> {t("reconcilePast", { month: m(last.month), closing: formatBDTFixed(last.closing) })}</p>}
+            <p className="hint">{t("lensNote")}</p>
+            <p className="hint">{t("negativeHint")}</p>
+          </Expander>
         </div>
       </section>
     </>

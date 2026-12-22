@@ -38,10 +38,13 @@ const ym = (d: string) => d.slice(0, 7);
 type ProfileValues = { code: string; name: string; fatherName: string; motherName: string; studentPhone: string; guardianPhone: string; address: string; admittedOn: string };
 
 /** Student details. The student ID (035) is given by the database on save and never edited; `code` is only the optional old number. */
-function ProfileFields({ v, set, f, formId, studentNo }: { v: ProfileValues; set: (p: Partial<ProfileValues>) => void; f: Record<string, string>; formId: string; studentNo?: string }) {
+/** `part` splits the fields for a two-column form: "id" = number, names; "more" = phones, dates, address. */
+function ProfileFields({ v, set, f, formId, studentNo, part }: { v: ProfileValues; set: (p: Partial<ProfileValues>) => void; f: Record<string, string>; formId: string; studentNo?: string; part?: "id" | "more" }) {
   const t = useTranslations("students.dialog");
+  const id = part !== "more", more = part !== "id";
   return (
     <>
+      {id && <>
       {studentNo
         ? <Field label={t("studentNo")} hint={t("studentNoFixed")}><Input value={formatStudentNo(studentNo)} readOnly className="num" /></Field>
         : <div className="infob" role="note"><Icon name="info" /><span>{t("studentNoAuto")}</span></div>}
@@ -56,6 +59,8 @@ function ProfileFields({ v, set, f, formId, studentNo }: { v: ProfileValues; set
           <Input value={v.motherName} onChange={(e) => set({ motherName: e.target.value })} maxLength={100} autoComplete="off" />
         </Field>
       </div>
+      </>}
+      {more && <>
       <div className="frow">
         <Field label={t("studentPhone")} optional error={f.studentPhone} hint={t("phoneHint")}>
           <Input value={v.studentPhone} onChange={(e) => set({ studentPhone: e.target.value })} inputMode="tel" maxLength={16} autoComplete="off" />
@@ -75,6 +80,7 @@ function ProfileFields({ v, set, f, formId, studentNo }: { v: ProfileValues; set
       <Field label={t("address")} optional error={f.address}>
         <Textarea value={v.address} onChange={(e) => set({ address: e.target.value })} maxLength={200} rows={2} />
       </Field>
+      </>}
     </>
   );
 }
@@ -155,14 +161,15 @@ export function AddStudentButton({ classes, feeTypes, months, defaultClass }: { 
   return (
     <>
       <Button variant="primary" icon="plus" onClick={show} aria-haspopup="dialog">{t("new")}</Button>
-      <Modal open={open} onClose={() => !busy && !uploading && setOpen(false)} busy={busy || uploading} drawer title={t("newTitle")} description={t("newSub")} initialFocus={`#${formId}-name`}
+      <Modal open={open} onClose={() => !busy && !uploading && setOpen(false)} busy={busy || uploading} form title={t("newTitle")} description={t("newSub")} initialFocus={`#${formId}-name`}
         footer={preview ? <><Button onClick={() => setPreview(null)} disabled={busy}>{t("back")}</Button>
           <Button variant="primary" type="submit" form={formId} loading={busy || uploading}>{t("confirmCreate", { count: preview.count })}</Button></>
           : <><Button onClick={() => setOpen(false)} disabled={busy || checking || uploading}>{tc("cancel")}</Button>
           <Button variant="primary" type="submit" form={formId} loading={busy || checking || uploading}>{past ? t("checkMonths") : t("create")}</Button></>}>
         <form id={formId} noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }} className="stack16">
           {res.error && <Notice tone="er">{res.error}</Notice>}
-          {preview ? <AdmissionPreviewView p={preview} name={v.name} locale={locale} thisMonth={ym(months.this)} /> : <>
+          {preview ? <AdmissionPreviewView p={preview} name={v.name} locale={locale} thisMonth={ym(months.this)} /> : <div className="fgrid">
+          <div className="fcol">
           <fieldset className="fl">
             <legend className="flb">{t("kind")}</legend>
             <div className="seg full" role="radiogroup" aria-label={t("kind")}>
@@ -175,6 +182,8 @@ export function AddStudentButton({ classes, feeTypes, months, defaultClass }: { 
             {existing && <p className="hint">{t("kindExistingHint")}</p>}
           </fieldset>
           <ProfileFields v={v} set={(p) => { setV({ ...v, ...p }); setPreview(null); }} f={f} formId={formId} />
+          </div>
+          <div className="fcol">
           <fieldset className="fl">
             <legend className="flb">{tm("optional")}</legend>
             <PhotoEditor key={photoKey} kind="student" onChange={setPhoto} disabled={busy || uploading} />
@@ -211,7 +220,8 @@ export function AddStudentButton({ classes, feeTypes, months, defaultClass }: { 
             </Select>
           </Field>
           <div className="infob" role="note"><Icon name="info" /><span>{past ? t("feesNotePast", { month: startMonth }) : existing ? t("existingNote", { month: startMonth }) : t("feesNote", { month: startMonth })}</span></div>
-          </>}
+          </div>
+          </div>}
         </form>
       </Modal>
     </>
@@ -266,13 +276,16 @@ export function EditStudentButton({ student }: { student: Who & ProfileValues })
   return (
     <>
       <Button icon="edit" onClick={() => { setV(init()); setRes({}); setOpen(true); }} aria-haspopup="dialog">{t("edit")}</Button>
-      <Modal open={open} onClose={() => !busy && setOpen(false)} busy={busy} drawer title={t("editTitle")} description={t("editSub")} initialFocus={`#${formId}-name`}
+      <Modal open={open} onClose={() => !busy && setOpen(false)} busy={busy} form title={t("editTitle")} description={t("editSub")} initialFocus={`#${formId}-name`}
         footer={<><Button onClick={() => setOpen(false)} disabled={busy}>{tc("cancel")}</Button>
           <Button variant="primary" type="submit" form={formId} loading={busy}>{t("save")}</Button></>}>
         <form id={formId} noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }} className="stack16">
           {res.error && <Notice tone="er">{res.error}</Notice>}
-          <ProfileFields v={v} set={(p) => setV({ ...v, ...p })} f={f} formId={formId} studentNo={student.studentNo} />
-          <div className="infob" role="note"><Icon name="info" /><span>{t("editNote")}</span></div>
+          <div className="fgrid">
+            <div className="fcol"><ProfileFields v={v} set={(p) => setV({ ...v, ...p })} f={f} formId={formId} studentNo={student.studentNo} part="id" /></div>
+            <div className="fcol"><ProfileFields v={v} set={(p) => setV({ ...v, ...p })} f={f} formId={formId} part="more" /></div>
+            <div className="infob full" role="note"><Icon name="info" /><span>{t("editNote")}</span></div>
+          </div>
         </form>
       </Modal>
     </>
