@@ -6,6 +6,7 @@ import { NewPasswordForm } from "@/components/auth/password-form";
 import { resetPassword } from "@/actions/password";
 import { requireSession } from "@/lib/auth";
 import { RECOVERY_COOKIE } from "@/lib/auth-links";
+import { whoLabel } from "@/lib/login-id";
 
 export async function generateMetadata() {
   const t = await getTranslations("password");
@@ -26,7 +27,7 @@ export default async function ResetPasswordPage() {
     );
   }
   return (
-    <AuthCard title={t("resetTitle")} subtitle={t("resetSubtitle", { email: me.email ?? "" })}>
+    <AuthCard title={t("resetTitle")} subtitle={t("resetSubtitle", { who: whoLabel(me) })}>
       <NewPasswordForm action={resetPassword} submitLabel={t("resetSubmit")} />
     </AuthCard>
   );

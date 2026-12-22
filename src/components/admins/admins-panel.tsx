@@ -13,8 +13,8 @@ import { useToast } from "@/components/ui/toast";
 import type { LinkType } from "@/lib/auth-links";
 import { LinkModal } from "./link-modal";
 
-export type AdminRow = { id: string; name: string; email: string | null; status: "pending" | "active" | "inactive" };
-type Shown = { link: string; email?: string; kind?: LinkType } | null;
+export type AdminRow = { id: string; name: string; loginId: string | null; email: string | null; status: "pending" | "active" | "inactive" };
+type Shown = { link: string; email?: string; loginId?: string; name?: string; kind?: LinkType } | null;
 
 /** Institution page → Admins: list with status, add admin, and one-time invite / reset links (Option A). */
 export function AdminsPanel({ institutionId, institutionName, admins, emailMode }: {
@@ -28,7 +28,7 @@ export function AdminsPanel({ institutionId, institutionName, admins, emailMode 
   const [addState, addRun, addPending] = useActionState<LinkActionResult, FormData>(addAdmin, {});
 
   useEffect(() => {
-    if (addState.link) { setAdding(false); setShown({ link: addState.link, email: addState.email, kind: addState.kind }); }
+    if (addState.link) { setAdding(false); setShown({ link: addState.link, email: addState.email, loginId: addState.loginId, name: addState.name, kind: addState.kind }); }
     else if (addState.emailed && addState.ok) { setAdding(false); toast.show({ tone: "ok", title: addState.ok }); }
   }, [addState, toast]);
 
@@ -38,7 +38,7 @@ export function AdminsPanel({ institutionId, institutionName, admins, emailMode 
     fd.set("userId", target.id);
     const r = await newAdminLink({}, fd);
     if (r.error) return r.error;
-    if (r.link) setShown({ link: r.link, email: r.email, kind: r.kind });
+    if (r.link) setShown({ link: r.link, email: r.email, loginId: r.loginId, name: r.name, kind: r.kind });
   };
 
   const chip = (s: AdminRow["status"]) =>
@@ -52,7 +52,7 @@ export function AdminsPanel({ institutionId, institutionName, admins, emailMode 
         ? <EmptyState icon="users" title={t("empty")} hint={t("emptyHint")} />
         : <div>{admins.map((a) => (
           <ListRow key={a.id} lead={<Avatar name={a.name} />} title={a.name}
-            meta={<>{a.email ?? "—"} · {chip(a.status)}</>}
+            meta={<><span className="mono">{a.loginId ?? "—"}</span>{a.email && <> · {a.email}</>} · {chip(a.status)}</>}
             end={a.status === "inactive" ? null
               : <Button size="sm" icon={a.status === "pending" ? "link" : "key"} onClick={() => setTarget(a)}>
                   {a.status === "pending" ? t("newInviteLink") : t("resetLink")}
@@ -65,7 +65,7 @@ export function AdminsPanel({ institutionId, institutionName, admins, emailMode 
         <form id="add-admin" action={addRun} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <input type="hidden" name="institutionId" value={institutionId} />
           <Field label={t("fullName")} required><Input name="fullName" autoComplete="off" maxLength={100} defaultValue={addState.values?.fullName} /></Field>
-          <Field label={t("email")} required><Input name="email" type="email" autoComplete="off" defaultValue={addState.values?.email} /></Field>
+          <Field label={t("email")} hint={t("emailHint")}><Input name="email" type="email" autoComplete="off" defaultValue={addState.values?.email} /></Field>
           {addState.error && <Notice tone="er">{addState.error}</Notice>}
         </form>
       </Modal>
@@ -75,7 +75,7 @@ export function AdminsPanel({ institutionId, institutionName, admins, emailMode 
         description={t("confirmBody", { name: target?.name ?? "" })}
         confirmLabel={t("makeLink")} />
 
-      <LinkModal link={shown?.link ?? null} email={shown?.email} kind={shown?.kind} onClose={() => setShown(null)} />
+      <LinkModal link={shown?.link ?? null} email={shown?.email} loginId={shown?.loginId} name={shown?.name} kind={shown?.kind} onClose={() => setShown(null)} />
     </Card>
   );
 }

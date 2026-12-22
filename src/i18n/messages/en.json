@@ -14,7 +14,9 @@
     "show": "Show",
     "appDescription": "College Management System — multi-institution fees and finance",
     "stagingBadge": "STAGING · test data",
-    "appFull": "College Management System"
+    "appFull": "College Management System",
+    "copied": "Copied",
+    "copyFailed": "Could not copy — select it and copy it yourself."
   },
   "language": {
     "label": "Language",
@@ -85,11 +87,17 @@
     "submit": "Sign in",
     "submitting": "Signing in…",
     "notConfigured": "Supabase is not configured. Copy .env.example to .env.local and fill in the values.",
-    "invalidCredentials": "Wrong email or password",
+    "invalidCredentials": "Wrong ID or password",
     "noProfile": "This account has no active profile",
     "noInstitution": "No active institution is linked to your account. Contact the Super Admin.",
     "inactive": "Your account has been deactivated. Contact the Super Admin.",
-    "forgotLink": "Forgot your password?"
+    "forgotLink": "Forgot your password?",
+    "loginId": "Admin ID",
+    "loginIdHint": "Your ID looks like A00101. Don’t know it? Ask the Super Admin.",
+    "tooManyAttempts": "Too many wrong attempts. Try again in 15 minutes.",
+    "loginSetup": "Sign-in is not fully set up on the server. Contact the Super Admin.",
+    "loginFailed": "Could not sign in right now. Try again in a moment.",
+    "loginIdPlaceholder": "A00101"
   },
   "validation": {
     "invalid": "Invalid input",
@@ -137,7 +145,8 @@
     "confirmSuper": "Confirm the Super admin invite first.",
     "institutionCodeNumber": "The number after the dash must be 001 to 099 (it starts every student ID).",
     "forMonth": "Pick the month this money is for",
-    "forMonthLater": "The month cannot be later than the month you paid in"
+    "forMonthLater": "The month cannot be later than the month you paid in",
+    "loginRequired": "Enter your admin ID"
   },
   "ui": {
     "pagination": "Pagination",
@@ -451,10 +460,10 @@
   },
   "password": {
     "setTitle": "Choose your password",
-    "setSubtitle": "{email} — choose a password for this account. You will sign in with it from now on.",
+    "setSubtitle": "{who} — choose a password for this account. You will sign in with your admin ID and this password.",
     "setSubmit": "Save password",
     "resetTitle": "New password",
-    "resetSubtitle": "{email} — choose a new password. All other devices will be signed out.",
+    "resetSubtitle": "{who} — choose a new password. All other devices will be signed out.",
     "resetSubmit": "Change password",
     "newPassword": "New password",
     "confirmPassword": "Type it again",
@@ -574,7 +583,7 @@
     "addTitle": "New admin",
     "addHint": "This admin can only ever see {name}.",
     "fullName": "Full name",
-    "email": "Email",
+    "email": "Email (optional, for contact)",
     "cancel": "Cancel",
     "addAndLink": "Add and create link",
     "addAndEmail": "Add and send email",
@@ -591,7 +600,7 @@
     "makeLink": "Create link",
     "inviteLinkTitle": "Invite link",
     "resetLinkTitle": "Password reset link",
-    "linkFor": "For {email}. This link is shown only now — copy it and send it straight to the admin (e.g. on WhatsApp).",
+    "linkFor": "For {who}. This link is shown only now — copy it and send it straight to the admin (e.g. on WhatsApp).",
     "linkLabel": "Link",
     "linkExpiry": "Works for 24 hours, and only once.",
     "linkWarning": "Whoever has this link can get into this account. Send it only to the admin directly; never in a group or in public.",
@@ -599,7 +608,7 @@
     "copied": "Link copied",
     "copyFailed": "Could not copy — select the link and copy it yourself.",
     "done": "Done",
-    "added": "{email} added.",
+    "added": "{who} added.",
     "emailed": "{email} added and an invitation email sent.",
     "linkReady": "Link created.",
     "siteUrlMissing": "NEXT_PUBLIC_SITE_URL is missing or wrong (must be http/https). Links cannot be created until it is fixed.",
@@ -609,7 +618,13 @@
     "addFailed": "The admin could not be added; nothing was saved.",
     "auditFailed": "The link was made but could not be written to the audit log, so it is not shown. Try “new link” again.",
     "notAnAdmin": "This person is not an institution admin.",
-    "inactiveAdmin": "Links are not made for inactive admins."
+    "inactiveAdmin": "Links are not made for inactive admins.",
+    "loginIdLabel": "Admin ID (for sign-in)",
+    "loginIdNote": "The admin signs in with this ID and the password they choose through the link. Send them both. The ID never changes; you can see it any time in Admin management.",
+    "copyId": "Copy ID",
+    "idCopied": "ID copied",
+    "copyIdAria": "Copy admin ID {id}",
+    "emailHint": "Not needed to sign in. Leave empty if the admin has no email."
   },
   "forgot": {
     "title": "Forgot your password",
@@ -626,7 +641,7 @@
   },
   "security": {
     "pageTitle": "Settings · Security",
-    "pageSub": "{email} — password and sign-in sessions. Other settings come later.",
+    "pageSub": "{who} — password and sign-in sessions. Other settings come later.",
     "title": "Security",
     "password": "Password",
     "lastChanged": "Last changed: {when}",
@@ -2606,7 +2621,7 @@
     },
     "searchAria": "Search admins",
     "search": "Search",
-    "searchPh": "Name or email",
+    "searchPh": "Name, admin ID (A00101) or email",
     "searchButton": "Search",
     "clear": "Clear",
     "noMatch": "No admin matches",
@@ -2752,10 +2767,10 @@
   },
   "profile": {
     "title": "My profile",
-    "sub": "Your name and sign-in email.",
+    "sub": "Your name, admin ID and contact email.",
     "fullName": "Full name",
     "email": "Email",
-    "emailHint": "Your sign-in email. It cannot be changed here.",
+    "emailHint": "Contact email (not needed to sign in). It cannot be changed here.",
     "change": "Change name",
     "changeAria": "Change your name",
     "dialogTitle": "Change your name",
@@ -2768,7 +2783,11 @@
       "noChange": "This is already your name.",
       "forbidden": "You cannot change this name.",
       "failed": "The name could not be changed. Please try again."
-    }
+    },
+    "loginId": "Admin ID",
+    "loginIdHint": "You sign in with this ID. It never changes.",
+    "copyId": "Copy",
+    "copyIdAria": "Copy your admin ID"
   },
   "instEdit": {
     "open": "Edit info",

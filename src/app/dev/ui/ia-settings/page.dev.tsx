@@ -67,7 +67,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       user={{ name: "Kamal Hossain", role: "Institution Admin", email: "admin@example.com", avatar: on ? samplePic(150) : null }}>
       <SchoolSettingsView data={data} locale={(await getLocale()) as Locale}
         media={{ instName: "Dhaka Management College", logo: on ? samplePic(245, "logo") : null, userName: "Kamal Hossain", avatar: on ? samplePic(150) : null }}
-        me={{ name: "Kamal Hossain", email: "admin@example.com" }} info={sp.info === "empty" ? INFO_EMPTY : INFO} />
+        me={{ name: "Kamal Hossain", email: null, loginId: "A00101" }} info={sp.info === "empty" ? INFO_EMPTY : INFO} />
     </InstitutionShell></NavPathOverride>
   );
 }

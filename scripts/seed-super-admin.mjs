@@ -11,6 +11,7 @@ const sb = createClient(url, key, { auth: { persistSession: false } });
 const password = randomBytes(12).toString("base64url");
 const { data, error } = await sb.auth.admin.createUser({ email, password, email_confirm: true });
 if (error) { console.error(error.message); process.exit(1); }
-const { error: e2 } = await sb.from("profiles").insert({ id: data.user.id, full_name: fullName, role: "super_admin" });
+// Migration 037 assigns the admin ID (S01, S02, …) as the row is written.
+const { data: p, error: e2 } = await sb.from("profiles").insert({ id: data.user.id, full_name: fullName, role: "super_admin" }).select("login_id").single();
 if (e2) { console.error(e2.message); process.exit(1); }
-console.log(`Super Admin created.\nEmail: ${email}\nTemporary password: ${password}\nYou will be asked to choose your own password at first sign-in.`);
+console.log(`Super Admin created.\nAdmin ID (sign in with this): ${p.login_id}\nEmail: ${email}\nTemporary password: ${password}\nYou will be asked to choose your own password at first sign-in.`);

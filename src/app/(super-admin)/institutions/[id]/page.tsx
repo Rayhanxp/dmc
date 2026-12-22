@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { contactEmail } from "@/lib/login-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { AdminRow } from "@/components/admins/admins-panel";
 import { INST_TABS, InstitutionDetailView, type InstTabData } from "@/components/institutions/institution-detail-view";
@@ -56,14 +57,14 @@ export default async function InstitutionDetail({ params, searchParams }: {
       const q = paySchema.parse(sp);
       return { tab, ...q, ...(await loadInstitutionPayments(sb, id, q.status, q.page)) };
     }
-    const r = await sb.from("institution_admins").select("user_id, profiles(full_name, is_active, password_set_at)").eq("institution_id", id);
+    const r = await sb.from("institution_admins").select("user_id, profiles(full_name, login_id, is_active, password_set_at)").eq("institution_id", id);
     if (r.error) throw new Error(`admin lookup failed: ${r.error.message}`);
     // Emails live in auth.users, which only the service role can read (server only; the layout checked the role).
     const admin = createAdminClient();
     const admins: AdminRow[] = await Promise.all((r.data ?? []).map(async (x) => {
-      const p = x.profiles as unknown as { full_name: string; is_active: boolean; password_set_at: string | null };
+      const p = x.profiles as unknown as { full_name: string; login_id: string | null; is_active: boolean; password_set_at: string | null };
       const { data } = await admin.auth.admin.getUserById(x.user_id);
-      return { id: x.user_id, name: p.full_name, email: data.user?.email ?? null,
+      return { id: x.user_id, name: p.full_name, loginId: p.login_id, email: contactEmail(data.user?.email),
         status: !p.is_active ? "inactive" : p.password_set_at ? "active" : "pending" } satisfies AdminRow;
     }));
     admins.sort((a, b) => a.name.localeCompare(b.name));

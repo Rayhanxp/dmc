@@ -1279,3 +1279,10 @@ tr.fe-voided > td, tr.fe-voided > th { background: var(--sf2); }
 .st-tbl .t th:first-child, .st-tbl .t td:first-child { padding-left: 18px; }
 .st-tbl .t td { font-size: 13px; }
 .st-tbl .t th { white-space: normal; line-height: 1.25; }
+
+/* 6g: admin login ID — shown once with the invite link, and in Admin management / Settings */
+.lm-id { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--sf2); border: 1px solid var(--bd); }
+.lm-id > div { display: flex; flex-direction: column; gap: 2px; }
+.lm-idv { font-size: 22px; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.am-id { font-weight: 600; color: var(--tx); letter-spacing: .02em; }
+.ro-id { display: flex; gap: 8px; align-items: center; } .ro-id > .in { flex: 1; min-width: 0; }

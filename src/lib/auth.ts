@@ -6,7 +6,10 @@ import { createClient } from "@/lib/supabase/server";
 export type Role = "super_admin" | "institution_admin";
 export type SessionProfile = {
   id: string;
+  /** The Auth email: a real one, or the hidden synthetic one (6g). Never show it directly: use contactEmail(). */
   email: string | undefined;
+  /** Sign-in ID (037): A00101 / S01. */
+  loginId: string | null;
   fullName: string;
   role: Role;
   institutionId: string | null;
@@ -27,7 +30,7 @@ const loadSession = cache(async (): Promise<Session> => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { kind: "none" };
   const { data: profile, error } = await supabase
-    .from("profiles").select("full_name, role, is_active, preferred_language, password_set_at, avatar_path, avatar_thumb_path").eq("id", user.id).maybeSingle();
+    .from("profiles").select("full_name, login_id, role, is_active, preferred_language, password_set_at, avatar_path, avatar_thumb_path").eq("id", user.id).maybeSingle();
   // A failed query (e.g. migration 012 not applied yet) must surface, not quietly sign the user out as "inactive".
   if (error) throw new Error(`profile lookup failed: ${error.message}`);
   if (!profile || !profile.is_active) return { kind: "inactive" };
@@ -37,7 +40,7 @@ const loadSession = cache(async (): Promise<Session> => {
     const { data } = await supabase.rpc("my_institution_id");
     institutionId = (data as string | null) ?? null;
   }
-  return { kind: "ok", profile: { id: user.id, email: user.email, fullName: profile.full_name, role: profile.role as Role, institutionId, preferredLanguage: profile.preferred_language ?? null, passwordSetAt: profile.password_set_at ?? null,
+  return { kind: "ok", profile: { id: user.id, email: user.email, loginId: profile.login_id ?? null, fullName: profile.full_name, role: profile.role as Role, institutionId, preferredLanguage: profile.preferred_language ?? null, passwordSetAt: profile.password_set_at ?? null,
     avatarPath: profile.avatar_path ?? null, avatarThumbPath: profile.avatar_thumb_path ?? null } };
 });
 

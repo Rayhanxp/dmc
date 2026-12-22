@@ -67,7 +67,7 @@ async function setPasswords({ db, env, local, which }) {
   let failed = 0;
   for (const email of targets) {
     const id = users[email];
-    const linked = id && (await db.query(`select 1 from profiles where id = $1`, [id])).rows[0];
+    const linked = id && (await db.query(`select login_id from profiles where id = $1`, [id])).rows[0];
     if (!linked) { console.error(`  ${email}: no demo account yet (run --demo --confirm first)`); failed++; continue; }
     const { error } = await admin.auth.admin.updateUserById(id, { password: pw });
     if (error) { console.error(`  ${email}: ${error.message}`); failed++; continue; }
@@ -77,7 +77,7 @@ async function setPasswords({ db, env, local, which }) {
     const mark = await user.rpc("mark_password_set", { p_kind: "set" });
     await user.auth.signOut();
     if (mark.error) { console.error(`  ${email}: password set, mark_password_set failed: ${mark.error.message}`); failed++; continue; }
-    console.log(`  ${email}: password set, sign-in ok`);
+    console.log(`  ${email}: password set, sign-in ok — admin ID ${linked.login_id ?? "(none: migration 037 not applied)"}`);
   }
   return failed ? 1 : 0;
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { contactEmail } from "@/lib/login-id";
 import { formatStudentNo } from "@/lib/student-no";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sumMoney } from "@/lib/money";
@@ -137,7 +138,7 @@ export async function loadSaFinance(sb: SupabaseClient, p: SaFinanceParams): Pro
 // ───────── 4. Admin management ─────────
 export type AdminStatus = "active" | "invited" | "inactive";
 export type AdminListRow = {
-  id: string; name: string; role: "super_admin" | "institution_admin"; email: string | null; status: AdminStatus; reason: string | null;
+  id: string; name: string; loginId: string | null; role: "super_admin" | "institution_admin"; email: string | null; status: AdminStatus; reason: string | null;
   institution: { id: string; code: string; name: string; name_bn: string | null } | null; lastSignInAt: string | null; avatar: string | null;
 };
 export type AdminList = { rows: AdminListRow[]; total: number; counts: Record<AdminTab, number>; institutions: InstitutionOption[] };
@@ -149,14 +150,14 @@ export async function loadAdmins(sb: SupabaseClient, p: AdminParams): Promise<Ad
     sb.rpc("admin_list", { p_tab: p.tab, p_q: p.q, p_limit: ADMIN_PAGE, p_offset: (p.page - 1) * ADMIN_PAGE }),
     institutionOptions(sb),
   ]);
-  type R = { id: string; full_name: string; role: AdminListRow["role"]; email: string | null; status: AdminStatus; status_reason: string | null;
+  type R = { id: string; login_id: string | null; full_name: string; role: AdminListRow["role"]; email: string | null; status: AdminStatus; status_reason: string | null;
     institution_id: string | null; institution_code: string | null; institution_name: string | null; institution_name_bn: string | null;
     avatar_thumb_path: string | null; last_sign_in_at: string | null; total: number };
   const d = must<{ rows?: R[]; counts?: Partial<Record<AdminTab, number>> }>(list, "admin_list");
   const rows = d.rows ?? [];
   const urls = await signMedia(sb, rows.map((r) => r.avatar_thumb_path));
   return {
-    rows: rows.map((r) => ({ id: r.id, name: r.full_name, role: r.role, email: r.email, status: r.status, reason: r.status_reason,
+    rows: rows.map((r) => ({ id: r.id, name: r.full_name, loginId: r.login_id ?? null, role: r.role, email: contactEmail(r.email), status: r.status, reason: r.status_reason,
       institution: r.institution_id ? { id: r.institution_id, code: r.institution_code ?? "", name: r.institution_name ?? "", name_bn: r.institution_name_bn } : null,
       lastSignInAt: r.last_sign_in_at, avatar: r.avatar_thumb_path ? urls[r.avatar_thumb_path] ?? null : null })),
     total: Number(rows[0]?.total ?? 0),

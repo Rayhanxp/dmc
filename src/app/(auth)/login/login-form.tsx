@@ -11,8 +11,9 @@ export function LoginForm({ notice }: { notice?: string }) {
   const msg = state.error ?? notice;
   return (
     <form action={action} className="auth-f">
-      <Field label={t("email")} required>
-        <Input name="email" type="email" autoComplete="email" />
+      <Field label={t("loginId")} hint={t("loginIdHint")} required>
+        <Input name="login" type="text" autoComplete="username" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+          placeholder={t("loginIdPlaceholder")} className="mono" />
       </Field>
       <Field label={t("password")} required>
         <Input name="password" type="password" autoComplete="current-password" />

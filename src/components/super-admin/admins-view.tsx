@@ -50,7 +50,7 @@ export function AdminsView({ d, p, meId, today, locale, emailMode }: {
   const actions = (r: AdminListRow) => (r.id === meId ? <span className="hint nw">{t("you")}</span>
     : <AdminRowActions a={{ id: r.id, name: r.name, status: r.status, role: r.role }} />);
   const who = (r: AdminListRow) => (
-    <div className="st-who"><Avatar name={r.name} src={r.avatar} /><div><b>{r.name}</b><div className="hint">{r.email ?? "—"}</div></div></div>);
+    <div className="st-who"><Avatar name={r.name} src={r.avatar} /><div><b>{r.name}</b><div className="hint"><span className="mono am-id">{r.loginId ?? "—"}</span>{r.email && <> · {r.email}</>}</div></div></div>);
 
   return (
     <>
@@ -88,7 +88,7 @@ export function AdminsView({ d, p, meId, today, locale, emailMode }: {
               ]}
               mobile={(r) => (
                 <ListRow lead={<Avatar name={r.name} size="lg" src={r.avatar} />} title={r.name}
-                  meta={<>{r.email ?? "—"}<div className="hint">{r.role === "super_admin" ? t("role.super") : `${t("role.institution")} · ${r.institution?.code ?? "—"}`} · {seen(r)}</div>
+                  meta={<><span className="mono am-id">{r.loginId ?? "—"}</span>{r.email && <> · {r.email}</>}<div className="hint">{r.role === "super_admin" ? t("role.super") : `${t("role.institution")} · ${r.institution?.code ?? "—"}`} · {seen(r)}</div>
                     <div className="am-m-acts">{status(r)}{actions(r)}</div></>} />
               )} />
             <Pagination page={p.page} pageCount={pageCount} total={d.total} basePath={BASE} params={adminQuery(p)} />
