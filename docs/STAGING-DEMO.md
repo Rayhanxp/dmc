@@ -95,6 +95,9 @@ npm run staging:seed -- --demo --confirm
 | Institution Admin — MDP-092 Meghna Demo Polytechnic | `demo.meghna@example.com` |
 | Institution Admin — KDC-093 Karnaphuli Demo School & College | `demo.karnaphuli@example.com` |
 
+6g থেকে প্রত্যেক demo account-এর একটা Admin ID-ও আছে (migration 037 নিজে দেয়; demo Super Admin সাধারণত `S0x`,
+প্রতিষ্ঠানের admin `A09101`, `A09201`, `A09301`)। `--demo-password` শেষে প্রতিটা account-এর ID print করে; লগইন পাতায় সেটা দিয়ে ঢুকুন।
+
 এগুলো আপনার আসল account থেকে আলাদা। Script এই ৪টা ছাড়া অন্য কোনো email-এর password ছোঁয় না। Password আপনি নিজে টাইপ করবেন;
 এটা screen-এ দেখা যায় না, কোথাও print বা file-এ লেখা হয় না:
 

@@ -27,8 +27,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const cms = on ? samplePic(205, "logo") : null;
   return (
     <NavPathOverride path="/settings"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0)} institutionCount={5} cmsLogo={cms}
-      user={{ name: "Super Admin", role: "Platform owner", email: "owner@example.com", avatar: on ? samplePic(30) : null }}>
-      <SettingsView name="Super Admin" email="owner@example.com" lastChanged="2 Nov 2026"
+      user={{ name: "Super Admin", role: "Platform owner", email: "S01 · owner@example.com", avatar: on ? samplePic(30) : null }}>
+      <SettingsView name="Super Admin" email="owner@example.com" loginId="S01" lastChanged="2 Nov 2026"
         audit={sp.v === "none" ? [] : AUDIT} locale={(await getLocale()) as Locale} avatar={on ? samplePic(30) : null} platformLogo={cms} />
     </SuperAdminShell></NavPathOverride>
   );

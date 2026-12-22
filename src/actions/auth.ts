@@ -8,6 +8,11 @@ import { loginSchema } from "@/lib/validators/auth";
 import { LOCALE_COOKIE, isLocale } from "@/i18n/config";
 import { branded, type ActionResult } from "@/i18n/msg";
 import { zodMessage } from "@/i18n/zod";
+import { loginPrepare, loginRecord, LoginSetupError } from "@/lib/login-guard";
+import { isEmailLogin, normalizeLogin, SYNTHETIC_EMAIL_DOMAIN } from "@/lib/login-id";
+
+/** Signed in with when the ID has no active account: never exists, so Supabase answers "invalid credentials". */
+const NO_SUCH_ACCOUNT = `no-such-account@${SYNTHETIC_EMAIL_DOMAIN}`;
 
 export type LoginState = ActionResult;
 
@@ -18,9 +23,28 @@ export async function login(_: LoginState, formData: FormData): Promise<LoginSta
   }
   const parsed = loginSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: await zodMessage(parsed.error) };
+  const login = normalizeLogin(parsed.data.login);
+  // Email sign-in stays on during the transition; AUTH_LOGIN_EMAIL=off turns it off without a code change.
+  if (isEmailLogin(login) && process.env.AUTH_LOGIN_EMAIL === "off") return { error: t("invalidCredentials") };
+
+  let prep;
+  try {
+    prep = await loginPrepare(login);
+  } catch (e) {
+    console.error(e instanceof LoginSetupError ? e.message : `login lookup failed: ${(e as Error).message}`);
+    return { error: t(e instanceof LoginSetupError ? "loginSetup" : "loginFailed") };
+  }
+  if (!prep.allowed) return { error: t("tooManyAttempts") };
+
+  // Unknown ID, deactivated admin, wrong password: the same call and the same answer (no hint which one it was).
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return { error: t("invalidCredentials") };
+  const { error } = await supabase.auth.signInWithPassword({ email: prep.email ?? NO_SUCH_ACCOUNT, password: parsed.data.password });
+  await loginRecord(login, prep.ipHash, !error);
+  if (error) {
+    if (error.status === 429) return { error: t("tooManyAttempts") };
+    if (error.status !== 400) console.error("sign-in error:", error.status, error.code ?? "");
+    return { error: t("invalidCredentials") };
+  }
   const profile = await getSessionProfile();
   if (!profile) {
     await supabase.auth.signOut();

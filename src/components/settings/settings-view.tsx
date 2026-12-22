@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ButtonLink } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { PageHeader } from "@/components/ui/feedback";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { DataTable, ListRow } from "@/components/ui/table";
@@ -21,8 +22,8 @@ export type AuditPreviewRow = {
  * security (password, sessions; two-step verification shown as "Soon"), the fixed platform defaults, and the newest
  * audit entries. Receipts, notifications and the remittance-document rule wait for Phase 7. Pure view.
  */
-export function SettingsView({ name, email, lastChanged, audit, locale, avatar = null, platformLogo = null }: {
-  name: string; email: string | null; lastChanged: string | null; audit: AuditPreviewRow[]; locale: Locale;
+export function SettingsView({ name, email, loginId, lastChanged, audit, locale, avatar = null, platformLogo = null }: {
+  name: string; email: string | null; loginId: string | null; lastChanged: string | null; audit: AuditPreviewRow[]; locale: Locale;
   /** own profile picture (signed thumbnail URL, from the layout's cached call) */ avatar?: string | null;
   /** 033: the CMS logo (signed URL, same cached call) */ platformLogo?: string | null;
 }) {
@@ -52,6 +53,10 @@ export function SettingsView({ name, email, lastChanged, audit, locale, avatar =
             <div className="fgrid">
               <div className="fl"><span className="flb">{t("fullName")}</span>
                 <div className="in ro">{name}</div><div className="ro-edit"><NameButton name={name} /></div></div>
+<div className="fl"><span className="flb">{tp("loginId")}</span>
+                <div className="ro-id"><div className="in ro mono am-id">{loginId ?? "—"}</div>
+                  {loginId && <CopyButton value={loginId} label={tp("copyId")} ariaLabel={tp("copyIdAria")} />}</div>
+                <span className="hint">{tp("loginIdHint")}</span></div>
               {ro(t("email"), email ?? "—", tp("emailHint"))}
               {ro(t("role"), t("roleValue"), t("roleHint"))}
               <div className="fl"><span className="flb">{t("language")}</span><div><LanguageToggle /></div><span className="hint">{t("languageHint")}</span></div>

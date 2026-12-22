@@ -25,7 +25,7 @@ const sb = createClient(url, key, { auth: { persistSession: false, autoRefreshTo
 const { data, error } = await sb.auth.admin.generateLink({ type: "recovery", email });
 if (error || !data.user || !data.properties?.hashed_token) { console.error("generateLink failed:", error?.code, error?.message); process.exit(1); }
 
-const { data: profile } = await sb.from("profiles").select("role, is_active").eq("id", data.user.id).maybeSingle();
+const { data: profile } = await sb.from("profiles").select("role, is_active, login_id").eq("id", data.user.id).maybeSingle();
 if (!profile) console.warn("Warning: this account has no profile, so it cannot use the app even after a reset.");
 else if (!profile.is_active) console.warn("Warning: this account is deactivated; a new password will not let it in.");
 
@@ -34,4 +34,4 @@ const { error: aErr } = await sb.from("audit_logs").insert({
 });
 if (aErr) { console.error("Audit write failed — not printing the link:", aErr.message); process.exit(1); }
 
-console.log(`\nRole: ${profile?.role ?? "none"}\nOne-time link (24 h). Open it in a browser and press Continue:\n\n${confirmUrl(site, data.properties.hashed_token, "recovery")}\n`);
+console.log(`\nRole: ${profile?.role ?? "none"}   Admin ID (sign-in): ${profile?.login_id ?? "—"}\nOne-time link (24 h). Open it in a browser and press Continue:\n\n${confirmUrl(site, data.properties.hashed_token, "recovery")}\n`);

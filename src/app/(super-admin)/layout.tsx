@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SuperAdminShell } from "@/components/shell/app-shell";
 import { superAdminNav } from "@/components/shell/nav-config";
 import { shellMedia } from "@/lib/media/shell";
+import { whoLabel } from "@/lib/login-id";
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const me = await requireRole("super_admin");
@@ -17,7 +18,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   ]);
   return (
     <SuperAdminShell {...superAdminNav(tNav, pending ?? 0)} institutionCount={institutions ?? 0}
-      user={{ name: me.fullName, role: t("roleSuperAdmin"), email: me.email, avatar: urls.avatar }} cmsLogo={urls.platform}>
+      user={{ name: me.fullName, role: t("roleSuperAdmin"), email: whoLabel(me), avatar: urls.avatar }} cmsLogo={urls.platform}>
       {children}
     </SuperAdminShell>
   );

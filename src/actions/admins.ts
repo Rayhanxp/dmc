@@ -25,9 +25,9 @@ export async function inviteAdmin(_: LinkActionResult, fd: FormData): Promise<Li
   if (!r.ok) return { error: await createAdminError(r), values };
   revalidatePath("/admins");
   if (institutionId) revalidatePath(`/institutions/${institutionId}`);
-  if (r.emailed) return { ok: t("emailed", { email }), emailed: true, email };
+  if (r.emailed) return { ok: t("emailed", { email: email ?? "" }), emailed: true, email, loginId: r.loginId ?? undefined };
   if (!(await logLink(await createClient(), r.userId, "invite"))) return { error: t("auditFailed") };
-  return { ok: t("added", { email }), link: r.link, email, kind: "invite" };
+  return { ok: t("added", { who: r.loginId ?? fullName }), link: r.link, email, loginId: r.loginId ?? undefined, name: fullName, kind: "invite" };
 }
 
 export type ActiveResult = ActionResult & { warning?: Msg };

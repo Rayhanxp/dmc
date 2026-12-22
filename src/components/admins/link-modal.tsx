@@ -11,14 +11,16 @@ import type { LinkType } from "@/lib/auth-links";
  * Shows a freshly made invite / reset link ONCE. It lives only in this component's state: closing the modal
  * forgets it, and it is never stored on the server. A lost link is replaced by making a new one.
  */
-export function LinkModal({ link, email, kind, onClose }: { link: string | null; email?: string; kind?: LinkType; onClose: () => void }) {
+export function LinkModal({ link, email, loginId, name, kind, onClose }: {
+  link: string | null; email?: string; loginId?: string; name?: string; kind?: LinkType; onClose: () => void;
+}) {
   const t = useTranslations("admins");
   const toast = useToast();
-  const copy = async () => {
-    if (!link) return;
+  const copy = async (text: string | null | undefined, done: string) => {
+    if (!text) return;
     try {
-      await navigator.clipboard.writeText(link);
-      toast.show({ tone: "ok", title: t("copied") });
+      await navigator.clipboard.writeText(text);
+      toast.show({ tone: "ok", title: done });
     } catch {
       // Clipboard can be blocked (permissions, non-HTTPS): the field is selectable, so say how to copy by hand.
       toast.show({ tone: "er", title: t("copyFailed") });
@@ -27,9 +29,17 @@ export function LinkModal({ link, email, kind, onClose }: { link: string | null;
   return (
     <Modal open={!!link} onClose={onClose} wide icon="key" tone="pr"
       title={kind === "recovery" ? t("resetLinkTitle") : t("inviteLinkTitle")}
-      description={t("linkFor", { email: email ?? "" })}
-      footer={<><Button onClick={onClose}>{t("done")}</Button><Button variant="primary" icon="copy" onClick={copy}>{t("copy")}</Button></>}>
+      description={t("linkFor", { who: [name, email].filter(Boolean).join(" · ") || loginId || "" })}
+      footer={<><Button onClick={onClose}>{t("done")}</Button>
+        <Button variant="primary" icon="copy" onClick={() => copy(link, t("copied"))}>{t("copy")}</Button></>}>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {loginId && (
+          <div className="lm-id">
+            <div><span className="hint">{t("loginIdLabel")}</span><b className="lm-idv mono">{loginId}</b></div>
+            <Button size="sm" icon="copy" onClick={() => copy(loginId, t("idCopied"))} aria-label={t("copyIdAria", { id: loginId })}>{t("copyId")}</Button>
+          </div>
+        )}
+        {loginId && <span className="hint">{t("loginIdNote")}</span>}
         <Input readOnly value={link ?? ""} aria-label={t("linkLabel")} onFocus={(e) => e.currentTarget.select()} className="mono" />
         <span className="hint">{t("linkExpiry")}</span>
         <Notice tone="wn">{t("linkWarning")}</Notice>

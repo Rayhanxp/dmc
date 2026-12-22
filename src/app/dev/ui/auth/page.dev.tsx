@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
       <p className="auth-alt"><Link href="/login">{tl("backToLogin")}</Link></p>
     </AuthCard>);
   if (v === "set") return (
-    <AuthCard title={tp("setTitle")} subtitle={tp("setSubtitle", { email: "nasrin@example.com" })}>
+    <AuthCard title={tp("setTitle")} subtitle={tp("setSubtitle", { who: "A00102" })}>
       <NewPasswordForm action={noop} submitLabel={tp("setSubmit")} />
     </AuthCard>);
   if (v === "forgot") return (
@@ -39,7 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
     <SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0, "/dev/ui/auth")} institutionCount={5}
       user={{ name: "Super Admin", role: "Super Admin", email: "owner@example.com" }}>
       {v === "security"
-        ? <div style={{ display: "flex", flexDirection: "column", gap: 18, maxWidth: 760 }}><PageHeader title={ts("pageTitle")} sub={ts("pageSub", { email: "owner@example.com" })} /><SecurityPreview /></div>
+        ? <div style={{ display: "flex", flexDirection: "column", gap: 18, maxWidth: 760 }}><PageHeader title={ts("pageTitle")} sub={ts("pageSub", { who: "S01 · owner@example.com" })} /><SecurityPreview /></div>
         : <div style={{ display: "flex", flexDirection: "column", gap: 18, maxWidth: 860 }}>
             <PageHeader title="Dhaka Management College" sub="DMC-001 · Motijheel, Dhaka" />
             <AdminsPreview showLink={v === "link"} />

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Chip } from "@/components/ui/chip";
 import { PageHeader } from "@/components/ui/feedback";
 import { DataTable, ListRow } from "@/components/ui/table";
@@ -25,7 +26,7 @@ import type { InstitutionShell } from "@/lib/media/shell";
 export function SchoolSettingsView({ data, locale, media, me, info }: { data: SchoolSettings; locale: Locale;
   /** Logo and own profile picture (media PR): signed URLs from the layout's cached call, so no extra query here. */
   media?: { instName: string; logo: string | null; userName: string; avatar: string | null };
-  /** 6d: own name and sign-in email (from the cached session). */ me?: { name: string; email: string | null };
+  /** 6d: own name; 6g: admin ID + contact email (from the cached session). */ me?: { name: string; email: string | null; loginId: string | null };
   /** 6d: the institution's info, read-only (the layout's cached row). */ info?: InstitutionShell | null }) {
   const t = useTranslations("school.settings");
   const tm = useTranslations("media");
@@ -132,7 +133,11 @@ export function SchoolSettingsView({ data, locale, media, me, info }: { data: Sc
               <div className="fgrid">
                 <div className="fl"><span className="flb">{tp("fullName")}</span>
                   <div className="in ro">{me.name}</div><div className="ro-edit"><NameButton name={me.name} /></div></div>
-                <div className="fl"><span className="flb">{tp("email")}</span><div className="in ro">{me.email ?? "—"}</div>
+                <div className="fl"><span className="flb">{tp("loginId")}</span>
+                <div className="ro-id"><div className="in ro mono am-id">{me.loginId ?? "—"}</div>
+                  {me.loginId && <CopyButton value={me.loginId} label={tp("copyId")} ariaLabel={tp("copyIdAria")} />}</div>
+                <span className="hint">{tp("loginIdHint")}</span></div>
+              <div className="fl"><span className="flb">{tp("email")}</span><div className="in ro">{me.email ?? "—"}</div>
                   <span className="hint">{tp("emailHint")}</span></div>
               </div>
             </section>

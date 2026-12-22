@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
 import { generateAuthLink } from "@/lib/auth-link-server";
+import { contactEmail } from "@/lib/login-id";
 import { createAdminAccount, createAdminError, linkError, logLink as logAuthLink } from "@/lib/admin-invite";
 import type { LinkType } from "@/lib/auth-links";
 import { adminTargetSchema, institutionInfoSchema, institutionSchema, institutionStatusSchema, inviteAdminSchema } from "@/lib/validators/institution";
@@ -69,7 +70,9 @@ export async function changeInstitutionStatus(input: { id: string; status: "acti
 }
 
 /** Result of an admin-link action. `link` is shown once and never stored. */
-export type LinkActionResult = ActionResult & { link?: string; email?: string; kind?: LinkType; emailed?: boolean; values?: { fullName: string; email: string } };
+/** email = the admin's contact email (never the hidden synthetic one); loginId = the ID they sign in with (6g). */
+export type LinkActionResult = ActionResult & { link?: string; email?: string; loginId?: string; name?: string; kind?: LinkType; emailed?: boolean;
+  values?: { fullName: string; email: string } };
 
 /** Audited before the link is shown (no audit row → no link). */
 const logLink = async (userId: string, kind: LinkType) => logAuthLink(await createClient(), userId, kind);
@@ -92,9 +95,9 @@ async function addAdminStep(_: LinkActionResult, fd: FormData): Promise<LinkActi
   if (!r.ok) return { error: await createAdminError(r) };
   revalidatePath(`/institutions/${institutionId}`);
   revalidatePath("/admins");
-  if (r.emailed) return { ok: t("emailed", { email }), emailed: true, email };
+  if (r.emailed) return { ok: t("emailed", { email: email ?? "" }), emailed: true, email, loginId: r.loginId ?? undefined };
   if (!(await logLink(r.userId, "invite"))) return { error: t("auditFailed") };
-  return { ok: t("added", { email }), link: r.link, email, kind: "invite" };
+  return { ok: t("added", { who: r.loginId ?? fullName }), link: r.link, email, loginId: r.loginId ?? undefined, name: fullName, kind: "invite" };
 }
 
 /**
@@ -113,7 +116,7 @@ export async function newAdminLink(_: LinkActionResult, fd: FormData): Promise<L
 
   const supabase = await createClient();
   const { data: target, error: pErr } = await supabase.from("profiles")
-    .select("role, is_active, password_set_at, institution_admins(institution_id)").eq("id", userId).maybeSingle();
+    .select("role, is_active, password_set_at, login_id, full_name, institution_admins(institution_id)").eq("id", userId).maybeSingle();
   if (pErr) throw new Error(`profile lookup failed: ${pErr.message}`);
   if (!target || (target.role !== "institution_admin" && target.role !== "super_admin") || userId === me.id) return { error: t("notAnAdmin") };
   if (!target.is_active) return { error: t("inactiveAdmin") };
@@ -129,7 +132,8 @@ export async function newAdminLink(_: LinkActionResult, fd: FormData): Promise<L
   const inst = (target.institution_admins as unknown as { institution_id: string } | null)?.institution_id;
   if (inst) revalidatePath(`/institutions/${inst}`);
   revalidatePath("/admins");
-  return { ok: t("linkReady"), link: r.url, email: u.user.email, kind };
+  return { ok: t("linkReady"), link: r.url, email: contactEmail(u.user.email) ?? undefined, loginId: target.login_id ?? undefined,
+    name: target.full_name, kind };
 }
 
 const INFO_ERRORS: Record<string, [field: string | null, key: string]> = {

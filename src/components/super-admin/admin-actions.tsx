@@ -12,7 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { LinkModal } from "@/components/admins/link-modal";
 import type { LinkType } from "@/lib/auth-links";
 
-type Shown = { link: string; email?: string; kind?: LinkType } | null;
+type Shown = { link: string; email?: string; loginId?: string; name?: string; kind?: LinkType } | null;
 export type InstitutionChoice = { id: string; label: string };
 /** What the row actions need (no email shown in dialogs beyond the name). */
 export type AdminTarget = { id: string; name: string; status: "active" | "invited" | "inactive"; role: "super_admin" | "institution_admin" };
@@ -35,7 +35,7 @@ export function InviteAdminCard({ institutions, emailMode }: { institutions: Ins
 
   useEffect(() => {
     if (confirm.current) confirm.current.value = "";
-    if (state.link) { setShown({ link: state.link, email: state.email, kind: state.kind }); setRole("institution_admin"); router.refresh(); }
+    if (state.link) { setShown({ link: state.link, email: state.email, loginId: state.loginId, name: state.name, kind: state.kind }); setRole("institution_admin"); router.refresh(); }
     else if (state.emailed && state.ok) { toast.show({ tone: "ok", title: state.ok }); setRole("institution_admin"); router.refresh(); }
   }, [state, toast, router]);
 
@@ -48,7 +48,7 @@ export function InviteAdminCard({ institutions, emailMode }: { institutions: Ins
       }}>
         <input ref={confirm} type="hidden" name="confirmSuper" defaultValue="" />
         <Field label={ta("fullName")} required><Input name="fullName" autoComplete="off" maxLength={100} defaultValue={state.values?.fullName} /></Field>
-        <Field label={ta("email")} required><Input name="email" type="email" autoComplete="off" defaultValue={state.values?.email} /></Field>
+        <Field label={ta("email")} hint={ta("emailHint")}><Input name="email" type="email" autoComplete="off" defaultValue={state.values?.email} /></Field>
         <Field label={t("role")} required>
           <Select name="role" value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
             <option value="institution_admin">{t("roleInstitution")}</option>
@@ -74,7 +74,7 @@ export function InviteAdminCard({ institutions, emailMode }: { institutions: Ins
       <ConfirmDialog open={asking} onClose={() => setAsking(false)} tone="wn" icon="shield"
         title={t("superConfirmTitle")} description={t("superConfirmBody")} confirmLabel={t("superConfirm")}
         onConfirm={() => { if (confirm.current) confirm.current.value = "1"; form.current?.requestSubmit(); }} />
-      <LinkModal link={shown?.link ?? null} email={shown?.email} kind={shown?.kind} onClose={() => setShown(null)} />
+      <LinkModal link={shown?.link ?? null} email={shown?.email} loginId={shown?.loginId} name={shown?.name} kind={shown?.kind} onClose={() => setShown(null)} />
     </section>
   );
 }
@@ -94,7 +94,7 @@ export function AdminRowActions({ a }: { a: AdminTarget }) {
     fd.set("userId", a.id);
     const r = await newAdminLink({}, fd);
     if (r.error) return r.error;
-    if (r.link) setShown({ link: r.link, email: r.email, kind: r.kind });
+    if (r.link) setShown({ link: r.link, email: r.email, loginId: r.loginId, name: r.name, kind: r.kind });
     router.refresh();
   };
   const toggle = (active: boolean) => async (): Promise<string | void> => {
@@ -125,7 +125,7 @@ export function AdminRowActions({ a }: { a: AdminTarget }) {
       </ConfirmDialog>
       <ConfirmDialog open={dialog === "on"} onClose={() => setDialog(null)} onConfirm={toggle(true)} tone="ok" icon="restore"
         title={t("onTitle", { name: a.name })} description={t("onBody")} confirmLabel={t("reactivate")} />
-      <LinkModal link={shown?.link ?? null} email={shown?.email} kind={shown?.kind} onClose={() => setShown(null)} />
+      <LinkModal link={shown?.link ?? null} email={shown?.email} loginId={shown?.loginId} name={shown?.name} kind={shown?.kind} onClose={() => setShown(null)} />
     </div>
   );
 }

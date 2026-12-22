@@ -18,10 +18,16 @@ export const institutionSchema = z.object({
     .transform((v) => (v === "" || v === undefined ? undefined : v)),
 });
 
+/** 6g: an admin signs in with an ID; the email is an optional contact address (empty → a hidden synthetic one).
+ *  The synthetic domain (SYNTHETIC_EMAIL_DOMAIN in src/lib/login-id.ts, kept equal by tests/login-id.test.mjs) cannot be typed in. */
+const contactEmailField = z.string().trim().toLowerCase().max(200, "validation.tooLong")
+  .refine((v) => v === "" || (z.string().email().safeParse(v).success && !v.endsWith("@admin.cms.invalid")), "validation.email")
+  .transform((v) => v || undefined);
+
 export const inviteAdminSchema = z.object({
   institutionId: z.string().uuid("validation.invalid"),
   fullName: z.string().trim().min(2, "validation.fullName").max(100, "validation.tooLong"),
-  email: z.string().trim().toLowerCase().email("validation.email"),
+  email: contactEmailField,
 });
 
 export const adminTargetSchema = z.object({ userId: z.string().uuid("validation.invalid") });
@@ -39,8 +45,10 @@ export const inviteAnyAdminSchema = z.object({
   role: z.enum(["institution_admin", "super_admin"], { message: "validation.pickRole" }),
   institutionId: z.string().uuid().optional().or(z.literal("")).transform((v) => v || undefined),
   fullName: z.string().trim().min(2, "validation.fullName").max(100, "validation.tooLong"),
-  email: z.string().trim().toLowerCase().email("validation.email"),
-  confirmSuper: z.literal("1").optional(),
+  email: contactEmailField,
+  // The form always sends this hidden field ("" until the second confirmation): "" must mean "not confirmed", not
+  // "invalid" (before 6g every Institution Admin invite from Admin management failed with "Invalid input").
+  confirmSuper: z.enum(["1", ""]).optional(),
 }).superRefine((v, ctx) => {
   if (v.role === "institution_admin" && !v.institutionId) ctx.addIssue({ code: "custom", path: ["institutionId"], message: "validation.pickInstitution" });
   if (v.role === "super_admin" && v.confirmSuper !== "1") ctx.addIssue({ code: "custom", path: ["confirmSuper"], message: "validation.confirmSuper" });

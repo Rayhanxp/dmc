@@ -54,13 +54,13 @@ export const ME = "a0000000-0000-4000-8000-000000000001";
 export function sampleAdmins(): AdminList {
   const inst = (n: number) => ({ id: I[n].id, code: I[n].code, name: I[n].name, name_bn: I[n].name_bn });
   const rows: AdminList["rows"] = [
-    { id: ME, name: "Rayhan Owner", role: "super_admin", email: "owner@example.com", status: "active", reason: null, institution: null, lastSignInAt: "2026-12-17T08:20:00Z", avatar: null },
-    { id: "a2", name: "Second Owner", role: "super_admin", email: "partner@example.com", status: "active", reason: null, institution: null, lastSignInAt: "2026-12-16T10:00:00Z", avatar: null },
-    { id: "a3", name: "Kamal Hossain", role: "institution_admin", email: "kamal@example.com", status: "active", reason: null, institution: inst(0), lastSignInAt: "2026-12-17T03:05:00Z", avatar: null },
-    { id: "a4", name: "Nasima Begum", role: "institution_admin", email: "nasima@example.com", status: "active", reason: null, institution: inst(1), lastSignInAt: "2026-12-12T06:00:00Z", avatar: null },
-    { id: "a5", name: "Jahid Hasan", role: "institution_admin", email: "jahid@example.com", status: "invited", reason: null, institution: inst(2), lastSignInAt: null, avatar: null },
-    { id: "a6", name: "Ruma Akter", role: "institution_admin", email: "ruma@example.com", status: "active", reason: null, institution: inst(3), lastSignInAt: "2026-12-10T09:30:00Z", avatar: null },
-    { id: "a7", name: "Old Accountant", role: "institution_admin", email: "old@example.com", status: "inactive", reason: "Left the institution in November", institution: inst(4), lastSignInAt: "2026-11-02T09:30:00Z", avatar: null },
+    { id: ME, name: "Rayhan Owner", loginId: "S01", role: "super_admin", email: "owner@example.com", status: "active", reason: null, institution: null, lastSignInAt: "2026-12-17T08:20:00Z", avatar: null },
+    { id: "a2", name: "Second Owner", loginId: "S02", role: "super_admin", email: "partner@example.com", status: "active", reason: null, institution: null, lastSignInAt: "2026-12-16T10:00:00Z", avatar: null },
+    { id: "a3", name: "Kamal Hossain", loginId: "A00101", role: "institution_admin", email: "kamal@example.com", status: "active", reason: null, institution: inst(0), lastSignInAt: "2026-12-17T03:05:00Z", avatar: null },
+    { id: "a4", name: "Nasima Begum", loginId: "A00201", role: "institution_admin", email: "nasima@example.com", status: "active", reason: null, institution: inst(1), lastSignInAt: "2026-12-12T06:00:00Z", avatar: null },
+    { id: "a5", name: "Jahid Hasan", loginId: "A00301", role: "institution_admin", email: null, status: "invited", reason: null, institution: inst(2), lastSignInAt: null, avatar: null },
+    { id: "a6", name: "Ruma Akter", loginId: "A00401", role: "institution_admin", email: "ruma@example.com", status: "active", reason: null, institution: inst(3), lastSignInAt: "2026-12-10T09:30:00Z", avatar: null },
+    { id: "a7", name: "Old Accountant", loginId: "A00501", role: "institution_admin", email: "old@example.com", status: "inactive", reason: "Left the institution in November", institution: inst(4), lastSignInAt: "2026-11-02T09:30:00Z", avatar: null },
   ];
   return { rows, total: rows.length, counts: { all: 7, institution: 4, super: 2, inactive: 1 }, institutions: opt };
 }

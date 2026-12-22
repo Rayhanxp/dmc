@@ -6,6 +6,7 @@ import { SchoolSettingsView } from "@/components/school/school-settings-view";
 import type { Locale } from "@/i18n/config";
 import { institutionName } from "@/i18n/format";
 import { institutionShell, shellMedia } from "@/lib/media/shell";
+import { contactEmail } from "@/lib/login-id";
 
 export const dynamic = "force-dynamic";
 
@@ -24,5 +25,5 @@ export default async function Page() {
   const pics = await shellMedia(inst?.logo_path ?? null, me.avatarThumbPath);
   return <SchoolSettingsView data={data} locale={locale as Locale}
     media={{ instName: inst ? institutionName(inst, locale as Locale) : "", logo: pics.logo, userName: me.fullName, avatar: pics.avatar }}
-    me={{ name: me.fullName, email: me.email ?? null }} info={inst} />;
+    me={{ name: me.fullName, email: contactEmail(me.email), loginId: me.loginId }} info={inst} />;
 }

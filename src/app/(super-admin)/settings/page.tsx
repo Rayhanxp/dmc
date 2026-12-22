@@ -5,6 +5,7 @@ import { SettingsView, type AuditPreviewRow } from "@/components/settings/settin
 import { formatDate } from "@/i18n/format";
 import type { Locale } from "@/i18n/config";
 import { shellMedia } from "@/lib/media/shell";
+import { contactEmail } from "@/lib/login-id";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,6 @@ export default async function Settings() {
       ref: typeof d.ps_no === "string" ? d.ps_no : null,
     };
   });
-  return <SettingsView name={me.fullName} email={me.email ?? null} lastChanged={me.passwordSetAt ? formatDate(me.passwordSetAt, locale as Locale) : null}
+  return <SettingsView name={me.fullName} email={contactEmail(me.email)} loginId={me.loginId} lastChanged={me.passwordSetAt ? formatDate(me.passwordSetAt, locale as Locale) : null}
     audit={rows} locale={locale as Locale} avatar={pics.avatar} platformLogo={pics.platform} />;
 }

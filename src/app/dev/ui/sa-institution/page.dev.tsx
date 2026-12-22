@@ -17,8 +17,8 @@ import { CATEGORIES, EMPTY_SUMMARY, MONTHS, SUMMARY, filtered, params } from "..
 export const metadata = { title: "CMS · SA institution detail preview (dev)" };
 
 const SAMPLE_ADMINS: AdminRow[] = [
-  { id: "00000000-0000-4000-8000-0000000000a1", name: "Kamal Hossain", email: "kamal@example.com", status: "active" },
-  { id: "00000000-0000-4000-8000-0000000000a2", name: "Farhana Akter", email: "farhana@example.com", status: "pending" },
+  { id: "00000000-0000-4000-8000-0000000000a1", name: "Kamal Hossain", loginId: "A00101", email: "kamal@example.com", status: "active" },
+  { id: "00000000-0000-4000-8000-0000000000a2", name: "Farhana Akter", loginId: "A00102", email: null, status: "pending" },
 ];
 
 /** Invented figures (never written to any database). ?v=real shows a fresh institution: no activity, no admins. */

@@ -504,5 +504,47 @@ const rev = (sid, ps) => `select reverse_remittance('${sid}', 'Money never reach
   check("C21: the import's 40 IDs follow file order", imported.every((x, i) => i === 0 || x > imported[i - 1]), imported.slice(0, 5).join());
 }
 
+// ---- Migration 037: admin login ID under real concurrency ----
+// C22: 20 Institution Admins linked into one institution at the same moment (service-role path, one connection each):
+// 20 distinct IDs, exactly the next 20 serials, no deadlock. Plus 5 Super Admins at once → 5 distinct S-IDs.
+{
+  const I = id();
+  await admin.query(`insert into institutions(id,name,code) values ('${I}','ID Race Inst','IDR-042')`);
+  const actor = (await q(`select id from profiles where role = 'super_admin' and is_active limit 1`))[0].id; // C20 deactivated SA
+  const users = Array.from({ length: 20 }, () => id()), supers = Array.from({ length: 5 }, () => id());
+  await admin.query(`insert into auth.users(id,email) select unnest($1::uuid[]), 'x'`, [[...users, ...supers]]);
+  const clients = await Promise.all([...users, ...supers].map(async () => { const c = new pg.Client({ connectionString: url }); await c.connect(); return c; }));
+  const res = await Promise.allSettled([
+    ...users.map((u, i) => clients[i].query(`select link_institution_admin('${u}', 'Racer ${i}', '${I}', '${actor}')`)),
+    ...supers.map((u, i) => clients[20 + i].query(`select link_super_admin('${u}', 'Owner ${i}', '${actor}')`)),
+  ]);
+  await Promise.all(clients.map((c) => c.end()));
+  check("C22: 20 Institution Admins + 5 Super Admins linked at once all succeed", res.every((r) => r.status === "fulfilled"),
+    JSON.stringify(res.filter((r) => r.status === "rejected").map((r) => r.reason.message).slice(0, 3)));
+  const ids = (await q(`select login_id from profiles where id = any('{${users.join(",")}}'::uuid[]) order by 1`)).map((r) => r.login_id);
+  check("C22: 20 distinct IDs, exactly A04201…A04220", ids.length === 20 && ids.every((x, i) => x === `A042${String(i + 1).padStart(2, "0")}`), ids.join());
+  const sids = (await q(`select login_id from profiles where id = any('{${supers.join(",")}}'::uuid[])`)).map((r) => r.login_id);
+  check("C22: 5 Super Admins → 5 distinct S-IDs", sids.length === 5 && new Set(sids).size === 5 && sids.every((x) => /^S[0-9]{2}$/.test(x)), sids.join());
+}
+
+// C23: 50 failed sign-ins on one ID fired at once (service-role path): every one is counted (no lost update), and the ID
+// is blocked afterwards.
+{
+  await admin.query(`do $$ begin if not exists (select 1 from pg_roles where rolname='service_role') then create role service_role nologin; end if; end $$;
+    grant execute on function login_prepare(text, text), login_record(text, text, boolean), _login_key(text) to service_role;
+    grant usage on schema public, auth to service_role;`);
+  const clients = await Promise.all(Array.from({ length: 50 }, async () => { const c = new pg.Client({ connectionString: url }); await c.connect(); await c.query("set role service_role"); return c; }));
+  const res = await Promise.allSettled(clients.map((c) => c.query(`select login_record('A04201', 'ip-hash-race-0000000001', false)`)));
+  await Promise.all(clients.map((c) => c.end()));
+  check("C23: 50 failed sign-ins at once all recorded without error", res.every((r) => r.status === "fulfilled"),
+    JSON.stringify(res.filter((r) => r.status === "rejected").map((r) => r.reason.message).slice(0, 2)));
+  const n = (await q(`select count(*)::int n from login_attempts where key_kind = 'id' and key_hash = encode(sha256(convert_to('A04201', 'UTF8')), 'hex')`))[0].n;
+  check("C23: 50 rows for that ID", n === 50, n);
+  const sc = new pg.Client({ connectionString: url }); await sc.connect(); await sc.query("set role service_role");
+  const p = (await sc.query(`select allowed, email from login_prepare('A04201', 'ip-hash-other-00000001')`)).rows;
+  await sc.end();
+  check("C23: the ID is blocked afterwards", p[0]?.allowed === false, JSON.stringify(p));
+}
+
 await admin.end();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
