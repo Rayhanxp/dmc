@@ -80,8 +80,8 @@
     "settlement": "মাসিক হিসাব"
   },
   "auth": {
-    "loginTitle": "CMS-এ লগইন",
-    "loginSubtitle": "আপনার প্রতিষ্ঠানের আর্থিক ব্যবস্থাপনা",
+    "loginTitle": "স্বাগতম",
+    "loginSubtitle": "আপনার Admin ID আর পাসওয়ার্ড দিয়ে লগইন করুন।",
     "email": "ইমেইল",
     "password": "পাসওয়ার্ড",
     "submit": "লগইন",
@@ -92,12 +92,15 @@
     "noInstitution": "আপনার অ্যাকাউন্টে কোনো সক্রিয় প্রতিষ্ঠান যুক্ত নেই। Super Admin-এর সাথে যোগাযোগ করুন।",
     "inactive": "আপনার অ্যাকাউন্ট নিষ্ক্রিয় করা হয়েছে। Super Admin-এর সাথে যোগাযোগ করুন।",
     "forgotLink": "পাসওয়ার্ড ভুলে গেছেন?",
-    "loginId": "Admin ID",
-    "loginIdHint": "আপনার ID দেখতে A00101-এর মতো। জানা না থাকলে Super Admin-কে জিজ্ঞেস করুন।",
+    "loginId": "Admin ID বা ইমেইল",
+    "loginIdHint": "ID দেখতে A00101-এর মতো",
     "tooManyAttempts": "অনেকবার ভুল হয়েছে। 15 মিনিট পরে আবার চেষ্টা করুন।",
     "loginSetup": "সার্ভারে লগইন পুরোপুরি সেট করা নেই। Super Admin-এর সাথে যোগাযোগ করুন।",
     "loginFailed": "এই মুহূর্তে লগইন করা গেল না। একটু পরে আবার চেষ্টা করুন।",
-    "loginIdPlaceholder": "A00101"
+    "loginIdPlaceholder": "A00101",
+    "showPassword": "পাসওয়ার্ড দেখান",
+    "hidePassword": "পাসওয়ার্ড লুকান",
+    "setupTitle": "সার্ভার সেটআপ অসম্পূর্ণ"
   },
   "validation": {
     "invalid": "তথ্য সঠিক নয়",

@@ -15,10 +15,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
   const t = await getTranslations("auth");
   const notice = error && error in NOTICES ? t(NOTICES[error as keyof typeof NOTICES]) : undefined;
+  const noticeSetup = error === "not_configured";
   return (
     <AuthCard title={t("loginTitle")} subtitle={t("loginSubtitle")}>
-      <LoginForm notice={notice} />
-      <p className="auth-alt"><Link href="/forgot-password">{t("forgotLink")}</Link></p>
+      <LoginForm notice={notice} noticeSetup={noticeSetup} />
+      <p className="auth-alt quiet"><Link href="/forgot-password">{t("forgotLink")}</Link></p>
     </AuthCard>
   );
 }

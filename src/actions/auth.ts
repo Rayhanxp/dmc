@@ -14,12 +14,13 @@ import { isEmailLogin, normalizeLogin, SYNTHETIC_EMAIL_DOMAIN } from "@/lib/logi
 /** Signed in with when the ID has no active account: never exists, so Supabase answers "invalid credentials". */
 const NO_SUCH_ACCOUNT = `no-such-account@${SYNTHETIC_EMAIL_DOMAIN}`;
 
-export type LoginState = ActionResult;
+/** `setup`: the server is not set up (missing env), shown as its own message, never as "wrong ID or password". */
+export type LoginState = ActionResult & { setup?: boolean };
 
 export async function login(_: LoginState, formData: FormData): Promise<LoginState> {
   const t = branded(await getTranslations("auth"));
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    return { error: t("notConfigured") };
+    return { error: t("notConfigured"), setup: true };
   }
   const parsed = loginSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: await zodMessage(parsed.error) };
@@ -32,7 +33,7 @@ export async function login(_: LoginState, formData: FormData): Promise<LoginSta
     prep = await loginPrepare(login);
   } catch (e) {
     console.error(e instanceof LoginSetupError ? e.message : `login lookup failed: ${(e as Error).message}`);
-    return { error: t(e instanceof LoginSetupError ? "loginSetup" : "loginFailed") };
+    return e instanceof LoginSetupError ? { error: t("loginSetup"), setup: true } : { error: t("loginFailed") };
   }
   if (!prep.allowed) return { error: t("tooManyAttempts") };
 
