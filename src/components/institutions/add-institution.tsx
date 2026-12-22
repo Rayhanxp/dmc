@@ -19,7 +19,7 @@ function Submit() {
 }
 
 /**
- * "Add institution" button + side drawer (design/SA-Institutions.dc.html), with every profile field of migration 011.
+ * "Add institution" button + wide centered form modal (6h; was a side drawer in design/SA-Institutions.dc.html), with every profile field of migration 011.
  * The code is set once: the database refuses any later change (receipt numbers carry it). `?add=1` opens it.
  */
 export function AddInstitution({ initialOpen = false, previewState }: { initialOpen?: boolean; /** Dev previews only: show a result without submitting. */ previewState?: InstitutionFormResult }) {
@@ -38,10 +38,12 @@ export function AddInstitution({ initialOpen = false, previewState }: { initialO
   return (
     <>
       <Button variant="primary" icon="plus" onClick={() => setOpen(true)} aria-haspopup="dialog">{t("open")}</Button>
-      <Modal open={open} onClose={close} drawer title={t("title")} description={t("sub")} initialFocus="#inst-name"
+      <Modal open={open} onClose={close} form title={t("title")} description={t("sub")} initialFocus="#inst-name"
         footer={<><Button onClick={close}>{tc("cancel")}</Button><Submit /></>}>
         <form id={FORM_ID} action={action} noValidate style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           {state.error && <Notice tone="er">{state.error}</Notice>}
+          <div className="fgrid">
+          <div className="fcol">
           <div className="lb">{t("details")}</div>
           <Field label={t("name")} required error={f.name} hint={t("nameHint")} id="inst-name">
             <Input name="name" defaultValue={v.name} autoComplete="off" maxLength={120} />
@@ -61,7 +63,8 @@ export function AddInstitution({ initialOpen = false, previewState }: { initialO
           <Field label={t("address")} required error={f.address}>
             <Textarea name="address" defaultValue={v.address} rows={2} maxLength={200} />
           </Field>
-          <hr className="sep" />
+          </div>
+          <div className="fcol">
           <div className="lb">{t("official")}</div>
           <div className="frow">
             <Field label={t("eiin")} optional error={f.eiin} hint={t("eiinHint")}>
@@ -77,8 +80,9 @@ export function AddInstitution({ initialOpen = false, previewState }: { initialO
             </Field>
             <div className="fl" aria-hidden />
           </div>
-          <hr className="sep" />
           <div className="infob" role="note"><Icon name="adduser" /><span>{t("adminNext")}</span></div>
+          </div>
+          </div>
         </form>
       </Modal>
     </>

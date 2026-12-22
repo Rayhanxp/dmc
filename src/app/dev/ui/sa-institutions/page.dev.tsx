@@ -10,7 +10,7 @@ import { REAL_EMPTY_ROWS, SAMPLE_ROWS } from "../sa-sample";
 
 export const metadata = { title: "CMS · SA institutions preview (dev)" };
 
-// Dev-only preview of the real Institutions view. ?v=real (default) | sample | none; &add=1 opens the drawer,
+// Dev-only preview of the real Institutions view. ?v=real (default) | sample | none; &add=1 opens the Add form,
 // &err=1 shows it with field errors (as the server would return them).
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;

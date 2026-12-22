@@ -46,7 +46,7 @@ const PAYMENTS: InstPayment[] = [
 
 // Dev-only preview of the real institution page. ?tab=summary|classes|students|payments|expenses|settlement; ?v=sample (default: a fresh
 // institution with no activity); &inactive=1 a deactivated institution; &created=1 the "just created" notice.
-// 6d: &edit=1 opens the Edit info drawer; &pic=1 also shows the CMS logo in the sidebar.
+// 6d: &edit=1 opens the Edit info form; &pic=1 also shows the CMS logo in the sidebar.
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const sample = sp.v === "sample";

@@ -6,18 +6,18 @@ import { Pagination } from "@/components/ui/pagination";
 import { DataTable, ListRow } from "@/components/ui/table";
 import type { Locale } from "@/i18n/config";
 import { formatDate, formatMonth } from "@/i18n/format";
-import { formatBDTFixed } from "@/lib/money";
+import { compareMoney, formatBDTFixed } from "@/lib/money";
+import { Expander, XLine } from "@/components/ui/expander";
 import type { FinanceSummary } from "@/lib/finance-data";
 import { SUBMISSION_PAGE, SUBMISSION_STATUSES, type MySubmission, type SubmissionParams, type SubmissionStatus } from "@/lib/submissions-data";
 import type { TagRoom } from "@/lib/settlement-data";
 import { SubmitForm } from "./submit-form";
 
-// Payment to the owner (design/IA-Submit.dc.html, 5.4). The balance line, the cap and the history come from SQL
+// Payment to the owner (design/IA-Submit.dc.html, 5.4; simplified in 6h). Every amount, the cap and the history come from SQL
 // (finance_summary, remittance_submissions); the form is the only client part.
 
-// Not text: the operators of the balance line, its cell classes and the history filter keys.
+// Not text: the operators of the balance lines and the history filter keys.
 const OP = { plus: "+", minus: "\u2212", eq: "=" } as const;
-const CLS = { tot: "tot", pen: "pen", cap: "cap" } as const;
 const FILTERS = ["all", ...SUBMISSION_STATUSES] as const;
 
 const TONE: Record<SubmissionStatus, "wn" | "ok" | "er" | "nt"> = { pending: "wn", approved: "ok", rejected: "er", reversed: "nt" };
@@ -44,24 +44,24 @@ export function SubmitView({ s, rows, total, p, locale, today, requestId, room }
         {r.reversal && <> {t("history.reason", { reason: r.reversal.reason })}</>} {t("reversed.effect")}</div>}
     </div>
   );
-  const eq = (label: string, v: string, op?: string, cls = "") => (
-    <div className={`sb-eq-i ${cls}`}>{op && <span className="sb-op" aria-hidden>{op}</span>}<div><div className="hint">{label}</div><div className="num sb-v">{formatBDTFixed(v)}</div></div></div>
-  );
-
   return (
     <>
       <PageHeader title={t("title")} sub={t("sub")} />
-      <section className="cd sb-eq" aria-label={t("eq.aria")}>
-        {eq(t("eq.collections"), s.collections)}
-        {eq(t("eq.otherIncome"), s.otherIncome, OP.plus)}
-        {eq(t("eq.expenses"), s.expenses, OP.minus)}
-        {eq(t("eq.approved"), s.approved, OP.minus)}
-        {eq(t("eq.available"), s.available, OP.eq, CLS.tot)}
-        <div className="sb-eq-side">
-          {eq(t("eq.pending"), s.pending, undefined, CLS.pen)}
-          {eq(t("eq.cap"), s.cap, undefined, CLS.cap)}
+      <section className="cd sb-hero" aria-label={t("hero.aria")}>
+        <div className="sb-big">
+          <div><div className="hint">{t("hero.canSend")}</div><div className="num sb-amt">{formatBDTFixed(s.cap)}</div></div>
+          <div className={`sb-pen ${compareMoney(s.pending, 0) > 0 ? "on" : ""}`}><span className="hint">{t("hero.pendingChip")}:</span><b className="num">{formatBDTFixed(s.pending)}</b></div>
         </div>
-        <p className="hint sb-eq-note">{t("eq.note", { hq: formatBDTFixed(s.hqTotal) })}</p>
+        <Expander summary={t("hero.show")}>
+          <XLine label={t("eq.collections")} value={formatBDTFixed(s.collections)} />
+          <XLine label={t("eq.otherIncome")} value={formatBDTFixed(s.otherIncome)} op={OP.plus} />
+          <XLine label={t("eq.expenses")} value={formatBDTFixed(s.expenses)} op={OP.minus} />
+          <XLine label={t("eq.approved")} value={formatBDTFixed(s.approved)} op={OP.minus} />
+          <XLine label={t("eq.available")} value={formatBDTFixed(s.available)} op={OP.eq} total />
+          <XLine label={t("eq.pending")} value={formatBDTFixed(s.pending)} op={OP.minus} />
+          <XLine label={t("eq.cap")} value={formatBDTFixed(s.cap)} op={OP.eq} total />
+          <p className="hint">{t("eq.note", { hq: formatBDTFixed(s.hqTotal) })}</p>
+        </Expander>
       </section>
 
       <div className="sb-grid">

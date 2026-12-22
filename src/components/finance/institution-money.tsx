@@ -2,8 +2,8 @@ import { useTranslations } from "next-intl";
 import { formatBDTFixed } from "@/lib/money";
 import type { FinanceSummary } from "@/lib/finance-data";
 
-/** The institution's money in lines, for the Super Admin's review panel (5.4). All figures from finance_summary (SQL). */
-const TOTAL = "tot";
+/** The institution's money in lines, for the Super Admin's review panel (5.4). All figures from finance_summary (SQL).
+ *  6h: the owner's net is not shown here (/payments lists every institution); it lives on the institution page. */
 
 export function InstitutionMoney({ s, name }: { s: FinanceSummary; name: string }) {
   const t = useTranslations("finance.money");
@@ -16,10 +16,6 @@ export function InstitutionMoney({ s, name }: { s: FinanceSummary; name: string 
       {line(t("available"), s.available)}
       {line(t("pending"), s.pending)}
       {line(t("cap"), s.cap)}
-      <div className="rv-k fe-k2">{t("owner")}</div>
-      {line(t("received"), s.approved)}
-      {line(t("hq"), s.hqTotal)}
-      {line(t("net"), s.ownerNet, TOTAL)}
       <p className="hint">{t("note")}</p>
     </div>
   );

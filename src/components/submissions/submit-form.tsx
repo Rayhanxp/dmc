@@ -74,32 +74,31 @@ export function SubmitForm({ cap, today, requestId, room, locale }: { cap: strin
       <div><h2 className="ch1" id="sb-new">{t("title")}</h2><p className="hint">{t("sub")}</p></div>
       {none && <Notice tone="wn">{t("nothing")}</Notice>}
       {res.error && <Notice tone="er">{res.error}</Notice>}
-      <Field label={t("amount")} required error={res.fields?.amount} hint={t("capHint", { cap: formatBDTFixed(cap) })}>
-        <MoneyInput value={f.amount} onChange={set("amount")} disabled={none} />
-      </Field>
-      {!none && <button type="button" className="lnk sb-full" onClick={() => setF((s) => ({ ...s, amount: cap }))}>{t("useFull", { cap: formatBDTFixed(cap) })}</button>}
-      <div className="fe-2">
-        <Field label={t("paidOn")} required error={res.fields?.paidOn}>
-          <Input type="date" value={f.paidOn} max={today} onChange={setPaidOn} />
-        </Field>
-        <Field label={t("method")} required error={res.fields?.method}>
-          <Select value={f.method} onChange={set("method")}>
-            <option value="">{t("pickMethod")}</option>
-            {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{tm(m)}</option>)}
-          </Select>
-        </Field>
-      </div>
       <Field label={t("forMonth")} required error={res.fields?.forMonth}
-        hint={roomOf ? t("forMonthRoom", { month: formatMonth(f.forMonth, locale), net: formatBDTFixed(roomOf.net), sent: formatBDTFixed(roomOf.tagged),
-          pending: formatBDTFixed(roomOf.pendingTagged), room: formatBDTFixed(roomOf.room) }) : t("forMonthHint")}>
+        hint={roomOf ? t("forMonthRoom", { month: formatMonth(f.forMonth, locale), room: formatBDTFixed(roomOf.room) }) : t("forMonthHint")}>
         <Select value={f.forMonth} onChange={(e) => { setTagTouched(true); set("forMonth")(e); }}>
           {options.map((m) => <option key={m} value={m}>{formatMonth(m, locale)}</option>)}
         </Select>
       </Field>
       {over && roomOf && <p className="sf-warn" role="status"><Icon name="info" aria-hidden />
         {t("forMonthOver", { month: formatMonth(f.forMonth, locale), room: formatBDTFixed(roomOf.room) })}</p>}
-      <Field label={t("reference")} optional error={res.fields?.reference} hint={t("referenceHint")}>
-        <Input value={f.reference} onChange={set("reference")} maxLength={60} autoComplete="off" />
+      <Field label={t("amount")} required error={res.fields?.amount} hint={t("capHint", { cap: formatBDTFixed(cap) })}>
+        <MoneyInput value={f.amount} onChange={set("amount")} disabled={none} />
+      </Field>
+      {!none && <button type="button" className="lnk sb-full" onClick={() => setF((s) => ({ ...s, amount: cap }))}>{t("useFull", { cap: formatBDTFixed(cap) })}</button>}
+      <div className="fe-2">
+        <Field label={t("method")} required error={res.fields?.method}>
+          <Select value={f.method} onChange={set("method")}>
+            <option value="">{t("pickMethod")}</option>
+            {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{tm(m)}</option>)}
+          </Select>
+        </Field>
+        <Field label={t("reference")} optional error={res.fields?.reference} hint={t("referenceHint")}>
+          <Input value={f.reference} onChange={set("reference")} maxLength={60} autoComplete="off" />
+        </Field>
+      </div>
+      <Field label={t("paidOn")} required error={res.fields?.paidOn}>
+        <Input type="date" value={f.paidOn} max={today} onChange={setPaidOn} />
       </Field>
       <Field label={t("note")} optional error={res.fields?.note}>
         <Textarea value={f.note} onChange={set("note")} maxLength={300} rows={2} />

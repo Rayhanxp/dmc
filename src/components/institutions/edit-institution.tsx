@@ -48,11 +48,13 @@ export function EditInstitution({ inst, name, previewOpen = false }: { inst: Ins
   return (
     <>
       <Button icon="edit" onClick={() => { setKey((k) => k + 1); setOpen(true); }} aria-haspopup="dialog" aria-label={te("openAria", { name })}>{te("open")}</Button>
-      <Modal open={open} onClose={() => setOpen(false)} drawer title={te("title")} description={te("sub")} initialFocus="#edit-inst-name"
+      <Modal open={open} onClose={() => setOpen(false)} form title={te("title")} description={te("sub")} initialFocus="#edit-inst-name"
         footer={<><Button onClick={() => setOpen(false)}>{tc("cancel")}</Button><Submit /></>}>
         <form key={key} id={FORM_ID} action={action} noValidate style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <input type="hidden" name="id" value={inst.id} />
           {!state.ok && state.error && <Notice tone="er">{state.error}</Notice>}
+          <div className="fgrid">
+          <div className="fcol">
           <Field label={t("name")} required error={f.name} hint={t("nameHint")} id="edit-inst-name">
             <Input name="name" defaultValue={v.name} autoComplete="off" maxLength={120} />
           </Field>
@@ -71,7 +73,8 @@ export function EditInstitution({ inst, name, previewOpen = false }: { inst: Ins
           <Field label={t("address")} required error={f.address}>
             <Textarea name="address" defaultValue={v.address} rows={2} maxLength={200} />
           </Field>
-          <hr className="sep" />
+          </div>
+          <div className="fcol">
           <div className="lb">{t("official")}</div>
           <div className="frow">
             <Field label={t("eiin")} optional error={f.eiin} hint={t("eiinHint")}>
@@ -86,6 +89,8 @@ export function EditInstitution({ inst, name, previewOpen = false }: { inst: Ins
               <Input name="establishedYear" defaultValue={v.establishedYear} inputMode="numeric" autoComplete="off" maxLength={4} />
             </Field>
             <div className="fl" aria-hidden />
+          </div>
+          </div>
           </div>
         </form>
       </Modal>
