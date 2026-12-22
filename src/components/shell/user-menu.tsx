@@ -1,6 +1,5 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { logout } from "@/actions/auth";
 import { Avatar } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icons";
 import { Menu } from "@/components/ui/menu";
@@ -18,7 +17,7 @@ export function UserMenu({ name, role, email, avatar }: { name: string; role: st
       <div className="mi-h">{t("language.label")}</div>
       <LanguageChoices />
       <hr />
-      <form action={logout}><button type="submit" role="menuitem" className="danger"><Icon name="logout" />{t("shell.logout")}</button></form>
+      <form action="/auth/logout" method="post"><button type="submit" role="menuitem" className="danger"><Icon name="logout" />{t("shell.logout")}</button></form>
     </Menu>
   );
 }

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { logout } from "@/actions/auth";
 import { Icon } from "@/components/ui/icons";
 import { LanguageChoices } from "@/components/ui/language-toggle";
 import { ThemeChoices } from "@/components/ui/theme-toggle";
@@ -121,7 +120,7 @@ export function MobileNav({ groups, tabs, cta }: { groups: NavGroup[]; tabs: Nav
             <hr />
             <div role="radiogroup" aria-label={t("language.label")}><LanguageChoices itemRole="radio" className="li" /></div>
             <hr />
-            <form action={logout}><button type="submit" className="li" style={{ color: "var(--er)" }}><Icon name="logout" />{t("shell.logout")}</button></form>
+            <form action="/auth/logout" method="post"><button type="submit" className="li" style={{ color: "var(--er)" }}><Icon name="logout" />{t("shell.logout")}</button></form>
           </div>
         </>
       )}

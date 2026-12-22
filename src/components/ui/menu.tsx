@@ -44,7 +44,12 @@ export function Menu({ trigger, triggerClass, triggerLabel, children, align = "r
       </button>
       {open && (
         <div id={id} className={`menu ${align === "left" ? "left" : ""}`} role="menu" aria-label={triggerLabel}
-          onClick={(e) => { if ((e.target as HTMLElement).closest('[role="menuitem"]')) setOpen(false); }}>
+          onClick={(e) => {
+            // A submit button (Logout) must keep its <form> in the page until the browser has sent it: closing the menu
+            // here unmounted the form first and the browser dropped the submission ("form is not connected").
+            const el = (e.target as HTMLElement).closest('[role="menuitem"]');
+            if (el && !(el instanceof HTMLButtonElement && el.type === "submit")) setOpen(false);
+          }}>
           {header && <div className="mi-h">{header}</div>}
           {typeof children === "function" ? children(() => close()) : children}
         </div>
