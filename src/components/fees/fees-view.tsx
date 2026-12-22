@@ -2,11 +2,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Chip } from "@/components/ui/chip";
-import { PageHeader } from "@/components/ui/feedback";
+import { EmptyState, PageHeader } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/icons";
 import { Kpi } from "@/components/ui/kpi";
 import { Pagination } from "@/components/ui/pagination";
 import { DataTable, ListRow } from "@/components/ui/table";
+import { Expander } from "@/components/ui/expander";
 import { Tabs } from "@/components/ui/tabs";
 import type { Locale } from "@/i18n/config";
 import { formatDate, formatMonth } from "@/i18n/format";
@@ -53,65 +54,99 @@ export function FeesView({ data, p, locale, months }: { data: FeesData; p: FeesP
             { value: "charges", label: t("tab.charges"), href: href({ tab: "charges" }) },
           ]} />
         </div>
-        {p.tab === "classes" && <ClassesTab data={data} locale={locale} />}
-        {p.tab === "categories" && <CategoriesTab data={data} locale={locale} />}
+        {p.tab === "classes" && <ClassesTab data={data} p={p} locale={locale} />}
+        {p.tab === "categories" && <CategoriesTab data={data} p={p} locale={locale} />}
         {p.tab === "charges" && <ChargesTab data={data} p={p} locale={locale} button={chargeButton} />}
       </section>
     </>
   );
 }
 
-/** Columns of the matrix: active categories, plus archived ones some open class still uses (so the admin can remove them).
- *  Monthly first, then one-time; the order inside each group is the categories' own order (name). */
-function matrixTypes(data: FeesData): FeeTypeRow[] {
-  const used = new Set(data.classes.flatMap((c) => c.fees.map((f) => f.feeTypeId)));
-  const cols = data.feeTypes.filter((f) => f.active || used.has(f.id));
-  return [...cols.filter((f) => f.frequency === "monthly"), ...cols.filter((f) => f.frequency !== "monthly")];
+/** The archived-categories switch (6i): a plain link that flips `?arch=1`, so it works without JS. Off by default. */
+function ArchivedSwitch({ p, on }: { p: FeesParams; on: boolean }) {
+  const t = useTranslations("feeMgmt");
+  return (
+    <Link href={`${BASE}${feesQuery(p, { page: 1, archived: !on })}`} className={`fm-sw ${on ? "on" : ""}`} role="switch" aria-checked={on} scroll={false}>
+      <span className="fm-sw-t" aria-hidden><span /></span>{t("showArchived")}
+    </Link>
+  );
 }
 
-function ClassesTab({ data, locale }: { data: FeesData; locale: Locale }) {
+/**
+ * Fees by class (6i): one tidy row per class instead of a category matrix: class name (other language small), active
+ * students, the monthly fee per student, a chip for each fee the class actually has, the "different amount" badge
+ * (→ students list, as before) and the same edit dialog. Archived categories are hidden unless the switch is on.
+ * Classes with no students and no fees are folded into one muted group at the end.
+ */
+function ClassesTab({ data, p, locale }: { data: FeesData; p: FeesParams; locale: Locale }) {
   const t = useTranslations("feeMgmt");
   const tf = useTranslations("school.fees");
-  const cols = matrixTypes(data);
   const byId = new Map(data.feeTypes.map((f) => [f.id, f]));
-  const amountOf = (c: FeeClass, id: string) => c.fees.find((x) => x.feeTypeId === id)?.amount ?? null;
+  const hasArchived = data.classes.some((c) => c.fees.some((x) => byId.get(x.feeTypeId)?.active === false));
+  const visible = (c: FeeClass) => {
+    const rows = c.fees.map((x) => ({ ...x, type: byId.get(x.feeTypeId) })).filter((x) => x.type && (p.archived || x.type.active));
+    return [...rows.filter((x) => x.type!.frequency === "monthly"), ...rows.filter((x) => x.type!.frequency !== "monthly")];
+  };
   const perStudent = (c: FeeClass) => sumMoney(c.fees.filter((x) => byId.get(x.feeTypeId)?.frequency === "monthly").map((x) => x.amount));
-  const different = (c: FeeClass) => c.different > 0
-    ? <Link href={`/students?class=${c.id}`} className="fm-diff" aria-label={t("differentAria", { count: c.different, name: className(c, locale) })}>
-        <Chip tone="wn">{t("differentN", { count: c.different })}</Chip></Link>
-    : <span className="hint">—</span>;
-  const edit = (c: FeeClass) => <ClassFeesButton row={c} feeTypes={data.feeTypes} />;
+  const empty = (c: FeeClass) => c.activeStudents === 0 && c.fees.length === 0;
+  const main = data.classes.filter((c) => !empty(c));
+  const idle = data.classes.filter(empty);
+
+  const row = (c: FeeClass) => {
+    const other = c.name_bn?.trim() && c.name_bn.trim() !== c.name ? (locale === "bn" ? c.name : c.name_bn.trim()) : null;
+    const fees = visible(c);
+    return (
+      <li key={c.id} className={`fmc ${empty(c) ? "idle" : ""}`}>
+        <div className="fmc-n">
+          <b>{className(c, locale)}</b>
+          {other && <span className="hint" lang={locale === "bn" ? "en" : "bn"}>{other}</span>}
+        </div>
+        <div className="fmc-k"><span className="fmc-l">{t("col.students")}</span><span className="num">{c.activeStudents}</span></div>
+        <div className="fmc-k"><span className="fmc-l">{t("col.perStudent")}</span><span className="num nw"><b>{formatBDTFixed(perStudent(c))}</b></span></div>
+        <div className="fmc-f">
+          {fees.length === 0 ? <span className="hint">{t("noFees")}</span> : fees.map((x) => (
+            <span key={x.feeTypeId} className={`chip ${x.type!.frequency === "monthly" ? "pr" : "nt"} fmc-chip ${x.type!.active ? "" : "arch"}`}>
+              {feeName(x.type!, locale)} <span className="num nw">{formatBDTFixed(x.amount)}</span>
+              {x.type!.frequency !== "monthly" && <span className="sr-only"> ({tf("oneTime")})</span>}
+              {!x.type!.active && <span className="fmc-arch"> · {tf("archived")}</span>}
+            </span>))}
+        </div>
+        <div className="fmc-a">
+          {c.different > 0 && (
+            <Link href={`/students?class=${c.id}`} className="fm-diff" aria-label={t("differentAria", { count: c.different, name: className(c, locale) })}>
+              <Chip tone="wn">{t("differentBadge", { count: c.different, n: String(c.different) })}</Chip></Link>)}
+          <ClassFeesButton row={c} feeTypes={data.feeTypes} />
+        </div>
+      </li>
+    );
+  };
+
   return (
     <>
-      <div className="infob fm-rule" role="note"><Icon name="info" /><span>{t("classRule")}</span></div>
-      <DataTable caption={t("tab.classes")} rows={data.classes} rowKey={(r) => r.id}
-        state={data.classes.length === 0 ? { kind: "empty", icon: "student", title: t("noClasses"), hint: t("noClassesHint") } : undefined}
-        columns={[
-          { key: "n", header: t("col.class"), rowHeader: true, cell: (c) => <div className="fm-cls"><b>{className(c, locale)}</b>{edit(c)}</div> },
-          ...cols.map((f) => ({
-            key: `f-${f.id}`, align: "right" as const,
-            header: <span className="fm-colh">{feeName(f, locale)}<span className="hint">{f.frequency === "monthly" ? tf("monthly") : tf("oneTime")}{!f.active ? ` · ${tf("archived")}` : ""}</span></span>,
-            cell: (c: FeeClass) => { const a = amountOf(c, f.id); return a ? <span className="num nw">{formatBDTFixed(a)}</span> : <span className="hint">—</span>; },
-          })),
-          { key: "ps", header: t("col.perStudent"), align: "right", cell: (c) => <span className="num nw"><b>{formatBDTFixed(perStudent(c))}</b></span> },
-          { key: "st", header: t("col.students"), align: "right", cell: (c) => <span className="num">{c.activeStudents}</span> },
-          { key: "mt", header: t("col.monthTotal"), align: "right", cell: (c) => <span className="num nw">{formatBDTFixed(c.monthlyTotal)}</span> },
-          { key: "d", header: t("col.different"), cell: different },
-        ]}
-        mobile={(c) => <ListRow title={className(c, locale)}
-          meta={<>
-            {c.fees.length === 0 ? <span className="hint">{t("noFees")}</span> : (
-              <ul className="fm-mfees">{cols.filter((f) => amountOf(c, f.id)).map((f) => (
-                <li key={f.id}><span>{feeName(f, locale)}</span><span className="num nw">{formatBDTFixed(amountOf(c, f.id)!)}</span></li>))}</ul>)}
-            <div>{t("mobileSummary", { count: c.activeStudents })} · <span className="num nw">{formatBDTFixed(perStudent(c))}</span> {t("perMonth")}</div>
-            {c.different > 0 && <div className="fm-mdiff">{t("col.different")}: {different(c)}</div>}
-          </>}
-          end={edit(c)} />} />
+      <div className="fm-top">
+        <div className="infob fm-rule" role="note"><Icon name="info" /><span>{t("classRule")}</span></div>
+        {(hasArchived || p.archived) && <ArchivedSwitch p={p} on={p.archived} />}
+      </div>
+      {data.classes.length === 0 ? (
+        <EmptyState icon="student" title={t("noClasses")} hint={t("noClassesHint")} />
+      ) : (
+        <>
+          <div className="fmc-head" aria-hidden>
+            <span>{t("col.class")}</span><span>{t("col.students")}</span><span>{t("col.perStudent")}</span><span>{t("col.fees")}</span><span />
+          </div>
+          <ul className="fmc-list" aria-label={t("tab.classes")}>{main.map(row)}</ul>
+          {idle.length > 0 && (
+            <Expander className="fmc-idle" summary={t("idleClasses", { count: idle.length, n: String(idle.length) })}>
+              <ul className="fmc-list">{idle.map(row)}</ul>
+            </Expander>
+          )}
+        </>
+      )}
     </>
   );
 }
 
-function CategoriesTab({ data, locale }: { data: FeesData; locale: Locale }) {
+function CategoriesTab({ data, p, locale }: { data: FeesData; p: FeesParams; locale: Locale }) {
   const t = useTranslations("feeMgmt");
   const tf = useTranslations("school.fees");
   const billing = (f: FeeTypeRow) => (f.frequency === "monthly" ? tf("monthly") : tf("oneTime"));
@@ -121,13 +156,15 @@ function CategoriesTab({ data, locale }: { data: FeesData; locale: Locale }) {
   const students = (id: string) => data.stats[id]?.activeStudents ?? 0;
   const templates = data.feeTemplates ?? [];
   const added = (key: string) => data.feeTypes.some((f) => f.templateKey === key);
+  const archivedCount = data.feeTypes.filter((f) => !f.active).length;
+  const rows = p.archived ? data.feeTypes : data.feeTypes.filter((f) => f.active);
   return (
     <>
       <div className="hd wrap fm-sub">
         <div><div className="ch1">{tf("title")}</div><div className="sub">{tf("sub")}</div></div>
-        <div className="hd-actions"><FeeTemplateButton templates={templates} existing={data.feeTypes} /><FeeTypeButton /></div>
+        <div className="hd-actions">{archivedCount > 0 && <ArchivedSwitch p={p} on={p.archived} />}<FeeTemplateButton templates={templates} existing={data.feeTypes} /><FeeTypeButton /></div>
       </div>
-      <DataTable caption={tf("title")} rows={data.feeTypes} rowKey={(r) => r.id}
+      <DataTable caption={tf("title")} rows={rows} rowKey={(r) => r.id}
         state={data.feeTypes.length === 0 ? { kind: "empty", icon: "receipt", title: tf("empty"), hint: tf("emptyHint") } : undefined}
         columns={[
           { key: "n", header: tf("colName"), rowHeader: true, cell: (r) => {

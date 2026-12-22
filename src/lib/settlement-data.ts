@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { subMoney, sumMoney } from "@/lib/money";
+import { compareMoney, subMoney, sumMoney } from "@/lib/money";
 import type { PaymentMethod } from "@/lib/payment-methods";
 
 // Owner's monthly settlement (6f, migration 036). Every number comes from SQL (NUMERIC strings); nothing is summed here.
@@ -146,18 +146,28 @@ export async function loadHistoryForExport(sb: SupabaseClient, inst: string | nu
 }
 
 // ───────────────────────── one page's data (statement + one page of history: 2 queries in parallel) ─────────────────────────
+/** 6i: the page shows ONE month (default: this month) and lists the months with activity. Both come from one
+ *  settlement_statement call over the last 36 months (the function's own limit), so the month picker offers those. */
+export const STATEMENT_WINDOW = 36;
 export type SettlementPageData = {
-  st: Statement; year: number; years: number[]; thisMonth: string; h: History; hp: HistoryParams; months: string[];
+  st: Statement; month: string; thisMonth: string; window: string[]; h: History; hp: HistoryParams; months: string[];
 };
 export async function loadSettlementPage(sb: SupabaseClient, inst: string, raw: Record<string, string | undefined>, thisMonth: string,
   addMonths: (m: string, n: number) => string): Promise<SettlementPageData> {
-  const year = readYear(raw.year, thisMonth);
-  const { from, to } = yearRange(year, thisMonth);
+  const from = addMonths(thisMonth, -(STATEMENT_WINDOW - 1));
+  const picked = readMonth(raw.month, thisMonth);
+  const month = picked < from ? thisMonth : picked;
   const hp = readHistoryParams(raw);
-  const [st, h] = await Promise.all([loadStatement(sb, inst, from, to), loadHistory(sb, inst, hp)]);
-  const now = Number(thisMonth.slice(0, 4));
-  const years = Array.from({ length: 5 }, (_, i) => now - i).filter((y) => y >= 2020).reverse();
-  return { st, year, years, thisMonth, h, hp, months: Array.from({ length: 24 }, (_, i) => addMonths(thisMonth, -i)) };
+  const [st, h] = await Promise.all([loadStatement(sb, inst, from, thisMonth), loadHistory(sb, inst, hp)]);
+  return { st, month, thisMonth, h, hp, window: Array.from({ length: STATEMENT_WINDOW }, (_, i) => addMonths(thisMonth, -i)),
+    months: Array.from({ length: 24 }, (_, i) => addMonths(thisMonth, -i)) };
+}
+
+/** A month "has activity" when anything moved in it or for it (display filter only; the CSV keeps every month). */
+export function monthHasActivity(m: SettlementMonth): boolean {
+  const nz = (v: string) => compareMoney(v, 0) !== 0;
+  return nz(m.collections) || nz(m.otherIncome) || nz(m.expenses) || nz(m.sent) || nz(m.tagged) || nz(m.pendingTagged)
+    || m.voids + m.reversals + m.laterTagged > 0;
 }
 
 // ───────────────────────── month tag picker (submit form, review panel) ─────────────────────────

@@ -80,9 +80,10 @@ export function sampleHistory(sample: boolean, p: HistoryParams, showInst = fals
   return { rows, count: rows.length, totalAmount: f(total) };
 }
 
-export function samplePage(sample: boolean, hp: HistoryParams): SettlementPageData {
+export function samplePage(sample: boolean, hp: HistoryParams, month = "2026-12"): SettlementPageData {
   const months = Array.from({ length: 24 }, (_, i) => { const d = new Date(Date.UTC(2026, 11 - i, 1)); return d.toISOString().slice(0, 7); });
-  return { st: sampleStatement(sample), year: 2026, years: [2022, 2023, 2024, 2025, 2026], thisMonth: "2026-12", h: sampleHistory(sample, hp), hp, months };
+  const window = Array.from({ length: 36 }, (_, i) => { const d = new Date(Date.UTC(2026, 11 - i, 1)); return d.toISOString().slice(0, 7); });
+  return { st: sampleStatement(sample), month: window.includes(month) ? month : "2026-12", window, thisMonth: "2026-12", h: sampleHistory(sample, hp), hp, months };
 }
 
 const INSTS: [string, string, string | null, number][] = [
@@ -94,7 +95,10 @@ const INSTS: [string, string, string | null, number][] = [
 export function sampleMonthView(sample: boolean, month = "2026-11"): MonthView {
   const rows = INSTS.map(([name, code, nameBn, k], i) => {
     const s = (n: number) => (sample ? Math.round(n * k / 100) * 100 : 0);
-    const opening = s(185000), income = s(406500), expenses = s(150500), sent = s(230000), tagged = s(220000), pending = i === 0 && sample ? 120000 : 0;
+    // The last two had no activity this month (6i: they fold into one muted line); their cash just stays.
+    const quiet = i >= 3 ? 0 : 1;
+    const opening = s(185000), income = quiet * s(406500), expenses = quiet * s(150500), sent = quiet * s(230000), tagged = quiet * s(220000),
+      pending = i === 0 && sample ? 120000 : 0;
     const net = income - expenses;
     return {
       id: `00000000-0000-4000-8000-00000000000${i + 1}`, name, nameBn, code, status: "active",

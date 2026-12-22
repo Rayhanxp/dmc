@@ -524,7 +524,7 @@
       "expenses": "Expenses ({year})",
       "received": "Received by you ({year})",
       "receivedSub": "Approved transfers",
-      "pending": "Waiting for review",
+      "pending": "Awaiting approval",
       "pendingSub": "{count, plural, one {{n} submission} other {{n} submissions}}",
       "dues": "Student dues (total)",
       "duesSub": "{count, plural, one {{n} student owes} other {{n} students owe}}",
@@ -733,7 +733,7 @@
       "inactive": "Inactive"
     },
     "pending": {
-      "title": "{count, plural, one {{n} payment submission is} other {{n} payment submissions are}} waiting for your review",
+      "title": "{count, plural, one {{n} payment submission is} other {{n} payment submissions are}} waiting for your approval",
       "body": "{amount} from {names}. The oldest was sent {age}.",
       "ageToday": "today",
       "ageDays": "{count, plural, one {{n} day ago} other {{n} days ago}}",
@@ -907,7 +907,7 @@
       "truncated": "Only the newest {max} rows are included. Narrow the filters to export the rest."
     },
     "kpi": {
-      "pending": "Pending review",
+      "pending": "Awaiting approval",
       "approvedMonth": "Approved this month",
       "rejectedMonth": "Rejected this month",
       "received": "Total received, all time",
@@ -957,14 +957,14 @@
     "noMatch": "No submission matches these filters",
     "clearFilters": "Clear filters",
     "empty": {
-      "pending": "Nothing is waiting for review",
+      "pending": "Nothing is awaiting approval",
       "approved": "No approved submissions yet",
       "rejected": "No rejected submissions",
       "all": "No submissions yet",
       "reversed": "No approvals have been reversed"
     },
     "review": {
-      "title": "Review submission",
+      "title": "Deposit details",
       "back": "All submissions",
       "noneTitle": "Select a submission",
       "noneHint": "Its details and checks appear here.",
@@ -990,8 +990,8 @@
       "ifApproved": "If approved",
       "ifAvailable": "{name} in hand",
       "ifReceived": "Your received total",
-      "reject": "Reject…",
-      "approve": "Approve payment",
+      "reject": "Reject",
+      "approve": "Approve",
       "approveTitle": "Approve {ps}?",
       "approveBody": "{amount} from {name} will count as received. This is final and recorded in the audit log.",
       "rejectTitle": "Reject {ps}?",
@@ -1002,10 +1002,10 @@
       "final": "Approving or rejecting is final and recorded in the audit log.",
       "approved": "Payment approved",
       "rejected": "Payment rejected",
-      "notPending": "This submission was already reviewed. The page has the latest status.",
+      "notPending": "This deposit was already approved or rejected. The page has the latest status.",
       "reasonRequired": "Write a reason of at least 3 characters.",
       "notFound": "This submission no longer exists.",
-      "failed": "The review could not be saved. Please try again.",
+      "failed": "It could not be saved. Please try again.",
       "quick": "Quick reason",
       "quickLabels": {
         "slip": "Slip unclear",
@@ -1021,7 +1021,13 @@
       "notEnoughNow": "The institution no longer has enough balance for this amount (other pending submissions count too). Nothing was approved. Reject it with a reason, or wait until the balance covers it.",
       "forMonth": "For month's income",
       "checkMonthOk": "Within what {month} still has unsent ({room}, after its other pending ones)",
-      "checkMonthOver": "More than {month} still has unsent ({room}). Allowed: the month tag is a guide; only the check above is binding."
+      "checkMonthOver": "More than {month} still has unsent ({room}). Allowed: the month tag is a guide; only the check above is binding.",
+      "noneHint2": "Select a deposit to see its details and checks below this list.",
+      "close": "Close details",
+      "checksSummary": "{ok} ok, {w, plural, one {{wn} warning} other {{wn} warnings}}",
+      "checksAllOk": "all ok ({ok})",
+      "ifLineInst": "{name} in hand {from} → {to}",
+      "ifLineYou": "your total received {from} → {to}"
     },
     "reverse": {
       "button": "Reverse approval…",
@@ -1064,7 +1070,7 @@
       "reversedNote": "This money no longer counts as received; it is back in the institution's money in hand."
     },
     "emptyHint": {
-      "pending": "When an institution sends money to you, it appears here for review.",
+      "pending": "When an institution sends money to you, it appears here for approval.",
       "approved": "Approved submissions count as received money and appear here.",
       "rejected": "Submissions you reject appear here with the reason.",
       "reversed": "Approvals you undo later appear here with the reason.",
@@ -1136,7 +1142,7 @@
       "available": "In hand",
       "pending": "Awaiting approval",
       "cap": "You can send now",
-      "note": "Expenses paid by head office ({hq} in total) do not reduce your money in hand."
+      "note": "Expenses paid by the owner ({hq} in total) do not reduce your money in hand."
     },
     "form": {
       "title": "Tell the owner what you sent",
@@ -1254,7 +1260,7 @@
       "colFees": "Default fees",
       "edit": "Edit",
       "editAria": "Edit {name}",
-      "fees": "Fees",
+      "fees": "Edit fees",
       "feesAria": "Default fees of {name}",
       "studentsTitle": "{a} active of {n}",
       "due": "due",
@@ -2250,7 +2256,7 @@
       "cashSub": "Collections + other income − your expenses − sent",
       "spentYou": "Spent by you",
       "entries": "{count, plural, one {{count} entry} other {{count} entries}} · {month}",
-      "paidHq": "Paid by head office",
+      "paidHq": "Paid by owner",
       "paidHqSub": "This month · does not reduce your cash",
       "waiting": "Waiting for owner approval",
       "waitingSub": "You can send up to {cap} more",
@@ -2285,7 +2291,7 @@
       "anyone": "Anyone",
       "byYou": "You",
       "byInst": "Institution",
-      "byHq": "Head office",
+      "byHq": "Owner",
       "apply": "Apply",
       "clear": "Clear",
       "caption": "Income and expenses, {month}",
@@ -2314,7 +2320,7 @@
       "aria": "Summary of {month}",
       "you": "Spent by you",
       "inst": "Spent by institution",
-      "hq": "Paid by head office",
+      "hq": "Paid by owner",
       "total": "Total expenses, {month}",
       "income": "Other income",
       "hqSa": "Paid by you"
@@ -2546,7 +2552,7 @@
     "kpiCollected": "Fees collected",
     "kpiExpenses": "Institution expenses",
     "kpiExpensesSub": "Paid by the institutions",
-    "kpiHq": "Head-office expenses",
+    "kpiHq": "Paid by you",
     "kpiHqSub": "Paid by you",
     "kpiReceived": "Received (approved)",
     "kpiReceivedSub": "Transfers approved in this period",
@@ -2560,7 +2566,7 @@
     "colInstitution": "Institution",
     "colCollected": "Collected",
     "colExpenses": "Institution expenses",
-    "colHq": "Head-office expenses",
+    "colHq": "Paid by you",
     "colReceived": "Received",
     "colCash": "Cash still with institution",
     "colDues": "Student dues",
@@ -2578,7 +2584,7 @@
         "code": "Code",
         "collections": "Collected (BDT)",
         "expenses": "Institution expenses (BDT)",
-        "hqExpenses": "Head-office expenses (BDT)",
+        "hqExpenses": "Paid by you (BDT)",
         "received": "Received (BDT)",
         "cash": "Cash still with institution, today (BDT)",
         "dues": "Student dues, today (BDT)"
@@ -2588,11 +2594,11 @@
   },
   "saFinance": {
     "title": "Income & expenses",
-    "sub": "All institutions · view only. Add head-office expenses from inside an institution.",
+    "sub": "All institutions · view only. Add expenses paid by you from inside an institution.",
     "export": "Export CSV",
     "exportAria": "Export {month} for the chosen filters as CSV",
     "kpiInst": "Institution expenses",
-    "kpiHq": "Head-office expenses",
+    "kpiHq": "Paid by you",
     "kpiHqSub": "{count, plural, one {Paid by you · {count} entry} other {Paid by you · {count} entries}}",
     "kpiIncome": "Other income",
     "kpiTotal": "Total expenses",
@@ -2731,13 +2737,13 @@
     },
     "differentAria": "{count, plural, one {{count} student} other {{count} students}} in {name} pay a different amount: open the students list",
     "differentN": "{count, plural, one {{count} student} other {{count} students}}",
-    "classRule": "A class's default fees are used only for new admissions and class changes. Changing them never changes the fees of students already in the class, and nothing already due ever changes. To change one student's fee, open their profile.",
+    "classRule": "Class fees apply only to new admissions and class changes. Current students' fees and past dues do not change.",
     "noClasses": "No classes yet",
     "noClassesHint": "Add classes in Settings, then set their default fees here.",
     "col": {
       "class": "Class",
-      "perStudent": "Monthly / student",
-      "students": "Active students",
+      "perStudent": "Monthly fee",
+      "students": "Students",
       "monthTotal": "This month",
       "different": "Different amount",
       "classesUsing": "Classes",
@@ -2747,7 +2753,8 @@
       "month": "Month",
       "each": "Each",
       "total": "Total",
-      "by": "By"
+      "by": "By",
+      "fees": "Fees"
     },
     "noFees": "No default fees",
     "mobileSummary": "{count, plural, one {{count} active student} other {{count} active students}}",
@@ -2775,7 +2782,10 @@
     "noCharges": "No class charges yet",
     "noChargesHint": "Charges made with \"Charge a class\" appear here.",
     "mobileStudents": "{count, plural, one {{count} student} other {{count} students}}",
-    "showing": "Showing {from}–{to} of {total}"
+    "showing": "Showing {from}–{to} of {total}",
+    "showArchived": "Show archived",
+    "differentBadge": "{count, plural, one {Different amount: {n} student} other {Different amount: {n} students}}",
+    "idleClasses": "{count, plural, one {{n} more class has no students or fees} other {{n} more classes have no students or fees}}"
   },
   "profile": {
     "title": "My profile",
@@ -2875,7 +2885,11 @@
       "total": "Total",
       "correctedTitle": "{n} change(s) after the month ended",
       "note": "Expenses paid by you and your net are not part of this view. Open an institution for its month-by-month statement.",
-      "kNet": "Income after expenses · {month}"
+      "kNet": "Income after expenses · {month}",
+      "noneActive": "No institution had any activity this month.",
+      "idle": "{count, plural, one {{n} more institution had no activity this month} other {{n} more institutions had no activity this month}}",
+      "panelMonth": "This month's income",
+      "openInst": "Open the institution's monthly accounts"
     },
     "col": {
       "month": "Month",
@@ -2965,6 +2979,19 @@
     "pendingChip": "Awaiting approval {amount}",
     "howTitle": "How this adds up",
     "cashView": "Cash view: by the month the money was sent (approved).",
-    "mNet": "Income"
+    "mNet": "Income",
+    "pickAria": "Choose month",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "exportYear": "CSV ({year}, all months)",
+    "flowTitle": "{month}: cash in hand",
+    "flowSent": "Sent this month (approved)",
+    "noActivityMonth": "Nothing happened in this month.",
+    "activeTitle": "Months with activity",
+    "activeSub": "From the last {n} months. Tap a month to see it above.",
+    "noActivity": "Nothing happened in the last {n} months",
+    "showMore": "{count, plural, one {Show {n} more month} other {Show {n} more months}}",
+    "nowTitle": "As of today",
+    "nowNote": "Up to today; it does not depend on the month you picked."
   }
 }

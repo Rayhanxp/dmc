@@ -190,14 +190,13 @@ function Expenses({ body, base, inst, locale }: { body: Extract<InstTabData, { t
 
 /** Monthly settlement (6f): the same statement and history the Institution Admin sees, read only. */
 function Settlement({ body, base, inst, locale }: { body: Extract<InstTabData, { tab: "settlement" }>; base: string; inst: string; locale: Locale }) {
-  const y = String(body.year);
   const hq = new URLSearchParams({ kind: "history", inst, format: "csv" });
   for (const [k, v] of Object.entries(historyQuery(body.hp, { page: 1 }))) if (v) hq.set(k, v);
   return (
     <>
-      <StatementSection st={body.st} year={body.year} years={body.years} thisMonth={body.thisMonth} basePath={base}
-        baseParams={{ tab: "settlement" }} exportHref={`/api/export/settlement?kind=statement&inst=${inst}&year=${y}&format=csv`} locale={locale} />
-      <HistorySection h={body.h} p={body.hp} basePath={base} baseParams={{ tab: "settlement", year: y }} months={body.months}
+      <StatementSection st={body.st} month={body.month} thisMonth={body.thisMonth} window={body.window} basePath={base}
+        baseParams={{ tab: "settlement" }} exportHref={`/api/export/settlement?kind=statement&inst=${inst}&year=${body.month.slice(0, 4)}&format=csv`} locale={locale} />
+      <HistorySection h={body.h} p={body.hp} basePath={base} baseParams={{ tab: "settlement", month: body.month === body.thisMonth ? undefined : body.month }} months={body.months}
         exportHref={`/api/export/settlement?${hq}`} locale={locale} />
     </>
   );
