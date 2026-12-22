@@ -331,6 +331,7 @@ Postgres 16 (local throwaway), `login_attempts` filled with 100,000 rows (half I
 - **First Load JS** (all ≤ 170 kB): /login 129 kB (+1), /admins 132 (+1), /settings 135 (+1), /account/settings 138
   (+1), /account/security 131 (+1), /set-password and /reset-password 129 (+1), /institutions/[id] 151; shared 103 kB.
 - The real sign-in test (local Supabase, `npm run test:auth-login`): 25/25.
+- The real logout test (local Supabase, `npm run test:auth-logout`): 19/19 with the fix; 10 of them fail on the code before it.
 
 ### Decision (developer, after PR #20): no stored per-student balance for now
 Dues stay **computed from obligations** (one source of truth: due − confirmed payments − waivers). No `students.balance`

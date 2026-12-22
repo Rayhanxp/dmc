@@ -74,9 +74,3 @@ async function syncLanguage(saved: string | null) {
   const { error } = await supabase.rpc("set_my_language", { p_lang: current });
   if (error) console.error("set_my_language at login failed:", error.message);
 }
-
-export async function logout() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/login");
-}
