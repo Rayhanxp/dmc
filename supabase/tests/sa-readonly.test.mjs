@@ -188,6 +188,12 @@ check("link_super_admin / link_institution_admin are not callable by signed-in u
   (await db.query(`select has_function_privilege('authenticated', 'link_super_admin(uuid, text, uuid)', 'execute') a,
                           has_function_privilege('authenticated', 'link_institution_admin(uuid, text, uuid, uuid)', 'execute') b`)).rows
     .every((r) => r.a === false && r.b === false));
+// 037 (6g, approved plan docs/plans/phase-6g-admin-id.md): the sign-in lookup and throttle are service-role only, so no
+// new function joins the Super Admin's allowlist. login_id is set only by triggers inside the link functions.
+check("037: login_prepare / login_record / _next_admin_serial are not callable by signed-in users or anon (service role only)",
+  (await db.query(`select bool_or(has_function_privilege(r, f, 'execute')) x
+     from unnest(array['authenticated', 'anon']) r,
+          unnest(array['login_prepare(text, text)', 'login_record(text, text, boolean)', '_next_admin_serial(text)', '_login_key(text)']) f`)).rows[0].x === false);
 const missing = Object.keys(CALLS).filter((f) => !fns.includes(f));
 check("…and every refused call names a function that exists", missing.length === 0, missing.join(", "));
 
