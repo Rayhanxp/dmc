@@ -1286,3 +1286,4 @@ tr.fe-voided > td, tr.fe-voided > th { background: var(--sf2); }
 .lm-idv { font-size: 22px; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
 .am-id { font-weight: 600; color: var(--tx); letter-spacing: .02em; }
 .ro-id { display: flex; gap: 8px; align-items: center; } .ro-id > .in { flex: 1; min-width: 0; }
+.am-em { display: block; overflow-wrap: anywhere; }

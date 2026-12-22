@@ -315,6 +315,23 @@ Same seed, plus an approval row for each of the 300 approved remittances. Median
 - Result: Postgres 16 **98/98** within budget. PGlite 95/98: the pre-existing 6b items (one-year financial summary
   370 ms, students page 100 at 52 ms) and `settlement_month` above.
 
+### 6g additions (admin login by ID; migration 037)
+Postgres 16 (local throwaway), `login_attempts` filled with 100,000 rows (half ID keys, half IP keys, spread over 23 h).
+
+| Query | Budget | Postgres 16 |
+|---|---|---|
+| `login_prepare` (throttle check + ID → Auth email), first call / warm | 10 ms | 4.7 ms / 0.7 ms |
+| `login_prepare`, email path | 10 ms | 0.5 ms |
+| `login_record` failure / success (incl. the 24 h cleanup) | 5 ms | 1.1 ms / 0.4 ms |
+| `admin_list`, search by ID `a042`, page 1 (cold / warm) | 50 ms | 5.6 ms / 1.4 ms |
+
+- **Queries:** the login action makes 2 DB calls (`login_prepare`, `login_record`) + Supabase Auth + the profile
+  lookup that was there before. Admin management unchanged (`admin_list` carries `login_id`). Settings, user menu and
+  set/reset-password read `login_id` in the same profile query as before (no new query).
+- **First Load JS** (all ≤ 170 kB): /login 129 kB (+1), /admins 132 (+1), /settings 135 (+1), /account/settings 138
+  (+1), /account/security 131 (+1), /set-password and /reset-password 129 (+1), /institutions/[id] 151; shared 103 kB.
+- The real sign-in test (local Supabase, `npm run test:auth-login`): 25/25.
+
 ### Decision (developer, after PR #20): no stored per-student balance for now
 Dues stay **computed from obligations** (one source of truth: due − confirmed payments − waivers). No `students.balance`
 column, no summary table: a stored copy can drift (void, waiver, concurrency) and the numbers above are within budget.

@@ -45,6 +45,14 @@ SUPER_ADMIN_EMAIL=you@example.com winpty node --env-file=.env.local scripts/boot
 ```
 (`winpty` দরকার যাতে Git Bash-এ পাসওয়ার্ড লুকিয়ে টাইপ করা যায়।)
 
+### Admin লগইন: ID + password (6g, migration 037)
+- প্রত্যেক admin-এর একটা **Admin ID** আছে, যেটা DB নিজে দেয় আর কখনো বদলায় না: Institution Admin `A` + প্রতিষ্ঠানের ৩ অঙ্ক + ২ অঙ্কের ক্রম (DMC-001-এর প্রথম admin `A00101`), Super Admin `S01`, `S02`…
+- লগইন পাতায় ID আর password। ছোট/বড় হাত বা ফাঁকা জায়গায় সমস্যা নেই। `AUTH_LOGIN_EMAIL=off` না দেওয়া পর্যন্ত পুরোনো email দিয়েও লগইন চলে।
+- ID দেখা যায়: Admin management (ID দিয়ে খোঁজাও যায়), প্রতিষ্ঠানের Admins তালিকা, admin-এর নিজের Settings, আর invite লিংকের সঙ্গে।
+- নতুন admin-এর email ঐচ্ছিক। না দিলে Auth-এ একটা লুকানো `…@admin.cms.invalid` ঠিকানা থাকে (কোথাও দেখানো হয় না, কোনো mail যায় না)।
+- ভুল ID, ভুল password, নিষ্ক্রিয় admin — সবক্ষেত্রে একই বার্তা। একই ID-তে ১৫ মিনিটে ৫ বার ভুল, বা একই IP থেকে ২০ বার ভুল হলে ১৫ মিনিট বন্ধ।
+- Seed/recovery script এখন ID-ও print করে।
+
 ### Admin যোগ, invite আর password reset (Option A — email ছাড়া)
 - **Admin যোগ:** Super Admin → প্রতিষ্ঠানের পাতা → "অ্যাডমিন যোগ করুন" → নাম + ইমেইল → একটি **এক-বারের লিংক** একবারই দেখায়। কপি করে সরাসরি admin-কে পাঠান (যেমন WhatsApp)। লিংক ২৪ ঘণ্টা কাজ করে; কোথাও সংরক্ষিত হয় না, audit log-এ শুধু "লিংক তৈরি" লেখা থাকে।
 - **Admin লিংক হারালে / password ভুললে:** একই পাতায় "নতুন আমন্ত্রণ লিংক" (এখনো password ঠিক করেননি) বা "রিসেট লিংক"। নতুন লিংক তৈরি হলে আগেরটা আর কাজ করে না।
@@ -80,6 +88,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5499/kosh_test npm run test:conc
 ## ৪. Production (যেমন Vercel)
 - Vercel `main` branch থেকে auto-deploy করে। Phase branch অনুমোদনের আগে `main`-এ merge হয় না।
 - Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (শুধু Server), **`NEXT_PUBLIC_SITE_URL=https://dmc-rust.vercel.app`** (এটা ছাড়া লিংক তৈরি হবে না), আর ঐচ্ছিক `AUTH_EMAIL_MODE` (`link` default; SMTP চালু হলে `smtp`)।
+- **`LOGIN_HASH_SALT`** (6g, শুধু Server, অন্তত 16 অক্ষর, random): লগইন throttle-এ IP hash করার জন্য। **এটা না থাকলে কেউ লগইন করতে পারবে না** ("সার্ভারে লগইন পুরোপুরি সেট করা নেই")। ঐচ্ছিক `AUTH_LOGIN_EMAIL=off` দিলে শুধু Admin ID দিয়ে লগইন।
 - PDF receipt বাংলা shaping-এর জন্য `harfbuzzjs` (wasm) ব্যবহার করে। ৪টি ফন্ট (`@fontsource` woff) আর `harfbuzz.wasm` + `harfbuzz-subset.wasm` `next.config.ts`-এর `outputFileTracingIncludes` দিয়ে function-এর সঙ্গে যায়। ওই key-তে `[id]` অবশ্যই `\\[id\\]` লিখতে হবে (key একটি glob, escape না করলে কিছুই trace হয় না)।
 - Deploy-এর পর একটি receipt PDF Chrome-এ আর একটি Android ফোনে খুলে যুক্তাক্ষর (ক্ষ, ন্ট, স্ত্র) ঠিক আছে কি না দেখুন, আর লেখা copy করে দেখুন।
 - Supabase Pro প্ল্যানে daily backup পাওয়া যায়। আর্থিক ডেটার জন্য এটা চালু রাখা উচিত।
@@ -90,6 +99,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5499/kosh_test npm run test:conc
 - [ ] SQL Editor-এ `select has_table_privilege('service_role','public.payments','TRUNCATE');` → `false`
 - [ ] Public signup বন্ধ, Site URL + Redirect URLs ঠিক, Email OTP Expiration = 86400, password minimum = 8
 - [ ] Vercel-এ `NEXT_PUBLIC_SITE_URL` বসানো
+- [ ] Vercel-এ `LOGIN_HASH_SALT` (Server only) বসানো, migration 037 চলেছে, প্রত্যেক admin নিজের Admin ID দিয়ে একবার লগইন করেছেন; তারপর চাইলে `AUTH_LOGIN_EMAIL=off`
 - [ ] Seed দিয়ে Super Admin তৈরি; প্রথম লগইনে নিজের পাসওয়ার্ড ঠিক করেছেন
 - [ ] `bootstrap-institutions.mjs` dry run → --confirm; ৫টি প্রতিষ্ঠান তৈরি, audit log-এ দেখা যাচ্ছে
 - [ ] প্রতিষ্ঠানের পাতায় Admin যোগ → লিংক → Admin password ঠিক করে লগইন

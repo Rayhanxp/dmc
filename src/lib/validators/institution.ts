@@ -46,7 +46,9 @@ export const inviteAnyAdminSchema = z.object({
   institutionId: z.string().uuid().optional().or(z.literal("")).transform((v) => v || undefined),
   fullName: z.string().trim().min(2, "validation.fullName").max(100, "validation.tooLong"),
   email: contactEmailField,
-  confirmSuper: z.literal("1").optional(),
+  // The form always sends this hidden field ("" until the second confirmation): "" must mean "not confirmed", not
+  // "invalid" (before 6g every Institution Admin invite from Admin management failed with "Invalid input").
+  confirmSuper: z.enum(["1", ""]).optional(),
 }).superRefine((v, ctx) => {
   if (v.role === "institution_admin" && !v.institutionId) ctx.addIssue({ code: "custom", path: ["institutionId"], message: "validation.pickInstitution" });
   if (v.role === "super_admin" && v.confirmSuper !== "1") ctx.addIssue({ code: "custom", path: ["confirmSuper"], message: "validation.confirmSuper" });

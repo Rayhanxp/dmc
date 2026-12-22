@@ -195,3 +195,13 @@ App rollback করতে হবে আগে (না হলে login ID খু�
    - screenshot (bn/en × light/dark × 1440/390);
    - docs (STAGING, go-live checklist: `LOGIN_HASH_SALT` env);
    - সব check, তারপর PR (merge নয়)।
+
+## 8. বাস্তবায়নের নোট (অনুমোদিত plan থেকে যা আলাদা বা নতুন)
+- **ID কোথায় দেওয়া হয়:** link function-এর ভেতরে নয়, trigger দিয়ে: Super Admin-এর জন্য `profiles` insert-এ, আর Institution Admin-এর জন্য `institution_admins` insert-এ। ফলে seed script-এর সরাসরি insert-ও ID পায়। Link function-গুলো বদলাতে হয়নি।
+- **Synthetic email:** `<id>@…` নয়, একটা random `u-<16 hex>@admin.cms.invalid`। কারণ Auth user তৈরি হয় ID বরাদ্দের **আগে**। Random ঠিকানা থাকলে পরে email বদলানোর আলাদা ধাপ লাগে না, ব্যর্থ হওয়ার জায়গাও থাকে না। Local Supabase-এ যাচাই করা হয়েছে যে GoTrue এটা নেয়, invite আর recovery link দুটোই তৈরি হয়।
+- **প্রতিষ্ঠানে ৯৯ জনের বেশি admin হলে** `admin_id_full` error আসে, কিছুই লেখা হয় না। Test-এ এটা দেখানো আছে।
+- **আগে থেকে থাকা bug, এখানে ঠিক করা হয়েছে:** Admin management থেকে Institution Admin invite করলে সবসময় "Invalid input" আসত। কারণ form-এর hidden `confirmSuper` ঘর `""` পাঠাত, আর schema শুধু `"1"` বা কিছুই-না মানত। আসল sign-in test এটা ধরেছে। Unit test যোগ হয়েছে।
+- **Supabase-এর নিজের rate limit (plan §0-এর ঝুঁকি, docs দিয়ে নিশ্চিত):** `/auth/v1/token` IP অনুযায়ী সীমিত, ঘণ্টায় 1800, burst 30। Token refresh-ও একই bucket ব্যবহার করে। আমাদের সব sign-in Vercel server থেকে যায়।
+  - আমাদের throttle প্রতি IP-তে ১৫ মিনিটে ২০টা ব্যর্থ চেষ্টার পরে Supabase-এ যাওয়াই বন্ধ করে দেয়। তবু অনেক IP থেকে আক্রমণ হলে Vercel-এর IP-র bucket খালি হতে পারে।
+  - পুরো সমাধান হলো Supabase-এর "IP address forwarding" (`Sb-Forwarded-For` header, `sb_secret_…` key লাগে, Dashboard-এ চালু করতে হয়)। এটা settings-এর সিদ্ধান্ত, তাই এই PR-এ করা হয়নি; ডেভেলপারের সিদ্ধান্তের জন্য রাখা আছে।
+- **ID দিয়ে এক account আটকে রাখা যায়:** কেউ জেনে-বুঝে ১৫ মিনিটে ৫ বার ভুল password দিলে সেই admin ১৫ মিনিট ঢুকতে পারবেন না। Per-ID limit-এর স্বাভাবিক দাম এটা। Password কখনো ফাঁস হয় না।

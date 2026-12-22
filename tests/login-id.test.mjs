@@ -44,5 +44,10 @@ r = inviteAnyAdminSchema.safeParse({ role: "super_admin", fullName: "Second Owne
 eq([msg(r), r.data?.email], ["ok", undefined], "invite Super Admin without email");
 
 eq(SYNTHETIC_EMAIL_DOMAIN, "admin.cms.invalid", "the validator's inline domain matches SYNTHETIC_EMAIL_DOMAIN");
+// Regression (found by the real sign-in test): the hidden confirmSuper field arrives as "" for every Institution Admin.
+r = inviteAnyAdminSchema.safeParse({ role: "institution_admin", institutionId: inst, fullName: "Kamal Hossain", email: "", confirmSuper: "" });
+eq(msg(r), "ok", "invite Institution Admin with the form's empty confirmSuper");
+eq(msg(inviteAnyAdminSchema.safeParse({ role: "super_admin", fullName: "Second Owner", email: "", confirmSuper: "" })), "validation.confirmSuper",
+  "a Super Admin still needs the second confirmation");
 console.log(`login-id: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

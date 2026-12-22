@@ -18,6 +18,7 @@
     "test:perf": "node supabase/tests/perf/students-10k.mjs",
     "env:use": "node scripts/env-use.mjs",
     "staging:seed": "node scripts/staging-seed.mjs",
+    "test:auth-login": "node supabase/tests/auth/admin-login.test.mjs",
     "test:storage": "node --experimental-strip-types --no-warnings supabase/tests/storage/media-storage.test.mjs",
     "media:cleanup": "node --env-file=.env.local scripts/media-cleanup.mjs"
   },

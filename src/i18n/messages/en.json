@@ -1170,7 +1170,7 @@
       "infoAsk": "Only the owner (Super Admin) can change this. If something is wrong, ask the owner to change it.",
       "expensesMoved": "Expense and other income categories are managed on the Income & Expenses page.",
       "expensesOpen": "Open Income & Expenses",
-      "myProfileSub": "Your name and sign-in email."
+      "myProfileSub": "Your name, admin ID and contact email."
     },
     "fees": {
       "title": "Fee categories",
