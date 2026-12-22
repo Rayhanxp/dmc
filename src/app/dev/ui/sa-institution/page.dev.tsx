@@ -59,7 +59,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     : tab === "payments" ? { tab, rows: sample ? PAYMENTS : [], total: sample ? 5813 : 0, status: "all", page: 1 }
     : tab === "expenses" ? { tab, list: sample ? filtered(params(sp)) : { rows: [], total: 0 }, summary: sample ? SUMMARY : EMPTY_SUMMARY,
       categories: CATEGORIES, p: params(sp), months: MONTHS, today: "2026-12-16" }
-    : tab === "settlement" ? { tab, ...samplePage(sample, readHistoryParams(sp)) }
+    : tab === "settlement" ? { tab, ...samplePage(sample, readHistoryParams(sp), sp.month) }
     : { tab, admins: sample ? SAMPLE_ADMINS : [], emailMode: "link" };
   return (
     <NavPathOverride path="/institutions"><SuperAdminShell {...superAdminNav(await getTranslations("nav"), 0, "/dev/ui/sa-institutions")} institutionCount={5} cmsLogo={sp.pic === "1" ? samplePic(205, "logo") : null}

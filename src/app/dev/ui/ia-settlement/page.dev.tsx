@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <NavPathOverride path="/settlement"><InstitutionShell {...institutionNav(await getTranslations("nav"))} institution={{ name: "Dhaka Management College", code: "DMC-001" }}
       user={{ name: "Kamal Hossain", role: "Institution Admin", email: "admin@example.com" }}>
-      <InstitutionSettlementView d={samplePage(sp.v !== "none", readHistoryParams(sp))} basePath="/dev/ui/ia-settlement" locale={(await getLocale()) as Locale} />
+      <InstitutionSettlementView d={samplePage(sp.v !== "none", readHistoryParams(sp), sp.month)} basePath="/dev/ui/ia-settlement" locale={(await getLocale()) as Locale} />
     </InstitutionShell></NavPathOverride>
   );
 }

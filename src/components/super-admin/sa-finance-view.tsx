@@ -44,7 +44,7 @@ export function SaFinanceView({ d, p, today, months, locale }: { d: SaFinance; p
   const T = d.totals;
   const vd = (r: SaFinanceRow) => (r.status === "voided" ? "vd" : "");
   const paidBy = (r: SaFinanceRow) => (r.kind === "income" ? <span className="hint">—</span>
-    : <span className={`fe-tag ${r.paidBy === "headquarters" ? "hq" : "own"}`}>{r.paidBy === "headquarters" ? tl("byHq") : tl("byInst")}</span>);
+    : <span className={`fe-tag ${r.paidBy === "headquarters" ? "hq" : "own"}`}>{r.paidBy === "headquarters" ? tl("byHqSa") : tl("byInst")}</span>);
   const amount = (r: SaFinanceRow) => (
     <span className={`num nw fe-amt ${r.kind === "income" ? "plus" : "minus"} ${vd(r)}`}>{r.kind === "income" ? PLUS : MINUS}{formatBDTFixed(r.amount)}</span>);
   // Switching the type tab keeps the category only where it still applies (a built-in code of that kind; the own-category
@@ -105,7 +105,7 @@ export function SaFinanceView({ d, p, today, months, locale }: { d: SaFinance; p
               <select className="in" name="by" defaultValue={p.by ?? ""}>
                 <option value="">{tl("anyone")}</option>
                 <option value="institution">{tl("byInst")}</option>
-                <option value="headquarters">{tl("byHq")}</option>
+                <option value="headquarters">{tl("byHqSa")}</option>
               </select>
             </label>
           )}
@@ -137,7 +137,7 @@ export function SaFinanceView({ d, p, today, months, locale }: { d: SaFinance; p
             <div className={r.status === "voided" ? "fe-voided" : ""}>
               <ListRow lead={<span className={`fe-ic ${r.kind}`}><Icon name={r.kind === "income" ? "up" : "down"} /></span>}
                 title={<>{cat(r)} {r.status === "voided" && <Chip tone="nt">{tl("voided")}</Chip>}</>}
-                meta={<>{formatDate(r.date, locale)} · <span className="mono">{r.institutionCode}</span> · {r.kind === "income" ? tk("income") : r.paidBy === "headquarters" ? tl("byHq") : tl("byInst")} · {r.recorder ?? "—"}
+                meta={<>{formatDate(r.date, locale)} · <span className="mono">{r.institutionCode}</span> · {r.kind === "income" ? tk("income") : r.paidBy === "headquarters" ? tl("byHqSa") : tl("byInst")} · {r.recorder ?? "—"}
                   {r.note && <div className="hint">{r.note}</div>}</>}
                 end={amount(r)} />
             </div>

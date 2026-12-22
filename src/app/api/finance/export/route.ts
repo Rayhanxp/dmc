@@ -48,7 +48,7 @@ export async function GET(req: Request) {
           total = Number(rows[0]?.total_count ?? 0);
           const lines = rows.map(toRow).map((r) => [
             r.date, tk(r.kind), r.categoryCode ? tc(`${r.kind}.${r.categoryCode}` as never) : r.categoryName, r.note,
-            r.kind === "income" ? "" : r.paidBy === "headquarters" ? tl("byHq") : tl("byInst"), r.recorder,
+            r.kind === "income" ? "" : r.paidBy === "headquarters" ? tl(me?.role === "super_admin" ? "byHqSa" : "byHq") : tl("byInst"), r.recorder,
             r.method ? tm(r.method) : "", r.kind === "income" ? r.amount : `-${r.amount}`,
             r.status === "voided" ? tl("voided") : t("confirmed"), r.voidedBy, r.voidReason,
           ].map(cell).join(","));

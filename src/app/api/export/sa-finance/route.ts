@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     if (error) throw new Error(error.message);
     return ((data ?? []) as RawSaFinanceEntry[]).map(toSaFinanceRow).map((r) => [r.date, r.institutionCode, tk(r.kind),
       r.categoryCode ? tc(`${r.kind}.${r.categoryCode}` as never) : r.categoryName ?? "", r.note,
-      r.kind === "income" ? "" : r.paidBy === "headquarters" ? tl("byHq") : tl("byInst"), r.recorder,
+      r.kind === "income" ? "" : r.paidBy === "headquarters" ? tl("byHqSa") : tl("byInst"), r.recorder,
       r.kind === "expense" ? `-${r.amount}` : r.amount, r.status === "voided" ? tl("voided") : t("confirmed")]);
   }, { page: PAGE, max: MAX_ROWS, truncated: t("truncated", { max: MAX_ROWS }) });
 }

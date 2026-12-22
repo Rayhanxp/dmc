@@ -12,18 +12,20 @@ import type { FeeTemplateRow, FeeTypeRow, Frequency } from "@/lib/school-data";
 export const FEES_TABS = ["classes", "categories", "charges"] as const;
 export type FeesTab = (typeof FEES_TABS)[number];
 export const CHARGE_PAGE = 25;
-export type FeesParams = { tab: FeesTab; page: number };
+/** `archived`: also show archived fee categories (off by default, 6i). */
+export type FeesParams = { tab: FeesTab; page: number; archived: boolean };
 
 export function readFeesParams(raw: Record<string, string | undefined>): FeesParams {
   const tab = (FEES_TABS as readonly string[]).includes(raw.tab ?? "") ? (raw.tab as FeesTab) : "classes";
   const n = Number(raw.page);
-  return { tab, page: tab === "charges" && Number.isInteger(n) && n >= 1 && n <= 10000 ? n : 1 };
+  return { tab, page: tab === "charges" && Number.isInteger(n) && n >= 1 && n <= 10000 ? n : 1, archived: raw.arch === "1" };
 }
 export function feesQuery(p: FeesParams, over: Partial<FeesParams> = {}): string {
   const x = { ...p, ...over };
   const q = new URLSearchParams();
   if (x.tab !== "classes") q.set("tab", x.tab);
   if (x.tab === "charges" && x.page > 1) q.set("page", String(x.page));
+  if (x.archived) q.set("arch", "1");
   const s = q.toString();
   return s ? `?${s}` : "";
 }
