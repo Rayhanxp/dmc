@@ -23,6 +23,8 @@ async function clientIpHash(): Promise<string | null> {
 
 export async function loginPrepare(login: string): Promise<LoginPrep & { ipHash: string | null }> {
   const ipHash = await clientIpHash();
+  // Named like the salt: a missing key is a setup problem (distinct message), not "try again later".
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) throw new LoginSetupError("SUPABASE_SERVICE_ROLE_KEY is not set (server-only)");
   const { data, error } = await createAdminClient().rpc("login_prepare", { p_login: login, p_ip_hash: ipHash });
   if (error) throw new Error(`login_prepare failed: ${error.code ?? ""} ${error.message}`);
   const row = (Array.isArray(data) ? data[0] : data) as LoginPrep | undefined;

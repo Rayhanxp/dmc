@@ -80,8 +80,8 @@
     "settlement": "Monthly accounts"
   },
   "auth": {
-    "loginTitle": "Sign in to CMS",
-    "loginSubtitle": "Financial management for your institution",
+    "loginTitle": "Welcome",
+    "loginSubtitle": "Sign in with your Admin ID and password.",
     "email": "Email",
     "password": "Password",
     "submit": "Sign in",
@@ -92,12 +92,15 @@
     "noInstitution": "No active institution is linked to your account. Contact the Super Admin.",
     "inactive": "Your account has been deactivated. Contact the Super Admin.",
     "forgotLink": "Forgot your password?",
-    "loginId": "Admin ID",
-    "loginIdHint": "Your ID looks like A00101. Don’t know it? Ask the Super Admin.",
+    "loginId": "Admin ID or email",
+    "loginIdHint": "Your ID looks like A00101",
     "tooManyAttempts": "Too many wrong attempts. Try again in 15 minutes.",
     "loginSetup": "Sign-in is not fully set up on the server. Contact the Super Admin.",
     "loginFailed": "Could not sign in right now. Try again in a moment.",
-    "loginIdPlaceholder": "A00101"
+    "loginIdPlaceholder": "A00101",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "setupTitle": "Server not set up"
   },
   "validation": {
     "invalid": "Invalid input",
